@@ -75,27 +75,27 @@ export const services: Service[] = [
 
 export const galleryImages: GalleryImage[] = [
   {
-    src: 'https://images.unsplash.com/photo-1625047509248-ec889b1e8b8a?w=800&q=80',
+    src: '/gallery/registration.jpg',
     alt: 'AutoNova Registration',
     caption: 'AutoNova Registration',
   },
   {
-    src: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?w=800&q=80',
+    src: '/gallery/workplace.jpg',
     alt: 'Our Workplace',
     caption: 'Our Workplace',
   },
   {
-    src: 'https://images.unsplash.com/photo-1580273916550-e3a1e2d0e7b5?w=800&q=80',
+    src: '/gallery/waiting-room.jpg',
     alt: 'Waiting Room',
     caption: 'Waiting Room',
   },
   {
-    src: 'https://images.unsplash.com/photo-1487754180454-aa7c6a8c0d1a?w=800&q=80',
+    src: '/gallery/building.jpg',
     alt: 'Our Building',
     caption: 'Our Building',
   },
   {
-    src: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80',
+    src: '/gallery/entrance.jpg',
     alt: 'Entrance',
     caption: 'Entrance',
   },
