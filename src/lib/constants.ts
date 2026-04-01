@@ -75,27 +75,27 @@ export const services: Service[] = [
 
 export const galleryImages: GalleryImage[] = [
   {
-    src: 'https://lh3.googleusercontent.com/sitesv/APaQ0STfi8OFjxz2RyM6VIUmCPYXZBrO4az97-hbz4XG-RC3zixKna4TjAn7f7EXnTtlr3uL3TXvnYJcSrxShXo448n7dScghMEUC3h8fAWnw8Ecnojzz97OsxmzyhSJBkkBZiVTBZFldj5Ex6IaBarcLhlqY9TVMbuKYa0yNvXjL6LfpllDYK8yhd8vLWGoFOig4WF9zNfzm56j62ESMhBNQjCLP5SgDVwWfwk1=w1280',
+    src: 'https://images.unsplash.com/photo-1625047509248-ec889b1e8b8a?w=800&q=80',
     alt: 'AutoNova Registration',
     caption: 'AutoNova Registration',
   },
   {
-    src: 'https://lh3.googleusercontent.com/sitesv/APaQ0SQpWo_pTM2SP1VH0dXqsJG7-pv6XWvCKeWLFjr59NutE5DNjwCik7g1-RqNCUR8L6YYluXdnvqewhXDCuBeDHIkChhFTX_zeJv5r5a4CoWie-qCoo3a9YOB7DLWjWdVU9HJUR1pWzO41_7KLlkdNkoOQoFY_T777KjnWCXWAWLPx9ph3DoeYAuUlu6QJA4Yctv_hTh4aaTO41eGuyJeiWWUcZRvaUCR7_t4QcM=w1280',
+    src: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?w=800&q=80',
     alt: 'Our Workplace',
     caption: 'Our Workplace',
   },
   {
-    src: 'https://lh3.googleusercontent.com/sitesv/APaQ0SQqEDf7yxQsIeB2RhsENqDzLPTKKOk0rMklb2v-EPB5a4MB7qfybe6gRZtbcdZNgUW4ieEWIxyEhzYjarVNzG9F438YhGFcQ9jvhpetvqdBinxRNMsMoDaVFZIRF04yMQZP27HtHK9oTi69DRooQneFkoKa93-Yp906cI5gT8kVoa1VajxyNqtnQdySvfAlMhw4E4Ygx11Qgp_VcuJ1_InZzwSXzdAkj0XM=w1280',
+    src: 'https://images.unsplash.com/photo-1580273916550-e3a1e2d0e7b5?w=800&q=80',
     alt: 'Waiting Room',
     caption: 'Waiting Room',
   },
   {
-    src: 'https://lh3.googleusercontent.com/sitesv/APaQ0STca3FOPvNfiVpQ08QiwcgDdDpmdUDeR-oLNI5JTRf4jdrbSzsDL2rIZrroIRgDAnOQ6zZTacWvilAlSU33wzwKD2SlKgruIkIt276ROZQls4X7PE0hkVAk6_q3XDMZZ0Na9iyzuYewPUDpIEF1bfznMWP4uMpAKvF83swvU75NSx_BlZ_eS074aypvGplcxlQdEmr7r9GrlLeKx0wSgEaQkqjWNxnJdK0e=w1280',
+    src: 'https://images.unsplash.com/photo-1487754180454-aa7c6a8c0d1a?w=800&q=80',
     alt: 'Our Building',
     caption: 'Our Building',
   },
   {
-    src: 'https://image2url.com/r2/default/images/1775038012033-5a0f5563-e3be-48f8-b497-1d19ff422b14.jpg',
+    src: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80',
     alt: 'Entrance',
     caption: 'Entrance',
   },
