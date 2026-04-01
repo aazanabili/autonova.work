@@ -1,10 +1,11 @@
 #!/bin/bash
 set -e
 
-cd /opt/autonova
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+cd "$SCRIPT_DIR"
 
 echo "Pulling latest changes from git@github.com:aazanabili/autonova-nextjs.git..."
-git pull origin main
+git pull origin master
 
 echo "Rebuilding container..."
 docker compose build
