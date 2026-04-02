@@ -54,7 +54,7 @@ export default function Hero() {
 
         <div className="hero-stats">
           <div className="stat-item">
-            <h4 className="stat-number">500+</h4>
+            <h4 className="stat-number">Many</h4>
             <p className="stat-label">{t('hero.stat1')}</p>
           </div>
           <div className="stat-item">

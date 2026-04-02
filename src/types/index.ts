@@ -16,11 +16,16 @@ export interface Car {
   year: string;
   mileage: string;
   image: string;
+  images?: string[];
   badge?: string;
   badgeKey?: string;
   specs: CarSpec[];
   price: string;
+  negotiable?: boolean;
   featured?: boolean;
+  description?: string;
+  features?: string[];
+  technicalData?: Record<string, string>;
 }
 
 export interface Service {
