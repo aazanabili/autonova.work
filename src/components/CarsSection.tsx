@@ -79,13 +79,22 @@ export default function CarsSection() {
   const openLightbox = (carId: string, index: number) => {
     setLightboxCarId(carId);
     setLightboxIndex(index);
-    document.body.style.overflow = 'hidden';
   };
 
   const closeLightbox = () => {
     setLightboxCarId(null);
-    document.body.style.overflow = 'unset';
   };
+
+  useEffect(() => {
+    if (lightboxCarId) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [lightboxCarId]);
 
   const navigateLightbox = useCallback((direction: 'prev' | 'next') => {
     if (!lightboxCarId) return;
@@ -210,7 +219,7 @@ export default function CarsSection() {
                         <div className="car-spec-icon">
                           <FontAwesomeIcon icon={iconMap[spec.icon] || faGasPump} />
                         </div>
-                        <div className="car-spec-value">{spec.value}</div>
+                        <div className="car-spec-value">{spec.valueKey ? t(spec.valueKey) : spec.value}</div>
                         <div className="car-spec-label">{t(spec.labelKey)}</div>
                       </div>
                     ))}
@@ -239,7 +248,7 @@ export default function CarsSection() {
                     </a>
                   </div>
 
-                  {(car.description || car.technicalData || car.features) && (
+                  {(car.descriptionKey || car.technicalData || car.featuresKeys) && (
                     <>
                       <button
                         className="car-details-toggle"
@@ -255,31 +264,31 @@ export default function CarsSection() {
                             <div className="car-details-section">
                               <h4>{t('cars.technicalData')}</h4>
                               <div className="car-technical-grid">
-                                {Object.entries(car.technicalData).map(([key, value]) => (
-                                  <div key={key} className="car-technical-item">
-                                    <span className="car-technical-label">{key}</span>
-                                    <span className="car-technical-value">{value}</span>
+                                {car.technicalData.map((item, idx) => (
+                                  <div key={idx} className="car-technical-item">
+                                    <span className="car-technical-label">{t(item.labelKey)}</span>
+                                    <span className="car-technical-value">{item.valueKey ? t(item.valueKey) : item.value}</span>
                                   </div>
                                 ))}
                               </div>
                             </div>
                           )}
 
-                          {car.features && car.features.length > 0 && (
+                          {car.featuresKeys && car.featuresKeys.length > 0 && (
                             <div className="car-details-section">
                               <h4>{t('cars.equipment')}</h4>
                               <div className="car-features-grid">
-                                {car.features.map((feature, idx) => (
-                                  <span key={idx} className="car-feature-tag">{feature}</span>
+                                {car.featuresKeys.map((key, idx) => (
+                                  <span key={idx} className="car-feature-tag">{t(key)}</span>
                                 ))}
                               </div>
                             </div>
                           )}
 
-                          {car.description && (
+                          {car.descriptionKey && (
                             <div className="car-details-section">
                               <h4>{t('cars.description')}</h4>
-                              <p className="car-description">{car.description}</p>
+                              <p className="car-description">{t(car.descriptionKey)}</p>
                             </div>
                           )}
                         </div>

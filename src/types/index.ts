@@ -6,8 +6,15 @@ export interface Translation {
 
 export interface CarSpec {
   icon: string;
-  value: string;
+  value?: string;
+  valueKey?: string;
   labelKey: string;
+}
+
+export interface CarTechnicalData {
+  labelKey: string;
+  value?: string;
+  valueKey?: string;
 }
 
 export interface Car {
@@ -23,9 +30,9 @@ export interface Car {
   price: string;
   negotiable?: boolean;
   featured?: boolean;
-  description?: string;
-  features?: string[];
-  technicalData?: Record<string, string>;
+  descriptionKey?: string;
+  featuresKeys?: string[];
+  technicalData?: CarTechnicalData[];
 }
 
 export interface Service {
