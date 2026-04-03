@@ -30,54 +30,50 @@ export const cars: Car[] = [
     featured: true,
     negotiable: true,
     specs: [
-      { icon: 'fa-gas-pump', value: 'Gasoline', labelKey: 'cars.fuel' },
-      { icon: 'fa-cogs', value: 'Manual', labelKey: 'cars.transmission' },
+      { icon: 'fa-gas-pump', valueKey: 'cars.value.gasoline', labelKey: 'cars.fuel' },
+      { icon: 'fa-cogs', valueKey: 'cars.value.manual', labelKey: 'cars.transmission' },
       { icon: 'fa-horse', value: '74 kW (101 HP)', labelKey: 'cars.power' },
       { icon: 'fa-road', value: '97,000 km', labelKey: 'cars.mileage' },
       { icon: 'fa-calendar', value: '10/2017', labelKey: 'cars.registration' },
       { icon: 'fa-user', value: '1', labelKey: 'cars.owners' },
     ],
     price: '€7,900',
-    technicalData: {
-      'Condition': 'Used vehicle, repaired accident damage',
-      'Category': 'Sedan',
-      'Engine Capacity': '999 cm³',
-      'Drive Type': 'Internal combustion engine',
-      'Seats': '5',
-      'Doors': '4/5',
-      'Emission Class': 'Euro 6',
-      'General Inspection (HU)': '04/2028',
-      'Air Conditioning': 'Automatic climate control',
-      'Parking Sensors': 'Rear',
-      'Airbags': 'Front, side, and other airbags',
-      'Color': 'Silver Metallic',
-      'Interior': 'Fabric, Black',
-    },
-    features: [
-      'ABS', 'All-season tires', 'Android Auto', 'Apple CarPlay', 'Armrest',
-      'Hill-start assist', 'Bluetooth', 'Trip computer', 'CD player',
-      'Power windows', 'Power side mirrors', 'Electric immobilizer', 'ESP',
-      'Hands-free system', 'Warranty', 'Wireless smartphone charging', 'Isofix',
-      'Leather steering wheel', 'LED daytime running lights', 'Alloy wheels',
-      'Lumbar support', 'Air suspension', 'Fatigue warning system',
-      'Multifunction steering wheel', 'Integrated music streaming',
-      'Navigation system', 'Fog lights', 'Emergency call system',
-      'Breakdown kit', 'DAB radio', 'Rain sensor', 'Tire pressure monitoring',
-      'Power steering', 'Voice control', 'Start/stop system', 'Cruise control',
-      'Touchscreen', 'Traction control', 'Tuner/Radio', 'USB',
-      'WLAN / Wifi Hotspot', 'Central locking',
+    technicalData: [
+      { labelKey: 'cars.tech.condition', valueKey: 'cars.tech.used_repaired' },
+      { labelKey: 'cars.tech.category', valueKey: 'cars.tech.sedan' },
+      { labelKey: 'cars.tech.mileage', value: '97,000 km' },
+      { labelKey: 'cars.tech.engine', value: '999 cm³' },
+      { labelKey: 'cars.tech.power', value: '74 kW (101 PS)' },
+      { labelKey: 'cars.tech.drive', valueKey: 'cars.tech.drive_unit' },
+      { labelKey: 'cars.fuel', valueKey: 'cars.value.gasoline' },
+      { labelKey: 'cars.tech.seats', value: '5' },
+      { labelKey: 'cars.tech.doors', value: '4/5' },
+      { labelKey: 'cars.transmission', valueKey: 'cars.value.manual' },
+      { labelKey: 'cars.tech.emission', value: 'Euro 6' },
+      { labelKey: 'cars.registration', value: '10/2017' },
+      { labelKey: 'cars.owners', value: '1' },
+      { labelKey: 'cars.tech.inspection', value: '04/2028' },
+      { labelKey: 'cars.tech.ac', valueKey: 'cars.tech.ac_auto' },
+      { labelKey: 'cars.tech.parking', valueKey: 'cars.tech.rear' },
+      { labelKey: 'cars.tech.airbags', valueKey: 'cars.tech.airbags_all' },
+      { labelKey: 'cars.tech.color', valueKey: 'cars.tech.silver_metallic' },
+      { labelKey: 'cars.tech.interior', valueKey: 'cars.tech.fabric_black' },
     ],
-    description: `To sell: Ford Focus 1.0 EcoBoost 2017 – Top Offer!
-
-Vehicle Data: First registration: 2017 | Mileage: 97,000 km | Motor: 1.0 EcoBoost | Fuel: Gasoline | Emission Standard: Euro 6 | Color: Silver | Vehicle Type: Hatchback
-
-Equipment: Start/Stop system, Alloy wheels + all-season tires, Navigation system, Android System + Apple CarPlay, Bluetooth + Radio, USB port, Cruise control, Rear parking sensors, Air conditioning, Power windows (front), Central locking, 2 vehicle keys, Non-smoker vehicle.
-
-Condition & Service: New MOT/TÜV (2 years), New timing belt, New oil + oil filter + air filter. Very economical and reliable.
-
-Note: Slight engine noise present.
-
-Sold by Dealer: Autonova Fahrzeughandel & Fahrzeugservice, Leerer Landstraße 105, 26605 Aurich. (Mon–Fri: 08:00 – 17:00, Sat: by appointment). Contact us if interested – viewing and test drive possible at any time!`,
+    featuresKeys: [
+      'feature.abs', 'feature.all-season-tires', 'feature.android-auto', 'feature.apple-carplay', 'feature.armrest',
+      'feature.hill-start-assist', 'feature.bluetooth', 'feature.trip-computer', 'feature.cd-player',
+      'feature.power-windows', 'feature.power-side-mirrors', 'feature.electric-immobilizer', 'feature.esp',
+      'feature.hands-free-system', 'feature.warranty', 'feature.wireless-charging', 'feature.isofix',
+      'feature.leather-steering-wheel', 'feature.led-daytime-running-lights', 'feature.alloy-wheels',
+      'feature.lumbar-support', 'feature.air-suspension', 'feature.fatigue-warning',
+      'feature.multifunction-steering-wheel', 'feature.music-streaming',
+      'feature.navigation-system', 'feature.fog-lights', 'feature.emergency-call-system',
+      'feature.breakdown-kit', 'feature.radio-dab', 'feature.rain-sensor', 'feature.tire-pressure-monitoring',
+      'feature.power-steering', 'feature.voice-control', 'feature.start-stop-system', 'feature.cruise-control',
+      'feature.touchscreen', 'feature.traction-control', 'feature.tuner-radio', 'feature.usb',
+      'feature.wlan-wifi-hotspot', 'feature.central-locking',
+    ],
+    descriptionKey: 'cars.ford-focus.description',
   },
   {
     id: 'ford-fiesta-ecoboost',
@@ -98,54 +94,49 @@ Sold by Dealer: Autonova Fahrzeughandel & Fahrzeugservice, Leerer Landstraße 10
     ],
     negotiable: true,
     specs: [
-      { icon: 'fa-gas-pump', value: 'Gasoline', labelKey: 'cars.fuel' },
-      { icon: 'fa-cogs', value: 'Automatic', labelKey: 'cars.transmission' },
+      { icon: 'fa-gas-pump', valueKey: 'cars.value.gasoline', labelKey: 'cars.fuel' },
+      { icon: 'fa-cogs', valueKey: 'cars.value.automatic', labelKey: 'cars.transmission' },
       { icon: 'fa-horse', value: '74 kW (101 HP)', labelKey: 'cars.power' },
       { icon: 'fa-road', value: '114,788 km', labelKey: 'cars.mileage' },
       { icon: 'fa-calendar', value: '07/2015', labelKey: 'cars.registration' },
       { icon: 'fa-user', value: '1', labelKey: 'cars.owners' },
     ],
     price: '€8,999',
-    technicalData: {
-      'Condition': 'Used vehicle, accident-free',
-      'Category': 'Small car',
-      'Engine Capacity': '998 cm³',
-      'Drive Type': 'Internal combustion engine',
-      'Seats': '5',
-      'Doors': '4/5',
-      'Emission Class': 'Euro 6',
-      'General Inspection (HU)': '03/2028',
-      'Air Conditioning': 'Automatic climate control',
-      'Parking Sensors': 'Rear',
-      'Airbags': 'Front and side airbags',
-      'Color': 'White',
-      'Interior': 'Fabric, Black',
-    },
-    features: [
-      'ABS', 'All-season tires', 'Ambient lighting', 'Hill-start assist',
-      'Bluetooth', 'Trip computer', 'CD player', 'Power windows',
-      'Power side mirrors', 'Electric immobilizer', 'ESP', 'Hands-free system',
-      'Warranty', 'Speed limiter', 'Auto-dimming interior mirror', 'Isofix',
-      'Leather steering wheel', 'LED headlights', 'Alloy wheels',
-      'Light sensor', 'Lumbar support', 'Multifunction steering wheel',
-      'Fog lights', 'Emergency brake assist', 'Emergency call system',
-      'Particulate filter', 'Rain sensor', 'Tire pressure monitoring',
-      'Keyless central locking', 'Power steering', 'Voice control',
-      'Daytime running lights', 'Cruise control', 'Traction control',
-      'Tuner/Radio', 'Fold-flat passenger seat', 'USB', 'Central locking',
+    technicalData: [
+      { labelKey: 'cars.tech.condition', valueKey: 'cars.tech.used_clean' },
+      { labelKey: 'cars.tech.category', valueKey: 'cars.tech.small' },
+      { labelKey: 'cars.tech.mileage', value: '114,788 km' },
+      { labelKey: 'cars.tech.engine', value: '998 cm³' },
+      { labelKey: 'cars.tech.power', value: '74 kW (101 PS)' },
+      { labelKey: 'cars.tech.drive', valueKey: 'cars.tech.drive_unit' },
+      { labelKey: 'cars.fuel', valueKey: 'cars.value.gasoline' },
+      { labelKey: 'cars.tech.seats', value: '5' },
+      { labelKey: 'cars.tech.doors', value: '4/5' },
+      { labelKey: 'cars.transmission', valueKey: 'cars.value.automatic' },
+      { labelKey: 'cars.tech.emission', value: 'Euro 6' },
+      { labelKey: 'cars.registration', value: '07/2015' },
+      { labelKey: 'cars.owners', value: '1' },
+      { labelKey: 'cars.tech.inspection', value: '03/2028' },
+      { labelKey: 'cars.tech.ac', valueKey: 'cars.tech.ac_auto' },
+      { labelKey: 'cars.tech.parking', valueKey: 'cars.tech.rear' },
+      { labelKey: 'cars.tech.airbags', valueKey: 'cars.tech.airbags_front_side' },
+      { labelKey: 'cars.tech.color', valueKey: 'cars.tech.white' },
+      { labelKey: 'cars.tech.interior', valueKey: 'cars.tech.fabric_black' },
     ],
-    description: `Ford Fiesta 1.0 EcoBoost Automatic – 2015 – Very good condition
-For sale is a well-maintained Ford Fiesta 1.0 EcoBoost Automatic from 2015. The vehicle is technically and visually in very good condition and was carefully inspected in our workshop.
-
-Vehicle Data: Brand: Ford | Model: Fiesta | Year: 2015 | First Registration: 07/2015 | Engine: 1.0 EcoBoost | Power: 101 HP | Fuel: Gasoline | Transmission: Automatic | Vehicle Type: Sedan | Emission Class: Euro 6 | Doors: 5
-
-Equipment: Air conditioning, Power windows, Central locking, ABS / ESP, Airbags, Power steering, Trip computer, Radio / Bluetooth, Alloy wheels.
-
-Maintenance / Service: The vehicle has been thoroughly inspected by us. The following parts were replaced: New timing belt, New brakes, New all-weather tires, New engine oil, All filters new, New MOT/TÜV. The car is ready to drive immediately and requires no further investments.
-
-Note: We are a small, newly founded company, and our goal is to offer our customers the best possible quality. Therefore, everything that was necessary has already been renewed. All important wear parts have already been replaced, so no further investments are currently necessary.
-
-Viewing & Additional Notes: Be sure to check and see if there is any connection between them. Trade-ins (Inzahlungnahme) are not possible here.`,
+    featuresKeys: [
+      'feature.abs', 'feature.all-season-tires', 'feature.ambient-lighting', 'feature.hill-start-assist',
+      'feature.bluetooth', 'feature.trip-computer', 'feature.cd-player', 'feature.power-windows',
+      'feature.power-side-mirrors', 'feature.electric-immobilizer', 'feature.esp', 'feature.hands-free-system',
+      'feature.warranty', 'feature.speed-limiter', 'feature.auto-dimming-mirror', 'feature.isofix',
+      'feature.leather-steering-wheel', 'feature.led-headlights', 'feature.alloy-wheels',
+      'feature.light-sensor', 'feature.lumbar-support', 'feature.multifunction-steering-wheel',
+      'feature.fog-lights', 'feature.emergency-brake-assist', 'feature.emergency-call-system',
+      'feature.particulate-filter', 'feature.rain-sensor', 'feature.tire-pressure-monitoring',
+      'feature.keyless-central-locking', 'feature.power-steering', 'feature.voice-control',
+      'feature.daytime-running-lights', 'feature.cruise-control', 'feature.traction-control',
+      'feature.tuner-radio', 'feature.fold-flat-passenger-seat', 'feature.usb', 'feature.central-locking',
+    ],
+    descriptionKey: 'cars.ford-fiesta.description',
   },
 ];
 
