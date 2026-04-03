@@ -32,8 +32,36 @@ export const translations: Record<Language, Translation> = {
     'cars.registration': 'First Reg.',
     'cars.owners': 'Owners',
     'cars.tech.fabric_black': 'Fabric, Black',
-    'cars.value.gasoline': 'Gasoline',
-    'cars.value.petrol': 'Petrol',
+    'cars.value.gasoline': 'Petrol',
+    'cars.value.manual': 'Manual',
+    'cars.value.automatic': 'Automatic',
+    'cars.tech.condition': 'Condition',
+    'cars.tech.category': 'Category',
+    'cars.tech.engine': 'Engine Displacement',
+    'cars.tech.drive': 'Engine Type',
+    'cars.tech.seats': 'Seats',
+    'cars.tech.doors': 'Doors',
+    'cars.tech.emission': 'Emissions Class',
+    'cars.tech.inspection': 'MOT / TÜV',
+    'cars.tech.ac': 'Climate Control',
+    'cars.tech.parking': 'Parking Sensors',
+    'cars.tech.airbags': 'Airbags',
+    'cars.tech.color': 'Exterior Color',
+    'cars.tech.interior': 'Interior',
+    'cars.tech.power': 'Power',
+    'cars.tech.mileage': 'Mileage',
+    'cars.tech.status': 'Vehicle Condition',
+    'cars.tech.drive_unit': 'Internal Combustion Engine',
+    'cars.tech.ac_auto': 'Automatic Climate Control',
+    'cars.tech.rear': 'Rear',
+    'cars.tech.airbags_all': 'Front, Side, and Additional Airbags',
+    'cars.tech.airbags_front_side': 'Front and Side Airbags',
+    'cars.tech.used_repaired': 'Used, Repaired Accident Damage',
+    'cars.tech.used_clean': 'Used, Accident-Free',
+    'cars.tech.sedan': 'Hatchback / Saloon',
+    'cars.tech.small': 'Small Car / Hatchback',
+    'cars.tech.silver_metallic': 'Silver Metallic',
+    'cars.tech.white': 'White',
     'cars.showDetails': 'Show Details',
     'cars.hideDetails': 'Hide Details',
     'cars.technicalData': 'Technical Data',
@@ -91,29 +119,28 @@ export const translations: Record<Language, Translation> = {
     'feature.keyless-central-locking': 'Keyless central locking',
     'feature.daytime-running-lights': 'Daytime running lights',
     'feature.fold-flat-passenger-seat': 'Fold-flat passenger seat',
-    'cars.ford-focus.description': `To sell: Ford Focus 1.0 EcoBoost 2017 – Top Offer!
+    'cars.ford-focus.description': `For Sale: Ford Focus 1.0 EcoBoost 2017 – Top Offer!
 
-Vehicle Data: First registration: 2017 | Mileage: 97,000 km | Motor: 1.0 EcoBoost | Fuel: Gasoline | Emission Standard: Euro 6 | Color: Silver | Vehicle Type: Hatchback
+Vehicle Data: First Registration: 2017 | Mileage: 97,000 km | Motor: 1.0 EcoBoost | Fuel: Petrol | Emissions Standard: Euro 6 | Color: Silver | Body Type: Hatchback
 
-Equipment: Start/Stop system, Alloy wheels + all-season tires, Navigation system, Android System + Apple CarPlay, Bluetooth + Radio, USB port, Cruise control, Rear parking sensors, Air conditioning, Power windows (front), Central locking, 2 vehicle keys, Non-smoker vehicle.
+Equipment Highlights: Start/Stop System, Alloy Wheels + All-Season Tires, Navigation System, Android System + Apple CarPlay, Bluetooth + Radio + USB Port, Cruise Control, Rear Parking Sensors, Air Conditioning, Front Electric Windows, Central Locking, 2 Vehicle Keys, Non-Smoker Vehicle.
 
-Condition & Service: New MOT/TÜV (2 years), New timing belt, New oil + oil filter + air filter. Very economical and reliable.
+Condition & Service: TÜV (Technical Inspection): NEW (valid for 2 years), Timing Belt: NEW, Oil + Oil Filter + Air Filter: NEW. Very economical and reliable.
 
-Note: Slight engine noise present.
+Important Note: A slight engine noise is present.
 
 Sold by Dealer: Autonova Fahrzeughandel & Fahrzeugservice, Leerer Landstraße 105, 26605 Aurich. (Mon–Fri: 08:00 – 17:00, Sat: by appointment). Contact us if interested – viewing and test drive possible at any time!`,
-    'cars.ford-fiesta.description': `Ford Fiesta 1.0 EcoBoost Automatic – 2015 – Very good condition
-For sale is a well-maintained Ford Fiesta 1.0 EcoBoost Automatic from 2015. The vehicle is technically and visually in very good condition and was carefully inspected in our workshop.
+    'cars.ford-fiesta.description': `Ford Fiesta 1.0 EcoBoost Automatic – 2015 – Excellent Condition
 
-Vehicle Data: Brand: Ford | Model: Fiesta | Year: 2015 | First Registration: 07/2015 | Engine: 1.0 EcoBoost | Power: 101 HP | Fuel: Gasoline | Transmission: Automatic | Vehicle Type: Sedan | Emission Class: Euro 6 | Doors: 5
+Up for sale is a well-maintained Ford Fiesta 1.0 EcoBoost Automatic from 2015. The vehicle is in excellent technical and optical condition and has been carefully inspected in our workshop.
 
-Equipment: Air conditioning, Power windows, Central locking, ABS / ESP, Airbags, Power steering, Trip computer, Radio / Bluetooth, Alloy wheels.
+Maintenance & Service: The vehicle has been thoroughly checked by us. The following items have been recently replaced and are brand new: Timing Belt, Brakes, All-Season Tires, Engine Oil, All Filters, TÜV (Technical Inspection).
 
-Maintenance / Service: The vehicle has been thoroughly inspected by us. The following parts were replaced: New timing belt, New brakes, New all-weather tires, New engine oil, All filters new, New MOT/TÜV. The car is ready to drive immediately and requires no further investments.
+All major wear-and-tear parts have already been replaced, meaning absolutely no further investments are currently necessary. The car is ready to drive immediately.
 
-Note: We are a small, newly founded company, and our goal is to offer our customers the best possible quality. Therefore, everything that was necessary has already been renewed. All important wear parts have already been replaced, so no further investments are currently necessary.
+About Us: We are a small, newly founded company, and our goal is to offer our customers the highest possible quality. That is why we have proactively renewed everything that was necessary.
 
-Viewing & Additional Notes: Be sure to check and see if there is any connection between them. Trade-ins (Inzahlungnahme) are not possible here.`,
+Viewing & Trade-in: Viewing & Test Drive available by appointment. We are happy to take your current vehicle in part exchange.`,
     'cars.photos': 'photos',
     'services.title': 'Our Services',
     'services.subtitle': 'Professional car care and maintenance services',
@@ -209,6 +236,9 @@ Viewing & Additional Notes: Be sure to check and see if there is any connection 
     'cars.tech.used_clean': 'Gebrauchtfahrzeug, Unfallfrei',
     'cars.tech.sedan': 'Limousine',
     'cars.tech.small': 'Kleinwagen',
+    'cars.tech.silver_metallic': 'Silber Metallic',
+    'cars.tech.white': 'Weiß',
+    'cars.tech.fabric_black': 'Stoff, Schwarz',
     'cars.showDetails': 'Details anzeigen',
     'cars.hideDetails': 'Details ausblenden',
     'cars.technicalData': 'Technische Daten',
@@ -442,6 +472,9 @@ Besichtigung und Probefahrt sind nach Terminvereinbarung möglich.`,
     'cars.tech.used_clean': 'مركبة مستعملة، خالية من الحوادث',
     'cars.tech.sedan': 'سيدان',
     'cars.tech.small': 'سيارة صغيرة',
+    'cars.tech.silver_metallic': 'فضي معدني',
+    'cars.tech.white': 'أبيض',
+    'cars.tech.fabric_black': 'قماش، أسود',
     'cars.showDetails': 'عرض التفاصيل',
     'cars.hideDetails': 'إخفاء التفاصيل',
     'cars.technicalData': 'البيانات التقنية',
