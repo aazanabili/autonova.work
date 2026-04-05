@@ -31,17 +31,17 @@ export default function Navbar() {
   };
 
   const navItems = [
-    { href: '#home', labelKey: 'nav.home' },
-    { href: '#cars', labelKey: 'nav.cars' },
-    { href: '#services', labelKey: 'nav.services' },
-    { href: '#about', labelKey: 'nav.about' },
-    { href: '#contact', labelKey: 'nav.contact' },
+    { href: '/#home', labelKey: 'nav.home' },
+    { href: '/#cars', labelKey: 'nav.cars' },
+    { href: '/#services', labelKey: 'nav.services' },
+    { href: '/#about', labelKey: 'nav.about' },
+    { href: '/#contact', labelKey: 'nav.contact' },
   ];
 
   return (
     <nav className="navbar">
       <div className="nav-container">
-        <a href="#" className="logo">
+        <a href="/" className="logo">
           <FontAwesomeIcon icon={faCar} />
           AUTO<span>NOVA</span>
         </a>

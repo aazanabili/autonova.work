@@ -10,24 +10,24 @@ export default function Footer() {
   const { t } = useLanguage();
 
   const quickLinks = [
-    { href: '#home', labelKey: 'nav.home' },
-    { href: '#cars', labelKey: 'nav.cars' },
-    { href: '#services', labelKey: 'nav.services' },
-    { href: '#about', labelKey: 'nav.about' },
+    { href: '/#home', labelKey: 'nav.home' },
+    { href: '/#cars', labelKey: 'nav.cars' },
+    { href: '/#services', labelKey: 'nav.services' },
+    { href: '/#about', labelKey: 'nav.about' },
   ];
 
   const serviceLinks = [
-    { href: '#services', labelKey: 'services.s1.title' },
-    { href: '#services', labelKey: 'services.s2.title' },
-    { href: '#services', labelKey: 'services.s3.title' },
-    { href: '#services', labelKey: 'services.s4.title' },
+    { href: '/#services', labelKey: 'services.s1.title' },
+    { href: '/#services', labelKey: 'services.s2.title' },
+    { href: '/#services', labelKey: 'services.s3.title' },
+    { href: '/#services', labelKey: 'services.s4.title' },
   ];
 
   return (
     <footer className="footer">
       <div className="footer-grid">
         <div className="footer-brand">
-          <a href="#" className="logo">
+          <a href="/" className="logo">
             <FontAwesomeIcon icon={faCar} />
             AUTO<span>NOVA</span>
           </a>
