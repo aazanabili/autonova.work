@@ -2,7 +2,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCar, faEnvelope, faMapMarkerAlt } from '@fortawesome/free-solid-svg-icons';
-import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
+import { faWhatsapp, faInstagram } from '@fortawesome/free-brands-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
 import { WHATSAPP_NUMBER, EMAIL, PHONE } from '@/lib/constants';
 
@@ -38,6 +38,9 @@ export default function Footer() {
             </a>
             <a href={`mailto:${EMAIL}`} aria-label="Email">
               <FontAwesomeIcon icon={faEnvelope} />
+            </a>
+            <a href="https://www.instagram.com/auto_nova26603/" target="_blank" aria-label="Instagram">
+              <FontAwesomeIcon icon={faInstagram} />
             </a>
             <a href="https://maps.app.goo.gl/8aoCpoBWYFbApukWA" target="_blank" aria-label="Location">
               <FontAwesomeIcon icon={faMapMarkerAlt} />
