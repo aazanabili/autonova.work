@@ -17,7 +17,7 @@ export default function DatenschutzPage() {
       <section className="legal-section">
         <h2>1. {t('datenschutz.controller')}</h2>
         <p><strong>AutoNova Fahrzeughandel & Fahrzeugservice</strong></p>
-        <p>[Inhaber Name]</p>
+        <p>Jamal Kurd</p>
         <p>Leerer Landstraße 105, 26605 Aurich</p>
         <p>{t('datenschutz.email')}: {EMAIL}</p>
       </section>

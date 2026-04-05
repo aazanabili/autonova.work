@@ -12,7 +12,7 @@ export default function ImpressumPage() {
       <section className="legal-section">
         <h2>{t('impressum.companyInfo')}</h2>
         <p><strong>AutoNova Fahrzeughandel & Fahrzeugservice</strong></p>
-        <p>{t('impressum.owner')}: [Inhaber Name]</p>
+        <p>{t('impressum.owner')}: Jamal Kurd</p>
         <p>{ADDRESS}</p>
       </section>
 
@@ -31,7 +31,7 @@ export default function ImpressumPage() {
 
       <section className="legal-section">
         <h2>{t('impressum.responsible')}</h2>
-        <p>{t('impressum.responsiblePerson')}: [Inhaber Name]</p>
+        <p>{t('impressum.responsiblePerson')}: Jamal Kurd</p>
         <p>{ADDRESS}</p>
       </section>
 
