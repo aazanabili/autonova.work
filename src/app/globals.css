@@ -653,6 +653,7 @@ body {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
     gap: 2rem;
+    align-items: start;
 }
 
 .car-card {
@@ -665,7 +666,7 @@ body {
     transform-style: preserve-3d;
     display: flex;
     flex-direction: column;
-    height: 100%;
+    height: auto;
 }
 
 .car-card:hover {
