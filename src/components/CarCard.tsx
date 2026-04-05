@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faGasPump, faCogs, faHorse, faUsers, faHeart, faStar, faArrowRight,
+  faGasPump, faCogs, faHorse, faUsers, faHeart, faArrowRight,
   faChevronLeft, faChevronRight, faChevronDown, faChevronUp,
   faRoad, faCalendarAlt, faUser, faCamera, faTag,
 } from '@fortawesome/free-solid-svg-icons';
@@ -94,7 +94,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
   };
 
   return (
-    <div className={`car-card fade-in ${car.featured ? 'featured-car' : ''}`}>
+    <div className="car-card fade-in">
       <div 
         className="car-image-container" 
         onClick={handleImageClick}
@@ -126,22 +126,14 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
           </>
         )}
 
-        {!car.featured && (
-          <button
-            className="car-favorite"
-            onClick={toggleFavorite}
-          >
-            <FontAwesomeIcon icon={isFavorite ? faHeart : faHeartRegular} />
-          </button>
-        )}
+        <button
+          className="car-favorite"
+          onClick={toggleFavorite}
+        >
+          <FontAwesomeIcon icon={isFavorite ? faHeart : faHeartRegular} />
+        </button>
       </div>
       <div className="car-content">
-        {car.featured && (
-          <span className="featured-badge">
-            <FontAwesomeIcon icon={faStar} />
-            <span>{t('cars.featured')}</span>
-          </span>
-        )}
         <h3 className="car-title">{car.title}</h3>
         <p className="car-year">{car.year} &bull; {car.mileage}</p>
         <div className="car-specs">

@@ -27,7 +27,6 @@ export const cars: Car[] = [
       '/cars/auto1/12.avif',
       '/cars/auto1/13.avif',
     ],
-    featured: true,
     negotiable: true,
     specs: [
       { icon: 'fa-gas-pump', valueKey: 'cars.value.gasoline', labelKey: 'cars.fuel' },
