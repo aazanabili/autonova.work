@@ -1,0 +1,111 @@
+/* ============================================================
+   LEGAL PAGES — Impressum & Datenschutz
+   ============================================================ */
+
+.legal-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.legal-content {
+    flex: 1;
+    padding: 120px 1rem 4rem;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.legal-title {
+    font-family: var(--font-bebas);
+    font-size: 3rem;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+    letter-spacing: 2px;
+}
+
+.legal-updated {
+    color: var(--text-light);
+    font-size: 0.9rem;
+    margin-bottom: 2rem;
+    opacity: 0.7;
+}
+
+.legal-body { color: var(--text); }
+
+.legal-section { margin-bottom: 2.5rem; }
+
+.legal-section h2 {
+    font-family: var(--font-bebas);
+    font-size: 1.8rem;
+    color: var(--accent-blue);
+    margin-bottom: 1rem;
+    letter-spacing: 1px;
+    border-bottom: 2px solid var(--card-border);
+    padding-bottom: 0.5rem;
+}
+
+.legal-section h3 {
+    font-size: 1.2rem;
+    color: var(--text);
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.legal-section p {
+    line-height: 1.8;
+    margin-bottom: 0.75rem;
+    color: var(--text);
+}
+
+.legal-section ul {
+    list-style: none;
+    padding-left: 1rem;
+}
+
+[dir="rtl"] .legal-section ul {
+    padding-left: 0;
+    padding-right: 1rem;
+}
+
+.legal-section li {
+    position: relative;
+    padding-left: 1.2rem;
+    margin-bottom: 0.5rem;
+    line-height: 1.6;
+}
+
+[dir="rtl"] .legal-section li {
+    padding-left: 0;
+    padding-right: 1.2rem;
+}
+
+.legal-section li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--accent-blue);
+}
+
+[dir="rtl"] .legal-section li::before {
+    left: auto;
+    right: 0;
+}
+
+.legal-section a {
+    color: var(--accent-blue);
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.legal-section a:hover {
+    color: var(--hover-blue);
+    text-decoration: underline;
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+    .legal-content { padding: 100px 1rem 3rem; }
+    .legal-title { font-size: 2.2rem; }
+    .legal-section h2 { font-size: 1.5rem; }
+}
