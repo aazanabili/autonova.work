@@ -1,13 +1,16 @@
 # Stage 1: Build
 FROM node:20-alpine AS builder
 
+# Enable pnpm via Corepack
+RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci
+COPY package.json pnpm-lock.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile
 
 COPY . .
-RUN npm run build
+RUN pnpm run build
 
 # Stage 2: Serve
 FROM nginx:alpine
