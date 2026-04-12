@@ -33,6 +33,7 @@ Built with Next.js 16 (App Router, static export), TypeScript, and Vanilla CSS.
 | Animation | GSAP 3 |
 | Package Manager | **pnpm 10** |
 | Container Runtime | Docker + nginx |
+| Image Loading | Lazy (card thumbnails) / Eager (lightbox) |
 
 ---
 
@@ -72,7 +73,7 @@ autonova-nextjs/
 │   │   ├── LegalPageLayout.tsx
 │   │   ├── ParticleCanvas.tsx
 │   │   ├── WhatsAppButton.tsx
-│   │   └── BackButton.tsx
+│   │   └── BackButton.tsx          # Back-to-top scroll button
 │   │
 │   ├── contexts/
 │   │   ├── index.ts            # Barrel

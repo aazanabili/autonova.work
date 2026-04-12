@@ -133,7 +133,12 @@ export default function CarsSection() {
               </>
             )}
             
-            <img src={activeImages[lightboxIndex]} alt={activeCar.title} />
+            <img
+              src={activeImages[lightboxIndex]}
+              alt={activeCar.title}
+              loading="eager"
+              decoding="async"
+            />
             
             <div className="lightbox-footer">
               <div className="lightbox-info">

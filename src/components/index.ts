@@ -5,7 +5,7 @@
  */
 
 export { default as AboutSection }    from './AboutSection';
-export { default as BackButton }      from './BackButton';
+export { default as BackToTopButton } from './BackButton';
 export { default as CarCard }         from './CarCard';
 export { default as CarsSection }     from './CarsSection';
 export { default as ContactSection }  from './ContactSection';
