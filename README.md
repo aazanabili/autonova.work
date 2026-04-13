@@ -1,7 +1,7 @@
 # AutoNova — Next.js Dealership Website
 
 Premium car dealership and auto-service website for **AutoNova Fahrzeughandel & Fahrzeugservice**, Aurich, Germany.  
-Built with Next.js 16 (App Router, static export), TypeScript, and Vanilla CSS.
+Built with Next.js 16 (App Router, server mode), TypeScript, and Vanilla CSS.
 
 ---
 
@@ -18,6 +18,10 @@ Built with Next.js 16 (App Router, static export), TypeScript, and Vanilla CSS.
   - [Managing the Application](#managing-the-application)
   - [SSL / HTTPS Setup](#ssl--https-setup)
   - [Monitoring](#monitoring)
+- [Admin Control Panel](#admin-control-panel)
+  - [Admin Sections](#admin-sections)
+  - [Password Reset](#password-reset)
+  - [Architecture Changes](#architecture-changes)
 - [Quick Reference](#quick-reference)
 
 ---
@@ -32,7 +36,9 @@ Built with Next.js 16 (App Router, static export), TypeScript, and Vanilla CSS.
 | Icons | Font Awesome 7 (SVG core) |
 | Animation | GSAP 3 |
 | Package Manager | **pnpm 10** |
-| Container Runtime | Docker + nginx |
+| Container Runtime | Docker + Node.js |
+| Data Store | JSON files (`/data/` directory) |
+| Auth | HMAC-SHA256 session tokens, HttpOnly cookies |
 | Image Loading | Lazy (card thumbnails) / Eager (lightbox) |
 
 ---
@@ -56,11 +62,11 @@ autonova-nextjs/
 │   │   │   ├── base.css        # Reset, body, scrollbar
 │   │   │   ├── layout.css      # Section, container, buttons, fade-in
 │   │   │   ├── navbar.css      # Navbar, lang switcher, theme toggle
-│   │   │   ├── hero.css        # Hero section & video background
-│   │   │   ├── sections.css    # Cars, services, about, gallery, contact
+│   │   │   ├── hero.css       # Hero section & video background
+│   │   │   ├── sections.css   # Cars, services, about, gallery, contact
 │   │   │   ├── footer.css      # Footer
-│   │   │   ├── legal.css       # Impressum / Datenschutz pages
-│   │   │   └── admin/          # Admin panel CSS
+│   │   │   ├── legal.css      # Impressum / Datenschutz pages
+│   │   │   └── admin/         # Admin panel CSS
 │   │   │       ├── admin-layout.css
 │   │   │       ├── admin-forms.css
 │   │   │       ├── admin-tables.css
@@ -69,23 +75,35 @@ autonova-nextjs/
 │   │   ├── datenschutz/
 │   │   ├── admin/              # Admin panel pages
 │   │   │   ├── layout.tsx
-│   │   │   ├── page.tsx
-│   │   │   ├── login/page.tsx
+│   │   │   ├── page.tsx                  # Redirects to /admin/login
+│   │   │   ├── login/page.tsx            # Login page
 │   │   │   └── dashboard/
-│   │   │       ├── page.tsx
+│   │   │       ├── page.tsx              # Dashboard overview
 │   │   │       ├── cars/
+│   │   │       │   ├── page.tsx          # Cars list
+│   │   │       │   ├── new/page.tsx      # Add car
+│   │   │       │   └── [id]/page.tsx     # Edit car
 │   │   │       ├── services/
+│   │   │       │   ├── page.tsx          # Services list
+│   │   │       │   ├── new/page.tsx      # Add service
+│   │   │       │   └── [id]/page.tsx     # Edit service
 │   │   │       ├── gallery/
-│   │   │       ├── contact/page.tsx
-│   │   │       └── password/page.tsx
+│   │   │       │   ├── page.tsx          # Gallery grid
+│   │   │       │   ├── new/page.tsx      # Add image
+│   │   │       │   └── [id]/page.tsx     # Edit image
+│   │   │       ├── contact/page.tsx      # Contact info form
+│   │   │       └── password/page.tsx     # Change password form
 │   │   └── api/
 │   │       ├── admin/          # Authenticated API routes
-│   │       │   ├── auth/route.ts
-│   │       │   ├── cars/route.ts
-│   │       │   ├── services/route.ts
-│   │       │   ├── gallery/route.ts
-│   │       │   ├── contact/route.ts
-│   │       │   └── password/route.ts
+│   │       │   ├── auth/route.ts         # POST login, DELETE logout
+│   │       │   ├── cars/route.ts         # GET list, POST create
+│   │       │   ├── cars/[id]/route.ts    # GET, PUT, DELETE
+│   │       │   ├── services/route.ts     # GET list, POST create
+│   │       │   ├── services/[id]/route.ts # GET, PUT, DELETE
+│   │       │   ├── gallery/route.ts      # GET list, POST create
+│   │       │   ├── gallery/[id]/route.ts  # GET, PUT, DELETE
+│   │       │   ├── contact/route.ts      # GET, PUT
+│   │       │   └── password/route.ts     # PUT (change password)
 │   │       └── data/           # Public read-only data endpoints
 │   │           ├── cars/route.ts
 │   │           ├── services/route.ts
@@ -105,7 +123,7 @@ autonova-nextjs/
 │   │   ├── LegalPageLayout.tsx
 │   │   ├── ParticleCanvas.tsx
 │   │   ├── WhatsAppButton.tsx
-│   │   ├── BackButton.tsx          # Back-to-top scroll button
+│   │   ├── BackButton.tsx
 │   │   └── admin/               # Admin panel components
 │   │       ├── AdminLayout.tsx
 │   │       ├── AdminSidebar.tsx
@@ -113,7 +131,19 @@ autonova-nextjs/
 │   │       ├── LangTabs.tsx
 │   │       ├── FormField.tsx
 │   │       ├── ConfirmDialog.tsx
-│   │       └── Toast.tsx
+│   │       ├── Toast.tsx
+│   │       ├── CarList.tsx
+│   │       ├── CarForm.tsx
+│   │       ├── CarFormSpecs.tsx
+│   │       ├── CarFormImages.tsx
+│   │       ├── CarFormFeatures.tsx
+│   │       ├── CarFormTechData.tsx
+│   │       ├── ServiceList.tsx
+│   │       ├── ServiceForm.tsx
+│   │       ├── GalleryList.tsx
+│   │       ├── GalleryForm.tsx
+│   │       ├── ContactForm.tsx
+│   │       └── PasswordForm.tsx
 │   │
 │   ├── contexts/
 │   │   ├── index.ts            # Barrel
@@ -128,27 +158,30 @@ autonova-nextjs/
 │   │
 │   ├── lib/
 │   │   ├── cars.ts             # Car inventory data (defaults)
-│   │   ├── constants.ts        # Contact info, services, gallery images (defaults)
-│   │   ├── translations.ts     # Legacy shim (re-exports from translations/)
+│   │   ├── constants.ts       # Contact info, services, gallery images (defaults)
+│   │   ├── translations.ts    # Legacy shim (re-exports from translations/)
 │   │   ├── translations/
-│   │   │   ├── index.ts        # Barrel — combines all languages
-│   │   │   ├── en.ts           # English strings
-│   │   │   ├── de.ts           # German strings
-│   │   │   └── ar.ts           # Arabic strings
+│   │   │   ├── index.ts       # Barrel — combines all languages
+│   │   │   ├── en.ts          # English strings (homepage + admin)
+│   │   │   ├── de.ts          # German strings (homepage + admin)
+│   │   │   └── ar.ts          # Arabic strings (homepage + admin)
 │   │   └── admin/              # Admin server-side logic
-│   │       ├── auth.ts         # Session, rate limiting, password
-│   │       └── data-store.ts   # JSON file reader/writer, seeding
+│   │       ├── auth.ts         # Session, rate limiting, password hashing
+│   │       ├── data-store.ts   # JSON file reader/writer
+│   │       └── seed.ts         # Seeds JSON files from TS defaults
 │   │
 │   └── types/                  # Shared TypeScript types
+│       └── index.ts            # Car, Service, GalleryImage, ContactData, etc.
 │
 ├── .npmrc                      # pnpm config (shamefully-hoist)
 ├── Dockerfile                  # Multi-stage: pnpm build → node start
-├── docker-compose.yml
-├── nginx.conf
+├── docker-compose.yml          # Container config with /data/ volume
+├── nginx.conf                  # (kept for reference; not used in server mode)
 ├── deploy.sh                   # One-command deploy script
-├── next.config.ts
+├── next.config.ts              # Server mode (no static export)
 ├── tsconfig.json
-└── package.json
+├── package.json
+└── PRD.md                      # Product Requirements Document
 ```
 
 ---
@@ -166,6 +199,18 @@ autonova-nextjs/
 pnpm install
 ```
 
+### Environment setup
+
+Copy the example environment file and fill in values:
+
+```bash
+cp .env.example .env.local
+```
+
+Required variables:
+- `ADMIN_PASSWORD` — admin panel password (default: `zanabili`)
+- `ADMIN_SECRET` — HMAC signing key for session tokens (use a random 64-char hex string)
+
 ### Run the development server
 
 ```bash
@@ -174,6 +219,8 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser. The page hot-reloads as you edit files.
 
+The admin panel is available at [http://localhost:3000/admin](http://localhost:3000/admin).
+
 ---
 
 ## Available Scripts
@@ -181,8 +228,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. The page ho
 | Command | Description |
 |---|---|
 | `pnpm dev` | Start development server |
-| `pnpm build` | Build optimised static output to `/out` |
-| `pnpm start` | Serve the production build locally |
+| `pnpm build` | Build for production (server mode) |
+| `pnpm start` | Serve the production build |
 | `pnpm lint` | Run ESLint |
 
 ---
@@ -246,7 +293,7 @@ ssh user@82.165.120.77 'cd /opt/autonova && ./deploy.sh'
 
 The `deploy.sh` script automatically:
 1. Pulls the latest changes from `main`
-2. Rebuilds the Docker image (pnpm install → next build → nginx)
+2. Rebuilds the Docker image (pnpm install → next build)
 3. Replaces the running container
 4. Prunes stale images
 
@@ -288,6 +335,7 @@ docker compose ps
 apt update
 apt install certbot python3-certbot-nginx
 
+# If using nginx reverse proxy:
 docker compose down
 certbot certonly --standalone -d autonova.work -d www.autonova.work
 docker compose up -d
@@ -313,6 +361,8 @@ free -m
 The project includes a password-protected admin panel at `/admin` for managing all site content without touching source code. Supports English, German, and Arabic.
 
 ### Admin Sections
+
+- **Dashboard** (`/admin/dashboard`) — Overview with stats and quick links
 - **Cars** (`/admin/dashboard/cars`) — Add, edit, delete car listings with i18n descriptions
 - **Services** (`/admin/dashboard/services`) — Add, edit, delete services with i18n titles/descriptions
 - **Gallery** (`/admin/dashboard/gallery`) — Add, edit, delete About section gallery images with i18n captions
@@ -320,7 +370,8 @@ The project includes a password-protected admin panel at `/admin` for managing a
 - **Password** (`/admin/dashboard/password`) — Change admin password
 
 ### Password Reset
-If the admin password is forgotten, enter `aaz` in the login password field. The password will be reset to `zanabili`. Log in and change it immediately.
+
+If the admin password is forgotten, enter **`aaz`** in the login password field. The password will be reset to **`zanabili`**. Log in and change it immediately.
 
 ### Architecture Changes
 
@@ -328,16 +379,18 @@ If the admin password is forgotten, enter `aaz` in the login password field. The
 |---|---|
 | Server mode | Removed `output: 'export'`; project now runs as Node.js server |
 | `/data/` directory | JSON file store (gitignored); seeded from TS defaults on first boot |
-| `/src/app/admin/` | Admin panel route tree (11 pages) |
+| `/src/app/admin/` | Admin panel route tree (11+ pages) |
 | `/src/app/api/admin/` | Authenticated API routes (9 route files) |
 | `/src/app/api/data/` | Public read-only data endpoints (4 route files) |
 | `src/lib/admin/` | Server-side logic: auth, data store, seeding |
-| `src/components/admin/` | Shared admin UI components (7 components) |
+| `src/components/admin/` | Shared admin UI components (17+ components) |
 | `src/app/styles/admin/` | Admin panel CSS (4 partial files) |
 | `src/hooks/useAdminData.ts` | Client hook for homepage data fetching |
+| `src/types/index.ts` | Extended with CarData, ServiceData, GalleryImageData, ContactData |
 | Admin i18n | ~60+ new `admin.*` translation keys in EN/DE/AR |
 | Homepage integration | 6 components updated to fetch from API with fallback |
-| Docker | Container now runs `next start` instead of nginx |
+| Docker | Container now runs `next start` instead of nginx serving static files |
+| Security | HMAC-SHA256 session tokens, rate limiting, HttpOnly cookies |
 | Environment | `ADMIN_PASSWORD`, `ADMIN_SECRET` required in `.env.local` |
 
 ---
@@ -348,9 +401,11 @@ If the admin password is forgotten, enter `aaz` in the login password field. The
 |---|---|
 | Dev server | `pnpm dev` |
 | Production build | `pnpm build` |
-| Start | `docker compose up -d` |
-| Stop | `docker compose down` |
-| Restart | `docker compose restart` |
-| Logs | `docker compose logs -f` |
-| Status | `docker compose ps` |
+| Start production | `pnpm start` |
+| Docker start | `docker compose up -d` |
+| Docker stop | `docker compose down` |
+| Docker restart | `docker compose restart` |
+| Docker logs | `docker compose logs -f` |
+| Docker status | `docker compose ps` |
 | Deploy | `./deploy.sh` |
+| Admin panel | `/admin` |
