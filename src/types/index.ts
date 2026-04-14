@@ -24,6 +24,7 @@ export interface CarTechnicalData {
 export interface Car {
   id: string;
   title: string | MultiLingualString;
+  titleKey?: string;
   year: string;
   mileage: string;
   image: string;
