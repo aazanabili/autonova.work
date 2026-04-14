@@ -3,4 +3,8 @@ services:
     build: .
     ports:
       - "80:80"
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env.local
     restart: unless-stopped

@@ -13,14 +13,25 @@ COPY . .
 RUN pnpm run build
 
 # Stage 2: Serve
-FROM nginx:alpine
+FROM node:20-alpine
 
-# Copy built static files
-COPY --from=builder /app/out /usr/share/nginx/html
+RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
-# Copy nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+WORKDIR /app
+
+# Copy necessary files from builder
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/pnpm-lock.yaml ./
+COPY --from=builder /app/.npmrc ./
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/data ./data
 
 EXPOSE 80
 
-CMD ["nginx", "-g", "daemon off;"]
+# Next.js bind to 80 for docker-compose mapping
+ENV PORT=80
+ENV HOSTNAME="0.0.0.0"
+
+CMD ["pnpm", "start"]
