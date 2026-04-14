@@ -109,9 +109,15 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
 
       return {
         ...car,
-        title: typeof car.title === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.title } : (car.title || { ...DEFAULT_MULTILINGUAL }),
-        description: typeof car.description === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.description } : (car.description || { ...DEFAULT_MULTILINGUAL }),
-        badge: typeof car.badge === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.badge } : (car.badge || { ...DEFAULT_MULTILINGUAL }),
+        title: car.titleKey 
+          ? resolveValue({ valueKey: car.titleKey }) 
+          : (typeof car.title === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.title } : (car.title || { ...DEFAULT_MULTILINGUAL })),
+        description: car.descriptionKey 
+          ? resolveValue({ valueKey: car.descriptionKey }) 
+          : (typeof car.description === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.description } : (car.description || { ...DEFAULT_MULTILINGUAL })),
+        badge: car.badgeKey 
+          ? resolveValue({ valueKey: car.badgeKey }) 
+          : (typeof car.badge === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.badge } : (car.badge || { ...DEFAULT_MULTILINGUAL })),
         images: car.images && car.images.length > 0 ? car.images : (car.image ? [car.image] : []),
         specs: mergedSpecs,
         features: processedFeatures,
