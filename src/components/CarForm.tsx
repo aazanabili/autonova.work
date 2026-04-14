@@ -54,44 +54,45 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
   const [dragActive, setDragActive] = useState(false);
 
   const [formData, setFormData] = useState<Car>(() => {
+    const resolveValue = (item: any): MultiLingualString => {
+      if (!item) return { ...DEFAULT_MULTILINGUAL };
+      if (item.valueKey) {
+        return {
+          en: (translations.en as any)[item.valueKey] || item.valueKey,
+          de: (translations.de as any)[item.valueKey] || item.valueKey,
+          ar: (translations.ar as any)[item.valueKey] || item.valueKey
+        };
+      }
+      if (typeof item.value === 'string') {
+        return { en: item.value, de: item.value, ar: item.value };
+      }
+      return { ...DEFAULT_MULTILINGUAL, ...item.value };
+    };
+
     if (car) {
       const existingSpecs = car.specs || [];
-      const mergedSpecs = DEFAULT_SPECS.map(ds => {
-        const legacyLabelKey = ds.labelKey.replace('cars.tech.', 'cars.specs.').replace('cars.', 'cars.specs.');
-        const altLabelKey = ds.labelKey.startsWith('cars.tech.') ? ds.labelKey.replace('cars.tech.', 'cars.') : ds.labelKey.replace('cars.', 'cars.tech.');
-        
-        const existing = existingSpecs.find(es => 
-          es.labelKey === ds.labelKey || 
-          es.labelKey === legacyLabelKey || 
-          es.labelKey === altLabelKey ||
-          (es.labelKey && es.labelKey.includes(ds.labelKey.split('.').pop() || ''))
-        );
-        
-        if (existing) {
-          let translatedValue = { ...DEFAULT_MULTILINGUAL };
-          
-          if (existing.valueKey) {
-            translatedValue = {
-              en: (translations.en as Record<string, string>)[existing.valueKey] || existing.valueKey,
-              de: (translations.de as Record<string, string>)[existing.valueKey] || existing.valueKey,
-              ar: (translations.ar as Record<string, string>)[existing.valueKey] || existing.valueKey
-            };
-          } else if (existing.value) {
-            translatedValue = typeof existing.value === 'string' 
-              ? { ...DEFAULT_MULTILINGUAL, en: existing.value } 
-              : { ...DEFAULT_MULTILINGUAL, ...existing.value };
-          }
+      const existingTech = car.technicalData || [];
 
-          return {
-            ...ds,
-            value: translatedValue,
-          };
-        }
-        return ds;
+      // Improved lookup helper
+      const findItem = (list: any[], key: string) => {
+        const altKey1 = key.replace('cars.tech.', 'cars.specs.').replace('cars.', 'cars.specs.');
+        const altKey2 = key.startsWith('cars.tech.') ? key.replace('cars.tech.', 'cars.') : key.replace('cars.', 'cars.tech.');
+        const lastPart = key.split('.').pop();
+
+        return list.find(it => 
+          it.labelKey === key || 
+          it.labelKey === altKey1 || 
+          it.labelKey === altKey2 ||
+          (it.labelKey && it.labelKey.endsWith('.' + lastPart))
+        );
+      };
+
+      const mergedSpecs = DEFAULT_SPECS.map(ds => {
+        const found = findItem(existingSpecs, ds.labelKey);
+        return found ? { ...ds, value: resolveValue(found) } : ds;
       });
 
       // Existing features handling
-      // We convert whatever features map to MultiLingualString
       let processedFeatures: MultiLingualString[] = [];
       if (car.features) {
         processedFeatures = car.features.map(f => {
@@ -115,18 +116,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         specs: mergedSpecs,
         features: processedFeatures,
         technicalData: STANDARD_TECH_PROPS.map(prop => {
-          // Extremely robust lookup: check multiple prefixes and variations
-          const legacyKey = prop.key.replace('cars.tech.', 'cars.specs.').replace('cars.', 'cars.specs.');
-          const simpleKey = prop.key.replace('cars.tech.', 'cars.');
-          const techKey = !prop.key.startsWith('cars.tech.') ? prop.key.replace('cars.', 'cars.tech.') : prop.key;
-          
-          const existingInTech = (car.technicalData || []).find(it => 
-            it.labelKey === prop.key || it.labelKey === legacyKey || it.labelKey === simpleKey || it.labelKey === techKey
-          );
-          
-          const existingInSpecs = mergedSpecs.find(es => 
-            es.labelKey === prop.key || es.labelKey === legacyKey || es.labelKey === simpleKey || es.labelKey === techKey
-          );
+          const foundInTech = findItem(existingTech, prop.key);
+          const foundInSpecs = findItem(existingSpecs, prop.key);
           
           return {
             labelKey: prop.key,
@@ -135,7 +126,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
               de: (translations.de as any)[prop.key] || prop.key,
               ar: (translations.ar as any)[prop.key] || prop.key
             },
-            value: existingInTech?.value || existingInSpecs?.value || { ...DEFAULT_MULTILINGUAL }
+            value: foundInTech ? resolveValue(foundInTech) : (foundInSpecs ? resolveValue(foundInSpecs) : { ...DEFAULT_MULTILINGUAL })
           };
         }),
       };
