@@ -1,0 +1,152 @@
+/* ============================================================
+   DESIGN TOKENS & THEME VARIABLES
+   ============================================================ */
+
+:root {
+    --primary-dark: #0d1e33;
+    --primary-darker: #081422;
+    --accent-blue: #42a5f5;
+    --accent-red: #e53935;
+    --text-white: #ffffff;
+    --text-light: #e8eef4;
+    --bg-light: #f4f7f9;
+    --hover-blue: #90caf9;
+    --card-bg: #152a45;
+    --card-border: #1e3a5f;
+    --gradient-primary: linear-gradient(180deg, #42a5f5 0%, #1e88e5 100%);
+    --gradient-hero: linear-gradient(135deg, #0d1e33 0%, #1a3a5c 50%, #0d1e33 100%);
+    --shadow-color: rgba(0, 0, 0, 0.3);
+    --particle-color: rgba(66, 165, 245, 0.6);
+
+    --bg-primary-light: #f8fafc;
+    --bg-secondary-light: #ffffff;
+    --text-primary-light: #0d1e33;
+    --text-secondary-light: #1a3a5c;
+    --card-bg-light: #ffffff;
+    --card-border-light: #e2e8f0;
+    --shadow-light: rgba(0, 0, 0, 0.1);
+    --particle-color-light: rgba(66, 165, 245, 0.3);
+}
+
+/* ── Light theme overrides ─────────────────────────────────── */
+
+[data-theme="light"] {
+    --primary-dark: #f8fafc;
+    --primary-darker: #ffffff;
+    --text-white: #0d1e33;
+    --text-light: #1a3a5c;
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+    --shadow-color: rgba(0, 0, 0, 0.1);
+    --particle-color: rgba(66, 165, 245, 0.3);
+    --gradient-hero: linear-gradient(135deg, #f8fafc 0%, #e8f4fd 50%, #f8fafc 100%);
+    --accent-blue: #1565c0;
+    --hover-blue: #1976d2;
+}
+
+[data-theme="light"] .car-year,
+[data-theme="light"] .car-spec-label,
+[data-theme="light"] .car-price-label,
+[data-theme="light"] .footer-links a,
+[data-theme="light"] .footer-bottom p,
+[data-theme="light"] .footer-legal a,
+[data-theme="light"] .section-subtitle,
+[data-theme="light"] .hero-subtitle,
+[data-theme="light"] .service-desc,
+[data-theme="light"] .about-content p,
+[data-theme="light"] .about-feature,
+[data-theme="light"] .footer-brand p,
+[data-theme="light"] .contact-details p {
+    color: #37474f !important;
+}
+
+[data-theme="light"] .hero-badge {
+    color: #1565c0 !important;
+    background: rgba(21, 101, 192, 0.1) !important;
+}
+
+[data-theme="light"] .btn-secondary {
+    color: #0d1e33 !important;
+    border-color: #1565c0 !important;
+}
+
+[data-theme="light"] .btn-secondary:hover {
+    background: #1565c0 !important;
+    color: #ffffff !important;
+}
+
+[data-theme="light"] .car-spec-icon { color: #1565c0 !important; }
+[data-theme="light"] .car-specs { background: rgba(21, 101, 192, 0.08) !important; }
+[data-theme="light"] .service-icon { background: rgba(21, 101, 192, 0.1) !important; color: #1565c0 !important; }
+
+[data-theme="light"] .service-card:hover .service-icon {
+    background: #1565c0 !important;
+    color: #ffffff !important;
+}
+
+[data-theme="light"] .contact-icon {
+    background: rgba(21, 101, 192, 0.1) !important;
+    color: #1565c0 !important;
+}
+
+[data-theme="light"] .contact-details a { color: #1565c0 !important; }
+
+[data-theme="light"] .footer-social a {
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+    color: #0d1e33 !important;
+}
+
+[data-theme="light"] .footer-social a:hover {
+    background: #1565c0 !important;
+    border-color: #1565c0 !important;
+    color: #ffffff !important;
+}
+
+[data-theme="light"] .lang-dropdown { background: #ffffff !important; border-color: #e2e8f0 !important; }
+[data-theme="light"] .lang-option { color: #0d1e33 !important; }
+
+[data-theme="light"] .lang-option:hover,
+[data-theme="light"] .lang-option.active {
+    background: #1565c0 !important;
+    color: #ffffff !important;
+}
+
+[data-theme="light"] .nav-menu { background: #ffffff !important; }
+
+[data-theme="light"] .hero-stats {
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+[data-theme="light"] .stat-label {
+    color: #37474f;
+}
+
+/* Car detail light theme */
+[data-theme="light"] .car-image-nav {
+    background: rgba(255, 255, 255, 0.85);
+    color: #0d1e33;
+}
+[data-theme="light"] .car-image-counter {
+    background: rgba(255, 255, 255, 0.85);
+    color: #0d1e33;
+}
+[data-theme="light"] .car-details-toggle {
+    background: rgba(21, 101, 192, 0.06);
+    color: #1565c0;
+}
+[data-theme="light"] .car-details-toggle:hover {
+    background: rgba(21, 101, 192, 0.12);
+}
+[data-theme="light"] .car-technical-item {
+    background: rgba(21, 101, 192, 0.04);
+    border-color: rgba(21, 101, 192, 0.08);
+}
+[data-theme="light"] .car-technical-label { color: #37474f; }
+[data-theme="light"] .car-technical-value { color: #0d1e33; }
+[data-theme="light"] .car-feature-tag {
+    background: rgba(21, 101, 192, 0.06);
+    border-color: rgba(21, 101, 192, 0.12);
+    color: #37474f;
+}
+[data-theme="light"] .car-description { color: #37474f; }
+[data-theme="light"] .car-negotiable { background: rgba(37, 211, 102, 0.1); }

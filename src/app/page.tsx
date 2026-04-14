@@ -9,7 +9,7 @@ import AboutSection from '@/components/AboutSection';
 import ContactSection from '@/components/ContactSection';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
-import BackButton from '@/components/BackButton';
+import BackToTopButton from '@/components/BackButton';
 import { useAnimations } from '@/hooks/useAnimations';
 
 export default function Home() {
@@ -19,7 +19,7 @@ export default function Home() {
     <>
       <ParticleCanvas />
       <Navbar />
-      <BackButton />
+      <BackToTopButton />
       <Hero />
       <CarsSection />
       <ServicesSection />

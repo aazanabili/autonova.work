@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCar, faCog, faWrench, faCogs } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp as faWhatsappBrand } from '@fortawesome/free-brands-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
+import { WHATSAPP_NUMBER } from '@/lib/constants';
 
 export default function Hero() {
   const { t } = useLanguage();
@@ -46,7 +47,7 @@ export default function Hero() {
             <FontAwesomeIcon icon={faCar} />
             <span>{t('hero.btn1')}</span>
           </a>
-          <a href="https://wa.me/491634054094" target="_blank" className="btn btn-whatsapp">
+          <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">
             <FontAwesomeIcon icon={faWhatsappBrand} />
             <span>{t('hero.btn2')}</span>
           </a>

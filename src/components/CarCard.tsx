@@ -101,7 +101,14 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <img src={images[imageIndex]} alt={car.title} className="car-image" style={{ cursor: 'zoom-in' }} />
+        <img
+          src={images[imageIndex]}
+          alt={car.title}
+          className="car-image"
+          loading="lazy"
+          sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, 400px"
+          style={{ cursor: 'zoom-in' }}
+        />
 
         {images.length > 1 && (
           <>
