@@ -38,15 +38,42 @@ export async function PUT(request: Request) {
   }
 
   try {
-    const car: Car = await request.json();
+    const updatedCar: Car = await request.json();
     
-    if (!car.id) {
+    if (!updatedCar.id) {
       return NextResponse.json({ error: 'Missing car ID' }, { status: 400 });
     }
 
-    const success = await saveCar(car);
+    // Get current car state to compare images
+    const cars = await getCars();
+    const oldCar = cars.find(c => c.id === updatedCar.id);
+
+    if (oldCar) {
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      
+      const oldImages = oldCar.images || (oldCar.image ? [oldCar.image] : []);
+      const newImages = updatedCar.images || (updatedCar.image ? [updatedCar.image] : []);
+      
+      // Find images that were in the old car but not in the new one
+      const removedImages = oldImages.filter(img => !newImages.includes(img));
+      
+      for (const url of removedImages) {
+        if (url.startsWith('/uploads/cars/')) {
+          const filename = url.replace('/uploads/cars/', '');
+          const filePath = path.join(process.cwd(), 'public', 'uploads', 'cars', filename);
+          try {
+            await fs.unlink(filePath);
+          } catch (e) {
+            // Ignore if file doesn't exist
+          }
+        }
+      }
+    }
+
+    const success = await saveCar(updatedCar);
     if (success) {
-      return NextResponse.json({ success: true, car });
+      return NextResponse.json({ success: true, car: updatedCar });
     } else {
       return NextResponse.json({ error: 'Failed to update car' }, { status: 500 });
     }

@@ -154,7 +154,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
                 <FontAwesomeIcon icon={iconMap[spec.icon] || faGasPump} />
               </div>
               <div className="car-spec-value">{spec.valueKey ? t(spec.valueKey) : m(spec.value)}</div>
-              <div className="car-spec-label">{t(spec.labelKey)}</div>
+              <div className="car-spec-label">{spec.label ? m(spec.label) : (spec.labelKey ? t(spec.labelKey) : '')}</div>
             </div>
           ))}
         </div>
@@ -201,7 +201,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
                     <div className="car-technical-grid">
                       {car.technicalData.map((item, idx) => (
                         <div key={idx} className="car-technical-item">
-                          <span className="car-technical-label">{t(item.labelKey)}</span>
+                          <span className="car-technical-label">{item.label ? m(item.label) : (item.labelKey ? t(item.labelKey) : '')}</span>
                           <span className="car-technical-value">{item.valueKey ? t(item.valueKey) : m(item.value)}</span>
                         </div>
                       ))}

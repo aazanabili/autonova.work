@@ -10,11 +10,13 @@ export interface CarSpec {
   icon: string;
   value?: string | MultiLingualString;
   valueKey?: string;
-  labelKey: string;
+  labelKey?: string;
+  label?: MultiLingualString;
 }
 
 export interface CarTechnicalData {
-  labelKey: string;
+  labelKey?: string;
+  label?: MultiLingualString;
   value?: string | MultiLingualString;
   valueKey?: string;
 }

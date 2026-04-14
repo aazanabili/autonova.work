@@ -14,14 +14,38 @@ interface CarFormProps {
 const LANGUAGES: Language[] = ['en', 'de', 'ar'];
 const DEFAULT_MULTILINGUAL = { en: '', de: '', ar: '' };
 
-const DEFAULT_SPECS = [
-  { icon: 'fa-gas-pump', labelKey: 'cars.fuel', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-cogs', labelKey: 'cars.transmission', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-horse', labelKey: 'cars.power', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-road', labelKey: 'cars.mileage', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-calendar', labelKey: 'cars.registration', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-user', labelKey: 'cars.owners', value: { ...DEFAULT_MULTILINGUAL } }
+const STANDARD_TECH_PROPS = [
+  { key: 'cars.tech.condition', icon: 'fa-info-circle' },
+  { key: 'cars.tech.category', icon: 'fa-layer-group' },
+  { key: 'cars.tech.mileage', icon: 'fa-road' },
+  { key: 'cars.tech.engine', icon: 'fa-microchip' },
+  { key: 'cars.tech.power', icon: 'fa-horse' },
+  { key: 'cars.tech.drive', icon: 'fa-random' },
+  { key: 'cars.fuel', icon: 'fa-gas-pump' },
+  { key: 'cars.tech.seats', icon: 'fa-chair' },
+  { key: 'cars.tech.doors', icon: 'fa-door-open' },
+  { key: 'cars.transmission', icon: 'fa-cogs' },
+  { key: 'cars.tech.emission', icon: 'fa-leaf' },
+  { key: 'cars.registration', icon: 'fa-calendar-check' },
+  { key: 'cars.owners', icon: 'fa-users' },
+  { key: 'cars.tech.inspection', icon: 'fa-clipboard-check' },
+  { key: 'cars.tech.ac', icon: 'fa-snowflake' },
+  { key: 'cars.tech.parking', icon: 'fa-dot-circle' },
+  { key: 'cars.tech.airbags', icon: 'fa-shield-virus' },
+  { key: 'cars.tech.color', icon: 'fa-palette' },
+  { key: 'cars.tech.interior', icon: 'fa-couch' }
 ];
+
+const ICON_SPEC_KEYS = ['cars.fuel', 'cars.transmission', 'cars.tech.power', 'cars.tech.mileage', 'cars.registration', 'cars.owners'];
+
+const DEFAULT_SPECS = ICON_SPEC_KEYS.map(key => {
+  const p = STANDARD_TECH_PROPS.find(sp => sp.key === key)!;
+  return {
+    icon: p.icon,
+    labelKey: p.key,
+    value: { ...DEFAULT_MULTILINGUAL }
+  };
+});
 
 export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
   const { t } = useLanguage();
@@ -33,8 +57,15 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     if (car) {
       const existingSpecs = car.specs || [];
       const mergedSpecs = DEFAULT_SPECS.map(ds => {
-        const legacyLabelKey = ds.labelKey.replace('cars.', 'cars.specs.');
-        const existing = existingSpecs.find(es => es.labelKey === ds.labelKey || es.labelKey === legacyLabelKey);
+        const legacyLabelKey = ds.labelKey.replace('cars.tech.', 'cars.specs.').replace('cars.', 'cars.specs.');
+        const altLabelKey = ds.labelKey.startsWith('cars.tech.') ? ds.labelKey.replace('cars.tech.', 'cars.') : ds.labelKey.replace('cars.', 'cars.tech.');
+        
+        const existing = existingSpecs.find(es => 
+          es.labelKey === ds.labelKey || 
+          es.labelKey === legacyLabelKey || 
+          es.labelKey === altLabelKey ||
+          (es.labelKey && es.labelKey.includes(ds.labelKey.split('.').pop() || ''))
+        );
         
         if (existing) {
           let translatedValue = { ...DEFAULT_MULTILINGUAL };
@@ -82,7 +113,31 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         badge: typeof car.badge === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.badge } : (car.badge || { ...DEFAULT_MULTILINGUAL }),
         images: car.images && car.images.length > 0 ? car.images : (car.image ? [car.image] : []),
         specs: mergedSpecs,
-        features: processedFeatures
+        features: processedFeatures,
+        technicalData: STANDARD_TECH_PROPS.map(prop => {
+          // Extremely robust lookup: check multiple prefixes and variations
+          const legacyKey = prop.key.replace('cars.tech.', 'cars.specs.').replace('cars.', 'cars.specs.');
+          const simpleKey = prop.key.replace('cars.tech.', 'cars.');
+          const techKey = !prop.key.startsWith('cars.tech.') ? prop.key.replace('cars.', 'cars.tech.') : prop.key;
+          
+          const existingInTech = (car.technicalData || []).find(it => 
+            it.labelKey === prop.key || it.labelKey === legacyKey || it.labelKey === simpleKey || it.labelKey === techKey
+          );
+          
+          const existingInSpecs = mergedSpecs.find(es => 
+            es.labelKey === prop.key || es.labelKey === legacyKey || es.labelKey === simpleKey || es.labelKey === techKey
+          );
+          
+          return {
+            labelKey: prop.key,
+            label: {
+              en: (translations.en as any)[prop.key] || prop.key,
+              de: (translations.de as any)[prop.key] || prop.key,
+              ar: (translations.ar as any)[prop.key] || prop.key
+            },
+            value: existingInTech?.value || existingInSpecs?.value || { ...DEFAULT_MULTILINGUAL }
+          };
+        }),
       };
     }
     
@@ -99,7 +154,15 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       badge: { ...DEFAULT_MULTILINGUAL },
       description: { ...DEFAULT_MULTILINGUAL },
       specs: [...DEFAULT_SPECS.map(s => ({...s, value: {...s.value}}))],
-      technicalData: [],
+      technicalData: STANDARD_TECH_PROPS.map(p => ({
+        labelKey: p.key,
+        label: {
+          en: (translations.en as any)[p.key] || p.key,
+          de: (translations.de as any)[p.key] || p.key,
+          ar: (translations.ar as any)[p.key] || p.key
+        },
+        value: { ...DEFAULT_MULTILINGUAL }
+      })),
       featuresKeys: [],
       features: []
     } as unknown as Car;
@@ -152,6 +215,31 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       const current = newFeatures[idx] as MultiLingualString;
       newFeatures[idx] = { ...current, [lang]: value };
       return { ...prev, features: newFeatures };
+    });
+  };
+
+  const addTechDataItem = () => {
+    setFormData(prev => ({
+      ...prev,
+      technicalData: [...(prev.technicalData || []), { label: { ...DEFAULT_MULTILINGUAL }, value: { ...DEFAULT_MULTILINGUAL } }]
+    }));
+  };
+
+  const removeTechDataItem = (idx: number) => {
+    setFormData(prev => {
+      const next = [...(prev.technicalData || [])];
+      next.splice(idx, 1);
+      return { ...prev, technicalData: next };
+    });
+  };
+
+  const handleTechDataChange = (idx: number, part: 'label' | 'value', lang: Language, value: string) => {
+    setFormData(prev => {
+      const next = [...(prev.technicalData || [])];
+      // @ts-ignore
+      const currentPart = next[idx][part] as MultiLingualString;
+      next[idx] = { ...next[idx], [part]: { ...currentPart, [lang]: value } };
+      return { ...prev, technicalData: next };
     });
   };
 
@@ -226,10 +314,26 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     try {
       const isEditing = !!car;
       
+      // Sync specs from technicalData before saving
+      const updatedSpecs = DEFAULT_SPECS.map(spec => {
+        const found = formData.technicalData?.find((it: any) => it.labelKey === spec.labelKey || (it.label?.en && it.label.en === (translations.en as any)[spec.labelKey]));
+        return {
+          ...spec,
+          value: found?.value || spec.value
+        };
+      });
+
+      // Also sync top-level year and mileage if they changed in the table
+      const yearSpec = updatedSpecs.find(s => s.labelKey === 'cars.registration');
+      const mileageSpec = updatedSpecs.find(s => s.labelKey === 'cars.mileage');
+
       const payload = {
         ...formData,
+        year: yearSpec?.value && typeof yearSpec.value !== 'string' ? yearSpec.value.en : formData.year,
+        mileage: mileageSpec?.value && typeof mileageSpec.value !== 'string' ? mileageSpec.value.en : formData.mileage,
         images: formData.images?.filter(url => typeof url === 'string' && url.trim() !== '') || [],
-        image: formData.images?.[0] || formData.image || ''
+        image: formData.images?.[0] || formData.image || '',
+        specs: updatedSpecs
       };
 
       const res = await fetch('/api/admin/cars', {
@@ -319,21 +423,10 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         
         {renderMultiLingualInput('Car Title', 'title')}
         
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
-          <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Year</label>
-            <input type="text" name="year" value={formData.year} onChange={handleChange} className="admin-input" style={{ width: '100%' }} required />
-          </div>
-          <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Mileage</label>
-            <input type="text" name="mileage" value={formData.mileage} onChange={handleChange} className="admin-input" style={{ width: '100%' }} required />
-          </div>
-        </div>
-
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', paddingBottom: '1rem' }}>
           <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Price</label>
-            <input type="text" name="price" value={formData.price} onChange={handleChange} className="admin-input" style={{ width: '100%' }} required />
+            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Price (€)</label>
+            <input type="text" name="price" value={formData.price} onChange={handleChange} className="admin-input" style={{ width: '100%' }} required placeholder="e.g. 15.900" />
           </div>
           <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', paddingTop: '1.5rem' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
@@ -393,31 +486,63 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         </div>
       </div>
 
-      {/* TECHNICAL DATA */}
+      {/* TECHNICAL SPECS (ICONS) REMOVED - NOW DERIVED FROM TABLE */}
+
+      {/* DETAILED TECHNICAL DATA - REDESIGNED FOR SIMPLICITY */}
       <div className="form-section">
-        <h3 style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>Technical Data (Specs)</h3>
-        {formData.specs.map((spec, idx) => (
-          <div key={idx} style={{ marginBottom: '1.5rem', background: 'rgba(0,0,0,0.1)', padding: '1rem', borderRadius: '8px' }}>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
-              <i className={`fas ${spec.icon}`} style={{ marginRight: '0.5rem' }}></i>
-              {t(spec.labelKey)}
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
-              {LANGUAGES.map(lang => (
-                <div key={lang}>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--primary-color)', marginBottom: '0.2rem', textTransform: 'uppercase' }}>{lang}</div>
-                  <input
-                    type="text"
-                    value={(spec.value as MultiLingualString)?.[lang] || ''}
-                    onChange={(e) => handleSpecChange(idx, lang, e.target.value)}
-                    className="admin-input"
-                    style={{ width: '100%' }}
-                  />
+        <h3 style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem', marginBottom: '1.5rem' }}>
+          Technical Specifications
+        </h3>
+
+        {/* Header for the grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr 1fr 1fr 40px', gap: '1rem', marginBottom: '0.5rem', padding: '0 0.5rem', opacity: 0.6, fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase' }}>
+          <div>Property</div>
+          <div>English</div>
+          <div>Deutsch</div>
+          <div>العربية</div>
+          <div></div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          {(formData.technicalData || []).map((item: any, idx) => {
+            const standardProp = STANDARD_TECH_PROPS.find(p => p.key === item.labelKey);
+
+            return (
+              <div 
+                key={idx} 
+                className="tech-data-row"
+                style={{ 
+                  display: 'grid', 
+                  gridTemplateColumns: '170px 1fr 1fr 1fr', 
+                  gap: '1rem', 
+                  alignItems: 'center',
+                  background: 'rgba(var(--primary-color-rgb), 0.03)',
+                  padding: '0.5rem',
+                  borderBottom: '1px solid rgba(255,255,255,0.05)'
+                }}
+              >
+                {/* Property Label */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <i className={`fas ${standardProp?.icon}`} style={{ color: 'var(--primary-color)', width: '1.2rem' }}></i>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>{item.label?.en}</span>
                 </div>
-              ))}
-            </div>
-          </div>
-        ))}
+
+                {/* Multilingual Values */}
+                {LANGUAGES.map(lang => (
+                  <input 
+                    key={lang}
+                    type="text" 
+                    value={item.value?.[lang] || ''} 
+                    onChange={(e) => handleTechDataChange(idx, 'value', lang, e.target.value)}
+                    placeholder={`${lang.toUpperCase()} Value...`}
+                    className="admin-input"
+                    style={{ width: '100%', fontSize: '0.85rem', padding: '0.4rem' }}
+                  />
+                ))}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* EQUIPMENT (FEATURES) */}
