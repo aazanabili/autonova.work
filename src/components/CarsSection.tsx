@@ -97,11 +97,12 @@ export default function CarsSection({ initialCars }: { initialCars: Car[] }) {
         </div>
 
         <div className="cars-grid">
-          {cars.map((car) => (
+          {cars.map((car, index) => (
             <CarCard
               key={car.id}
               car={car}
               onOpenLightbox={openLightbox}
+              priority={index < 2}
             />
           ))}
         </div>

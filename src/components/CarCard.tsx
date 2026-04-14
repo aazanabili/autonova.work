@@ -26,9 +26,10 @@ const iconMap: Record<string, typeof faGasPump> = {
 interface CarCardProps {
   car: Car;
   onOpenLightbox: (carId: string, index: number) => void;
+  priority?: boolean;
 }
 
-export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
+export default function CarCard({ car, onOpenLightbox, priority = false }: CarCardProps) {
   const { t, m } = useLanguage();
   
   // PER-CARD STATE - completely isolated
@@ -110,6 +111,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
           alt={m(car.title)}
           className="car-image"
           fill
+          priority={priority}
           sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, 400px"
           style={{ cursor: 'zoom-in', objectFit: 'cover' }}
         />
