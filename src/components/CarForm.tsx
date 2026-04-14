@@ -2,6 +2,8 @@
 
 import { useState, useCallback } from 'react';
 import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/types';
+import { useLanguage } from '@/hooks/useLanguage';
+import { translations } from '@/lib/translations';
 
 interface CarFormProps {
   car: Car | null;
@@ -22,6 +24,7 @@ const DEFAULT_SPECS = [
 ];
 
 export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -51,7 +54,11 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
           return { ...DEFAULT_MULTILINGUAL, ...f };
         });
       } else if (car.featuresKeys && car.featuresKeys.length > 0) {
-        processedFeatures = car.featuresKeys.map(k => ({ ...DEFAULT_MULTILINGUAL, en: k }));
+        processedFeatures = car.featuresKeys.map(k => ({ 
+          en: (translations.en as Record<string, string>)[k] || k,
+          de: (translations.de as Record<string, string>)[k] || k,
+          ar: (translations.ar as Record<string, string>)[k] || k
+        }));
       }
 
       return {
@@ -379,7 +386,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
           <div key={idx} style={{ marginBottom: '1.5rem', background: 'rgba(0,0,0,0.1)', padding: '1rem', borderRadius: '8px' }}>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
               <i className={`fas ${spec.icon}`} style={{ marginRight: '0.5rem' }}></i>
-              {spec.labelKey}
+              {t(spec.labelKey)}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
               {LANGUAGES.map(lang => (
