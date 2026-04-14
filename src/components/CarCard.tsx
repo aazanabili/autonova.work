@@ -36,8 +36,10 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
   const [imageIndex, setImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
-
-  const images = car.images || [car.image];
+  const defaultPlaceholder = '/assets/placeholder-car.jpg'; // Adjust if you have a specific placeholder path, otherwise use a fallback string
+  const images = car.images && car.images.length > 0 
+    ? car.images 
+    : (car.image ? [car.image] : ['/placeholder.jpg']); // Assuming /placeholder.jpg exists based on AdminDashboard
 
   const toggleFavorite = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -181,7 +183,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
           </a>
         </div>
 
-        {(car.descriptionKey || car.description || car.technicalData || car.featuresKeys) && (
+        {(car.descriptionKey || car.description || car.technicalData || (car.featuresKeys && car.featuresKeys.length > 0) || (car.features && car.features.length > 0)) && (
           <>
             <button
               className="car-details-toggle"
