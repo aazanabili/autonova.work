@@ -36,7 +36,7 @@ export const cars: Car[] = [
       { icon: 'fa-calendar', value: '10/2017', labelKey: 'cars.registration' },
       { icon: 'fa-user', value: '1', labelKey: 'cars.owners' },
     ],
-    price: '€7,900',
+    price: '€7,499',
     technicalData: [
       { labelKey: 'cars.tech.condition', valueKey: 'cars.tech.used_repaired' },
       { labelKey: 'cars.tech.category', valueKey: 'cars.tech.sedan' },
@@ -100,7 +100,7 @@ export const cars: Car[] = [
       { icon: 'fa-calendar', value: '07/2015', labelKey: 'cars.registration' },
       { icon: 'fa-user', value: '1', labelKey: 'cars.owners' },
     ],
-    price: '€8,999',
+    price: '€7,800',
     technicalData: [
       { labelKey: 'cars.tech.condition', valueKey: 'cars.tech.used_clean' },
       { labelKey: 'cars.tech.category', valueKey: 'cars.tech.small' },
