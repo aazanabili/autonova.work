@@ -15,12 +15,12 @@ const LANGUAGES: Language[] = ['en', 'de', 'ar'];
 const DEFAULT_MULTILINGUAL = { en: '', de: '', ar: '' };
 
 const DEFAULT_SPECS = [
-  { icon: 'fa-gas-pump', labelKey: 'cars.specs.fuel', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-cogs', labelKey: 'cars.specs.transmission', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-horse', labelKey: 'cars.specs.power', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-road', labelKey: 'cars.specs.mileage', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-calendar', labelKey: 'cars.specs.registration', value: { ...DEFAULT_MULTILINGUAL } },
-  { icon: 'fa-user', labelKey: 'cars.specs.owners', value: { ...DEFAULT_MULTILINGUAL } }
+  { icon: 'fa-gas-pump', labelKey: 'cars.fuel', value: { ...DEFAULT_MULTILINGUAL } },
+  { icon: 'fa-cogs', labelKey: 'cars.transmission', value: { ...DEFAULT_MULTILINGUAL } },
+  { icon: 'fa-horse', labelKey: 'cars.power', value: { ...DEFAULT_MULTILINGUAL } },
+  { icon: 'fa-road', labelKey: 'cars.mileage', value: { ...DEFAULT_MULTILINGUAL } },
+  { icon: 'fa-calendar', labelKey: 'cars.registration', value: { ...DEFAULT_MULTILINGUAL } },
+  { icon: 'fa-user', labelKey: 'cars.owners', value: { ...DEFAULT_MULTILINGUAL } }
 ];
 
 export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
@@ -33,13 +33,27 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     if (car) {
       const existingSpecs = car.specs || [];
       const mergedSpecs = DEFAULT_SPECS.map(ds => {
-        const existing = existingSpecs.find(es => es.labelKey === ds.labelKey);
+        const legacyLabelKey = ds.labelKey.replace('cars.', 'cars.specs.');
+        const existing = existingSpecs.find(es => es.labelKey === ds.labelKey || es.labelKey === legacyLabelKey);
+        
         if (existing) {
+          let translatedValue = { ...DEFAULT_MULTILINGUAL };
+          
+          if (existing.valueKey) {
+            translatedValue = {
+              en: (translations.en as Record<string, string>)[existing.valueKey] || existing.valueKey,
+              de: (translations.de as Record<string, string>)[existing.valueKey] || existing.valueKey,
+              ar: (translations.ar as Record<string, string>)[existing.valueKey] || existing.valueKey
+            };
+          } else if (existing.value) {
+            translatedValue = typeof existing.value === 'string' 
+              ? { ...DEFAULT_MULTILINGUAL, en: existing.value } 
+              : { ...DEFAULT_MULTILINGUAL, ...existing.value };
+          }
+
           return {
             ...ds,
-            value: typeof existing.value === 'string' 
-              ? { ...DEFAULT_MULTILINGUAL, en: existing.value } 
-              : (existing.value || { ...DEFAULT_MULTILINGUAL })
+            value: translatedValue,
           };
         }
         return ds;
