@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import Image from 'next/image';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGasPump, faCogs, faHorse, faUsers, faHeart, faArrowRight,
@@ -100,14 +101,15 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
         onClick={handleImageClick}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
+        style={{ position: 'relative' }}
       >
-        <img
+        <Image
           src={images[imageIndex]}
           alt={car.title}
           className="car-image"
-          loading="lazy"
+          fill
           sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, 400px"
-          style={{ cursor: 'zoom-in' }}
+          style={{ cursor: 'zoom-in', objectFit: 'cover' }}
         />
 
         {images.length > 1 && (

@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
+import Image from 'next/image';
 import { cars } from '@/lib/constants';
 import CarCard from './CarCard';
 
@@ -133,11 +134,13 @@ export default function CarsSection() {
               </>
             )}
             
-            <img
+            <Image
               src={activeImages[lightboxIndex]}
               alt={activeCar.title}
-              loading="eager"
-              decoding="async"
+              width={1600}
+              height={1067}
+              priority
+              style={{ width: '100%', height: 'auto', maxHeight: '80vh', objectFit: 'contain' }}
             />
             
             <div className="lightbox-footer">

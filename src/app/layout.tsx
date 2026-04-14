@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Manrope, Noto_Sans_Arabic } from "next/font/google";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { config } from '@fortawesome/fontawesome-svg-core';
+import '@fortawesome/fontawesome-svg-core/styles.css';
+config.autoAddCss = false; // Prevents FOUC
 import "./globals.css";
 
 const bebasNeue = Bebas_Neue({

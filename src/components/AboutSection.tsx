@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheckCircle, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
+import Image from 'next/image';
 import { galleryImages } from '@/lib/constants';
 
 interface LightboxProps {
@@ -21,7 +22,13 @@ function Lightbox({ isOpen, image, onClose }: LightboxProps) {
         <button className="lightbox-close" onClick={onClose}>
           <FontAwesomeIcon icon={faTimes} />
         </button>
-        <img src={image.src} alt={image.alt} />
+        <Image 
+          src={image.src} 
+          alt={image.alt} 
+          width={1200} 
+          height={800} 
+          style={{ width: '100%', height: 'auto', maxHeight: '80vh', objectFit: 'contain' }} 
+        />
       </div>
     </div>
   );
@@ -75,7 +82,15 @@ export default function AboutSection() {
                   className="gallery-item"
                   onClick={() => openLightbox(image.src, image.alt)}
                 >
-                  <img src={image.src} alt={image.alt} />
+                  <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+                    <Image 
+                      src={image.src} 
+                      alt={image.alt} 
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      style={{ objectFit: 'cover' }} 
+                    />
+                  </div>
                   <div className="gallery-overlay">{image.caption}</div>
                 </div>
               ))}
