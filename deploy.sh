@@ -10,6 +10,13 @@ git pull origin master
 echo "Rebuilding container..."
 docker compose build
 
+echo "Checking environment variables..."
+if [ ! -f .env.local ]; then
+  echo "Creating .env.local from .env.example..."
+  cp .env.example .env.local
+  echo "Please remember to update .env.local with your actual secrets!"
+fi
+
 echo "Restarting service..."
 docker compose down
 docker compose up -d
