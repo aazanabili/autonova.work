@@ -9,7 +9,7 @@ import CarCard from './CarCard';
 import { Car } from '@/types';
 
 export default function CarsSection({ initialCars }: { initialCars: Car[] }) {
-  const { t } = useLanguage();
+  const { t, m } = useLanguage();
   const [lightboxCarId, setLightboxCarId] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -41,7 +41,7 @@ export default function CarsSection({ initialCars }: { initialCars: Car[] }) {
     if (!lightboxCarId) return;
     const car = cars.find(c => c.id === lightboxCarId);
     if (!car) return;
-    const images = car.images || [car.image];
+    const images = car.images && car.images.length > 0 ? car.images : (car.image ? [car.image] : ['/placeholder.jpg']);
     
     setLightboxIndex(prev => {
       if (direction === 'next') {
@@ -86,7 +86,7 @@ export default function CarsSection({ initialCars }: { initialCars: Car[] }) {
   }, [lightboxCarId, navigateLightbox, closeLightbox]);
 
   const activeCar = lightboxCarId ? cars.find(c => c.id === lightboxCarId) : null;
-  const activeImages = activeCar ? (activeCar.images || [activeCar.image]) : [];
+  const activeImages = activeCar ? (activeCar.images && activeCar.images.length > 0 ? activeCar.images : (activeCar.image ? [activeCar.image] : ['/placeholder.jpg'])) : [];
 
   return (
     <section className="section cars-section" id="cars">
@@ -139,7 +139,7 @@ export default function CarsSection({ initialCars }: { initialCars: Car[] }) {
             
             <Image
               src={activeImages[lightboxIndex]}
-              alt={activeCar.title}
+              alt={typeof activeCar.title === 'string' ? activeCar.title : m(activeCar.title)}
               width={1600}
               height={1067}
               priority
@@ -148,7 +148,7 @@ export default function CarsSection({ initialCars }: { initialCars: Car[] }) {
             
             <div className="lightbox-footer">
               <div className="lightbox-info">
-                <h3>{activeCar.title}</h3>
+                <h3>{typeof activeCar.title === 'string' ? activeCar.title : m(activeCar.title)}</h3>
                 <p>{lightboxIndex + 1} / {activeImages.length}</p>
               </div>
             </div>
