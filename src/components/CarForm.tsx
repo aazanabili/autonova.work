@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/types';
 import { useLanguage } from '@/hooks/useLanguage';
 import { translations } from '@/lib/translations';
@@ -12,7 +12,7 @@ interface CarFormProps {
 }
 
 const LANGUAGES: Language[] = ['en', 'de', 'ar'];
-const DEFAULT_MULTILINGUAL = { en: '', de: '', ar: '' };
+const DEFAULT_MULTILINGUAL: MultiLingualString = { en: '', de: '', ar: '' };
 
 const STANDARD_TECH_PROPS = [
   { key: 'cars.tech.condition', icon: 'fa-info-circle' },
@@ -47,6 +47,67 @@ const DEFAULT_SPECS = ICON_SPEC_KEYS.map(key => {
   };
 });
 
+// Helper for resolving data values (handles keys, strings, or objects)
+const resolveValue = (item: any): MultiLingualString => {
+  if (!item) return { ...DEFAULT_MULTILINGUAL };
+  if (item.valueKey) {
+    return {
+      en: (translations.en as any)[item.valueKey] || item.valueKey,
+      de: (translations.de as any)[item.valueKey] || item.valueKey,
+      ar: (translations.ar as any)[item.valueKey] || item.valueKey
+    };
+  }
+  // If it's a key that looks like a translation key but is stored in 'value' field
+  if (typeof item.value === 'string' && item.value.includes('.')) {
+    const key = item.value;
+    const resolved = {
+      en: (translations.en as any)[key] || key,
+      de: (translations.de as any)[key] || key,
+      ar: (translations.ar as any)[key] || key
+    };
+    // Only return if it actually resolved to something else (sanity check)
+    if (resolved.en !== key) return resolved;
+  }
+  if (typeof item.value === 'string') {
+    return { en: item.value, de: item.value, ar: item.value };
+  }
+  // If item is already an object but might be missing languages
+  if (typeof item === 'object' && (item.en || item.de || item.ar)) {
+    return { ...DEFAULT_MULTILINGUAL, ...item };
+  }
+  return { ...DEFAULT_MULTILINGUAL, ...(item.value || {}) };
+};
+
+// Custom component for auto-expanding textarea (DECLARED OUTSIDE TO PREVENT RE-MOUNTING)
+const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style }: any) => {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  
+  const adjustHeight = () => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  };
+
+  useEffect(() => {
+    adjustHeight();
+  }, [value]);
+
+  return (
+    <textarea
+      ref={textareaRef}
+      value={value}
+      onChange={(e) => {
+        onChange(e.target.value);
+      }}
+      placeholder={placeholder}
+      className={className}
+      rows={3}
+      style={{ ...style, overflow: 'hidden' }}
+    />
+  );
+};
+
 export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
@@ -54,21 +115,6 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
   const [dragActive, setDragActive] = useState(false);
 
   const [formData, setFormData] = useState<Car>(() => {
-    const resolveValue = (item: any): MultiLingualString => {
-      if (!item) return { ...DEFAULT_MULTILINGUAL };
-      if (item.valueKey) {
-        return {
-          en: (translations.en as any)[item.valueKey] || item.valueKey,
-          de: (translations.de as any)[item.valueKey] || item.valueKey,
-          ar: (translations.ar as any)[item.valueKey] || item.valueKey
-        };
-      }
-      if (typeof item.value === 'string') {
-        return { en: item.value, de: item.value, ar: item.value };
-      }
-      return { ...DEFAULT_MULTILINGUAL, ...item.value };
-    };
-
     if (car) {
       const existingSpecs = car.specs || [];
       const existingTech = car.technicalData || [];
@@ -107,17 +153,23 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         }));
       }
 
+      const resolvedTitle = car.titleKey 
+        ? resolveValue({ valueKey: car.titleKey }) 
+        : resolveValue({ value: car.title });
+
+      const resolvedDescription = car.descriptionKey 
+        ? resolveValue({ valueKey: car.descriptionKey }) 
+        : resolveValue({ value: car.description });
+
+      const resolvedBadge = car.badgeKey 
+        ? resolveValue({ valueKey: car.badgeKey }) 
+        : resolveValue({ value: car.badge });
+
       return {
         ...car,
-        title: car.titleKey 
-          ? resolveValue({ valueKey: car.titleKey }) 
-          : (typeof car.title === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.title } : (car.title || { ...DEFAULT_MULTILINGUAL })),
-        description: car.descriptionKey 
-          ? resolveValue({ valueKey: car.descriptionKey }) 
-          : (typeof car.description === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.description } : (car.description || { ...DEFAULT_MULTILINGUAL })),
-        badge: car.badgeKey 
-          ? resolveValue({ valueKey: car.badgeKey }) 
-          : (typeof car.badge === 'string' ? { ...DEFAULT_MULTILINGUAL, en: car.badge } : (car.badge || { ...DEFAULT_MULTILINGUAL })),
+        title: resolvedTitle,
+        description: resolvedDescription,
+        badge: resolvedBadge,
         images: car.images && car.images.length > 0 ? car.images : (car.image ? [car.image] : []),
         specs: mergedSpecs,
         features: processedFeatures,
@@ -352,7 +404,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       setLoading(false);
     }
   };
-
+  
   // Helper bindings
   const renderMultiLingualInput = (label: string, field: keyof Car, isTextArea = false) => (
     <div style={{ marginBottom: '1.5rem' }}>
@@ -362,12 +414,11 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
           <div key={`${field}-${lang}`}>
             <div style={{ fontSize: '0.8rem', color: 'var(--primary-color)', marginBottom: '0.2rem', textTransform: 'uppercase' }}>{lang}</div>
             {isTextArea ? (
-              <textarea
+              <AutoExpandingTextarea
                 value={(formData[field] as MultiLingualString)?.[lang] || ''}
-                onChange={(e) => handleMultilingualChange(field, lang, e.target.value)}
+                onChange={(val: string) => handleMultilingualChange(field, lang, val)}
                 className="admin-input"
-                rows={3}
-                style={{ width: '100%', resize: 'vertical' }}
+                style={{ width: '100%', resize: 'none' }}
               />
             ) : (
               <input
