@@ -211,12 +211,12 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
                   </div>
                 )}
 
-                {(car.features?.length > 0 || (car.featuresKeys && car.featuresKeys.length > 0)) && (
+                {((car.features?.length ?? 0) > 0 || (car.featuresKeys?.length ?? 0) > 0) && (
                   <div className="car-details-section">
                     <h4>{t('cars.equipment')}</h4>
                     <div className="car-features-grid">
-                      {car.features?.length > 0 
-                        ? car.features.map((feature, idx) => (
+                      {(car.features?.length ?? 0) > 0 
+                        ? car.features?.map((feature, idx) => (
                             <span key={idx} className="car-feature-tag">
                               {typeof feature === 'string' ? feature : m(feature)}
                             </span>
