@@ -36,7 +36,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" dir="ltr" className={`${bebasNeue.variable} ${manrope.variable} ${notoSansArabic.variable}`}>
+    <html lang="en" dir="ltr" className={`${bebasNeue.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth">
       <body>
         <LanguageProvider>
           {children}

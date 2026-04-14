@@ -8,6 +8,7 @@ interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: string) => string;
+  m: (val: string | Record<Language, string> | undefined) => string;
   isRTL: boolean;
   mounted: boolean;
 }
@@ -54,10 +55,16 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return (translation[key] as string) || key;
   }, [language]);
 
+  const m = useCallback((val: string | Record<Language, string> | undefined): string => {
+    if (!val) return '';
+    if (typeof val === 'string') return val;
+    return val[language] || val['en'] || '';
+  }, [language]);
+
   const isRTL = language === 'ar';
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, isRTL, mounted }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, m, isRTL, mounted }}>
       {children}
     </LanguageContext.Provider>
   );

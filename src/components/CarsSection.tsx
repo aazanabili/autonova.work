@@ -5,14 +5,17 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
 import Image from 'next/image';
-import { cars } from '@/lib/constants';
 import CarCard from './CarCard';
+import { Car } from '@/types';
 
-export default function CarsSection() {
-  const { t } = useLanguage();
+export default function CarsSection({ initialCars }: { initialCars: Car[] }) {
+  const { t, m } = useLanguage();
   const [lightboxCarId, setLightboxCarId] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
+  
+  // You might want to optionally fetch inside useEffect, but for SSR, using initialCars is enough.
+  const cars = initialCars;
 
   const openLightbox = useCallback((carId: string, index: number) => {
     setLightboxCarId(carId);
@@ -38,7 +41,7 @@ export default function CarsSection() {
     if (!lightboxCarId) return;
     const car = cars.find(c => c.id === lightboxCarId);
     if (!car) return;
-    const images = car.images || [car.image];
+    const images = car.images && car.images.length > 0 ? car.images : (car.image ? [car.image] : ['/placeholder.jpg']);
     
     setLightboxIndex(prev => {
       if (direction === 'next') {
@@ -83,7 +86,7 @@ export default function CarsSection() {
   }, [lightboxCarId, navigateLightbox, closeLightbox]);
 
   const activeCar = lightboxCarId ? cars.find(c => c.id === lightboxCarId) : null;
-  const activeImages = activeCar ? (activeCar.images || [activeCar.image]) : [];
+  const activeImages = activeCar ? (activeCar.images && activeCar.images.length > 0 ? activeCar.images : (activeCar.image ? [activeCar.image] : ['/placeholder.jpg'])) : [];
 
   return (
     <section className="section cars-section" id="cars">
@@ -94,11 +97,12 @@ export default function CarsSection() {
         </div>
 
         <div className="cars-grid">
-          {cars.map((car) => (
+          {cars.map((car, index) => (
             <CarCard
               key={car.id}
               car={car}
               onOpenLightbox={openLightbox}
+              priority={index < 2}
             />
           ))}
         </div>
@@ -136,7 +140,7 @@ export default function CarsSection() {
             
             <Image
               src={activeImages[lightboxIndex]}
-              alt={activeCar.title}
+              alt={typeof activeCar.title === 'string' ? activeCar.title : m(activeCar.title)}
               width={1600}
               height={1067}
               priority
@@ -145,7 +149,7 @@ export default function CarsSection() {
             
             <div className="lightbox-footer">
               <div className="lightbox-info">
-                <h3>{activeCar.title}</h3>
+                <h3>{typeof activeCar.title === 'string' ? activeCar.title : m(activeCar.title)}</h3>
                 <p>{lightboxIndex + 1} / {activeImages.length}</p>
               </div>
             </div>

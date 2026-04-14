@@ -4,34 +4,40 @@ export interface Translation {
   [key: string]: string | Translation;
 }
 
+export type MultiLingualString = Record<Language, string>;
+
 export interface CarSpec {
   icon: string;
-  value?: string;
+  value?: string | MultiLingualString;
   valueKey?: string;
-  labelKey: string;
+  labelKey?: string;
+  label?: MultiLingualString;
 }
 
 export interface CarTechnicalData {
-  labelKey: string;
-  value?: string;
+  labelKey?: string;
+  label?: MultiLingualString;
+  value?: string | MultiLingualString;
   valueKey?: string;
 }
 
 export interface Car {
   id: string;
-  title: string;
+  title: string | MultiLingualString;
   year: string;
   mileage: string;
   image: string;
   images?: string[];
-  badge?: string;
+  badge?: string | MultiLingualString;
   badgeKey?: string;
   specs: CarSpec[];
   price: string;
   negotiable?: boolean;
   featured?: boolean;
+  description?: string | MultiLingualString;
   descriptionKey?: string;
   featuresKeys?: string[];
+  features?: (string | MultiLingualString)[];
   technicalData?: CarTechnicalData[];
 }
 

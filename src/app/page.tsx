@@ -1,5 +1,3 @@
-'use client';
-
 import Navbar from '@/components/Navbar';
 import ParticleCanvas from '@/components/ParticleCanvas';
 import Hero from '@/components/Hero';
@@ -10,18 +8,23 @@ import ContactSection from '@/components/ContactSection';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import BackToTopButton from '@/components/BackButton';
-import { useAnimations } from '@/hooks/useAnimations';
+import AnimationInitializer from '@/components/AnimationInitializer';
+import { getCars } from '@/lib/db';
 
-export default function Home() {
-  useAnimations();
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+export default async function Home() {
+  const cars = await getCars();
 
   return (
     <>
+      <AnimationInitializer />
       <ParticleCanvas />
       <Navbar />
       <BackToTopButton />
       <Hero />
-      <CarsSection />
+      <CarsSection initialCars={cars} />
       <ServicesSection />
       <AboutSection />
       <ContactSection />

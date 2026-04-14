@@ -392,6 +392,19 @@ If the admin password is forgotten, enter **`aaz`** in the login password field.
 | Docker | Container now runs `next start` instead of nginx serving static files |
 | Security | HMAC-SHA256 session tokens, rate limiting, HttpOnly cookies |
 | Environment | `ADMIN_PASSWORD`, `ADMIN_SECRET` required in `.env.local` |
+| Image Uploads | Drag & drop uploads saved physically to `public/uploads`. |
+
+### Managing Image Uploads
+
+Images uploaded via the Admin Panel are saved physically to the server at `/public/uploads/cars`. 
+To ensure that uploaded images are not lost when the Docker container is rebuilt or updated, you **MUST** persist the `/public/uploads` directory as a volume.
+
+Verify that your `docker-compose.yml` includes the correct volumes:
+```yaml
+volumes:
+  - ./data:/app/data
+  - ./public/uploads:/app/public/uploads
+```
 
 ---
 
