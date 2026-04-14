@@ -5,14 +5,17 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
 import Image from 'next/image';
-import { cars } from '@/lib/constants';
 import CarCard from './CarCard';
+import { Car } from '@/types';
 
-export default function CarsSection() {
+export default function CarsSection({ initialCars }: { initialCars: Car[] }) {
   const { t } = useLanguage();
   const [lightboxCarId, setLightboxCarId] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
+  
+  // You might want to optionally fetch inside useEffect, but for SSR, using initialCars is enough.
+  const cars = initialCars;
 
   const openLightbox = useCallback((carId: string, index: number) => {
     setLightboxCarId(carId);

@@ -29,7 +29,7 @@ interface CarCardProps {
 }
 
 export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
-  const { t } = useLanguage();
+  const { t, m } = useLanguage();
   
   // PER-CARD STATE - completely isolated
   const [isExpanded, setIsExpanded] = useState(false);
@@ -105,7 +105,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
       >
         <Image
           src={images[imageIndex]}
-          alt={car.title}
+          alt={m(car.title)}
           className="car-image"
           fill
           sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, 400px"
@@ -143,7 +143,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
         </button>
       </div>
       <div className="car-content">
-        <h3 className="car-title">{car.title}</h3>
+        <h3 className="car-title">{m(car.title)}</h3>
         <p className="car-year">{car.year} &bull; {car.mileage}</p>
         <div className="car-specs">
           {car.specs.map((spec, idx) => (
@@ -151,7 +151,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
               <div className="car-spec-icon">
                 <FontAwesomeIcon icon={iconMap[spec.icon] || faGasPump} />
               </div>
-              <div className="car-spec-value">{spec.valueKey ? t(spec.valueKey) : spec.value}</div>
+              <div className="car-spec-value">{spec.valueKey ? t(spec.valueKey) : m(spec.value)}</div>
               <div className="car-spec-label">{t(spec.labelKey)}</div>
             </div>
           ))}
@@ -171,7 +171,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
             <p className="car-price-label">{t('cars.price')}</p>
           </div>
           <a
-            href={`https://wa.me/${WHATSAPP_NUMBER}?text=I'm interested in the ${car.title}`}
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=I'm interested in the ${m(car.title)}`}
             target="_blank"
             className="car-btn"
             onClick={(e) => e.stopPropagation()}
@@ -181,7 +181,7 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
           </a>
         </div>
 
-        {(car.descriptionKey || car.technicalData || car.featuresKeys) && (
+        {(car.descriptionKey || car.description || car.technicalData || car.featuresKeys) && (
           <>
             <button
               className="car-details-toggle"
@@ -200,28 +200,35 @@ export default function CarCard({ car, onOpenLightbox }: CarCardProps) {
                       {car.technicalData.map((item, idx) => (
                         <div key={idx} className="car-technical-item">
                           <span className="car-technical-label">{t(item.labelKey)}</span>
-                          <span className="car-technical-value">{item.valueKey ? t(item.valueKey) : item.value}</span>
+                          <span className="car-technical-value">{item.valueKey ? t(item.valueKey) : m(item.value)}</span>
                         </div>
                       ))}
                     </div>
                   </div>
                 )}
 
-                {car.featuresKeys && car.featuresKeys.length > 0 && (
+                {(car.features?.length > 0 || (car.featuresKeys && car.featuresKeys.length > 0)) && (
                   <div className="car-details-section">
                     <h4>{t('cars.equipment')}</h4>
                     <div className="car-features-grid">
-                      {car.featuresKeys.map((key, idx) => (
-                        <span key={idx} className="car-feature-tag">{t(key)}</span>
-                      ))}
+                      {car.features?.length > 0 
+                        ? car.features.map((feature, idx) => (
+                            <span key={idx} className="car-feature-tag">
+                              {typeof feature === 'string' ? feature : m(feature)}
+                            </span>
+                          ))
+                        : car.featuresKeys?.map((key, idx) => (
+                            <span key={idx} className="car-feature-tag">{t(key)}</span>
+                          ))
+                      }
                     </div>
                   </div>
                 )}
 
-                {car.descriptionKey && (
+                {(car.descriptionKey || car.description) && (
                   <div className="car-details-section">
                     <h4>{t('cars.description')}</h4>
-                    <p className="car-description">{t(car.descriptionKey)}</p>
+                    <p className="car-description">{car.descriptionKey ? t(car.descriptionKey) : m(car.description)}</p>
                   </div>
                 )}
               </div>
