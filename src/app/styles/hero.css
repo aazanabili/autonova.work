@@ -57,9 +57,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    overflow: hidden;
 }
 
 /* ── Animated Background ───────────────────────────────────── */
@@ -233,7 +231,6 @@
 @media (max-width: 768px) {
     .hero { padding: 100px 1rem 3rem; }
     .hero-video { display: none; }
-    .hero-video-poster { background-image: url('https://images.unsplash.com/photo-1486262715615-1c96fd8cfaee?w=1200&q=80') !important; }
     .hero-floating-element { display: none; }
     .hero-stats { gap: 1.5rem; padding-top: 1.5rem; }
     .stat-item { padding: 0 0.5rem; }

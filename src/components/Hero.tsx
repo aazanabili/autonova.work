@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+import { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCar, faCog, faWrench, faCogs } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp as faWhatsappBrand } from '@fortawesome/free-brands-svg-icons';
@@ -8,25 +10,42 @@ import { WHATSAPP_NUMBER } from '@/lib/constants';
 
 export default function Hero() {
   const { t } = useLanguage();
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    setIsMobile(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
 
   return (
     <section className="hero" id="home">
       <div className="hero-video-container">
-        <video
-          className="hero-video"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          poster="https://images.unsplash.com/photo-1486262715615-1c96fd8cfaee?w=1200&q=80"
-        >
-          <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4" />
-        </video>
-        <div 
-          className="hero-video-poster" 
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1486262715615-1c96fd8cfaee?w=1200&q=80')" }}
-        />
+        {/* Only load heavy video on desktop */}
+        {!isMobile && (
+          <video
+            className="hero-video"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="none"
+          >
+            <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4" />
+          </video>
+        )}
+        <div className="hero-video-poster">
+          <Image
+            src="https://images.unsplash.com/photo-1486262715615-1c96fd8cfaee?w=1200&q=80"
+            alt="AutoNova hero background"
+            fill
+            priority
+            sizes="100vw"
+            style={{ objectFit: 'cover' }}
+          />
+        </div>
         <div className="hero-video-overlay" />
       </div>
       <div className="hero-animated-bg">
