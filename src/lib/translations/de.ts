@@ -200,6 +200,8 @@ Alle wichtigen Verschleißteile wurden bereits erneuert, sodass derzeit keine we
 Besichtigung
 Besichtigung und Probefahrt sind nach Terminvereinbarung möglich.`,
   'cars.photos': 'Fotos',
+  'cars.backToInventory': 'Zurück zum Bestand',
+  'cars.viewAllCars': 'Alle Fahrzeuge ansehen',
   'services.title': 'Unsere Services',
   'services.subtitle': 'Professionelle Autopflege und Wartungsdienstleistungen',
   'services.s1.title': 'Allgemeine Reparaturen',

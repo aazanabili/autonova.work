@@ -200,6 +200,8 @@ ABS / ESP
 المعاينة
 المعاينة وتجربة القيادة ممكنة بعد تحديد موعد.`,
   'cars.photos': 'صور',
+  'cars.backToInventory': 'العودة إلى المخزون',
+  'cars.viewAllCars': 'عرض جميع السيارات',
   'services.title': 'خدماتنا',
   'services.subtitle': 'خدمات صيانة ورعاية احترافية للسيارات',
   'services.s1.title': 'إصلاحات عامة',

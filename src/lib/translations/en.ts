@@ -141,6 +141,8 @@ About Us: We are a small, newly founded company, and our goal is to offer our cu
 
 Viewing & Trade-in: Viewing & Test Drive available by appointment. We are happy to take your current vehicle in part exchange.`,
   'cars.photos': 'photos',
+  'cars.backToInventory': 'Back to Inventory',
+  'cars.viewAllCars': 'View All Cars',
   'services.title': 'Our Services',
   'services.subtitle': 'Professional car care and maintenance services',
   'services.s1.title': 'General Repairs',

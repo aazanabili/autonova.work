@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { isAuthenticated } from '@/lib/auth';
 import { getCars, saveCar, deleteCar } from '@/lib/db';
 import { Car } from '@/types';
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
 
     const success = await saveCar(car);
     if (success) {
+      revalidatePath('/cars');
+      revalidatePath(`/cars/${car.id}`);
+      revalidatePath('/sitemap.xml');
       return NextResponse.json({ success: true, car });
     } else {
       return NextResponse.json({ error: 'Failed to save car' }, { status: 500 });
@@ -73,6 +77,9 @@ export async function PUT(request: Request) {
 
     const success = await saveCar(updatedCar);
     if (success) {
+      revalidatePath('/cars');
+      revalidatePath(`/cars/${updatedCar.id}`);
+      revalidatePath('/sitemap.xml');
       return NextResponse.json({ success: true, car: updatedCar });
     } else {
       return NextResponse.json({ error: 'Failed to update car' }, { status: 500 });
@@ -119,6 +126,10 @@ export async function DELETE(request: Request) {
           }
         }
       }
+
+      revalidatePath('/cars');
+      revalidatePath(`/cars/${id}`);
+      revalidatePath('/sitemap.xml');
 
       return NextResponse.json({ success: true });
     } else {

@@ -7,6 +7,7 @@
 export { default as AboutSection }    from './AboutSection';
 export { default as BackToTopButton } from './BackButton';
 export { default as CarCard }         from './CarCard';
+export { default as CarDetailClient } from './CarDetailClient';
 export { default as CarsSection }     from './CarsSection';
 export { default as ContactSection }  from './ContactSection';
 export { default as Footer }          from './Footer';

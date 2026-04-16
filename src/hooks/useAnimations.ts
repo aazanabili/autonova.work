@@ -3,17 +3,22 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { usePathname } from 'next/navigation';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
 }
 
 export function useAnimations() {
-  const initialized = useRef(false);
+  const pathname = usePathname();
+  const ctxRef = useRef<gsap.Context | null>(null);
 
   useEffect(() => {
-    if (initialized.current) return;
-    initialized.current = true;
+    if (ctxRef.current) {
+      ctxRef.current.revert();
+    }
+
+    ScrollTrigger.refresh();
 
     const ctx = gsap.context(() => {
       gsap.utils.toArray<HTMLElement>('.fade-in').forEach(element => {
@@ -40,8 +45,13 @@ export function useAnimations() {
       gsap.from('.hero-stats', { opacity: 0, y: 30, duration: 0.8, delay: 1.0 });
     });
 
-    return () => ctx.revert();
-  }, []);
+    ctxRef.current = ctx;
+
+    return () => {
+      ctx.revert();
+      ctxRef.current = null;
+    };
+  }, [pathname]);
 }
 
 export function useCarCardEffects() {
