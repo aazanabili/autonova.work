@@ -62,7 +62,7 @@ export default function Hero() {
         </h1>
         <p className="hero-subtitle">{t('hero.subtitle')}</p>
         <div className="hero-buttons">
-          <a href="#cars" className="btn btn-primary">
+          <a href="/cars" className="btn btn-primary">
             <FontAwesomeIcon icon={faCar} />
             <span>{t('hero.btn1')}</span>
           </a>

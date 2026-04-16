@@ -11,7 +11,7 @@ export default function Footer() {
 
   const quickLinks = [
     { href: '/#home', labelKey: 'nav.home' },
-    { href: '/#cars', labelKey: 'nav.cars' },
+    { href: '/cars', labelKey: 'nav.cars' },
     { href: '/#services', labelKey: 'nav.services' },
     { href: '/#about', labelKey: 'nav.about' },
   ];

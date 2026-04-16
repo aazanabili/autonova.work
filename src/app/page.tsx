@@ -1,9 +1,7 @@
 import dynamic from 'next/dynamic';
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
-import CarsSection from '@/components/CarsSection';
 import AnimationInitializer from '@/components/AnimationInitializer';
-import { getCars } from '@/lib/db';
 
 const ParticleCanvas = dynamic(() => import('@/components/ParticleCanvas'));
 const ServicesSection = dynamic(() => import('@/components/ServicesSection'));
@@ -15,9 +13,7 @@ const BackToTopButton = dynamic(() => import('@/components/BackButton'));
 
 export const revalidate = 900;
 
-export default async function Home() {
-  const cars = await getCars();
-
+export default function Home() {
   return (
     <>
       <AnimationInitializer />
@@ -25,7 +21,6 @@ export default async function Home() {
       <Navbar />
       <BackToTopButton />
       <Hero />
-      <CarsSection initialCars={cars} />
       <ServicesSection />
       <AboutSection />
       <ContactSection />
