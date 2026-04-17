@@ -35,7 +35,7 @@ export async function generateMetadata({
     ? `Buy ${title} ${car.year} at AutoNova. ${car.mileage}, ${car.price}. Located in Aurich, Germany.`
     : `Buy ${title} ${car.year} at AutoNova for ${car.price}. ${car.mileage}, located in Aurich, Germany.`;
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.de';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
   const carUrl = `${baseUrl}/cars/${car.id}`;
   const imageUrl = car.images?.[0]
     ? `${baseUrl}${car.images[0]}`
@@ -92,7 +92,7 @@ export default async function CarDetailPage({
   }
 
   const title = typeof car.title === 'string' ? car.title : car.title.en;
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.de';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
   const carUrl = `${baseUrl}/cars/${car.id}`;
 
   const jsonLd = {
