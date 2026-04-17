@@ -16,12 +16,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Dynamic car detail pages
   const cars = await getCars();
-  const carPages: MetadataRoute.Sitemap = cars.map((car) => ({
-    url: `${baseUrl}/cars/${car.id}`,
-    lastModified: new Date(),
-    changeFrequency: 'weekly' as const,
-    priority: 0.8,
-  }));
+  const carPages: MetadataRoute.Sitemap = cars.map((car) => {
+    // Collect all images (featured image + gallery images)
+    const carImages = [car.image, ...(car.images || [])]
+      .filter(Boolean)
+      .map(img => img.startsWith('http') ? img : `${baseUrl}${img.startsWith('/') ? '' : '/'}${img}`);
+
+    return {
+      url: `${baseUrl}/cars/${car.id}`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+      images: carImages,
+    };
+  });
 
   return [...staticPages, ...carPages];
 }

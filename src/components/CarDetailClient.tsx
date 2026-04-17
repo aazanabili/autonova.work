@@ -109,7 +109,7 @@ export default function CarDetailClient({ car }: { car: Car }) {
             >
               <Image
                 src={images[activeIndex]}
-                alt={carTitle}
+                alt={`${carTitle} ${car.year} - ${car.price}${activeIndex > 0 ? ` (${activeIndex + 1})` : ''} | AutoNova`}
                 fill
                 priority
                 sizes="(max-width: 768px) 100vw, 60vw"
@@ -150,7 +150,7 @@ export default function CarDetailClient({ car }: { car: Car }) {
                   >
                     <Image
                       src={img}
-                      alt={`${carTitle} - ${idx + 1}`}
+                      alt={`${carTitle} ${car.year} - View ${idx + 1}`}
                       fill
                       sizes="80px"
                       style={{ objectFit: 'cover' }}
@@ -301,7 +301,7 @@ export default function CarDetailClient({ car }: { car: Car }) {
 
             <Image
               src={images[activeIndex]}
-              alt={carTitle}
+              alt={`${carTitle} ${car.year} - ${car.price} | Full View ${activeIndex + 1}`}
               width={1600}
               height={1067}
               priority

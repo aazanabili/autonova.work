@@ -109,7 +109,7 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
       >
         <Image
           src={images[imageIndex]}
-          alt={m(car.title)}
+          alt={`${m(car.title)} ${car.year} - ${car.price}${imageIndex > 0 ? ` (${imageIndex + 1})` : ''} | AutoNova`}
           className="car-image"
           fill
           priority={priority}
