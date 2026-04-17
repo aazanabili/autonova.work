@@ -25,10 +25,12 @@ const notoSansArabic = Noto_Sans_Arabic({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: "AutoNova - Premium Used Cars & Professional Car Service in Aurich",
-  description: "AutoNova Aurich offers a hand-picked selection of high-quality used cars and professional vehicle maintenance. Your trusted car dealer and service center in Germany.",
-  keywords: ["Used Cars Aurich", "Gebrauchtwagen Aurich", "Autoservice Aurich", "Car Dealer Germany", "Auto Maintenance", "AutoNova"],
+  title: {
+    template: "%s | AutoNova Aurich",
+    default: "AutoNova Aurich | Kfz-Werkstatt & Gebrauchtwagen",
+  },
+  description: "AutoNova Aurich ist Ihr zuverlässiger Partner für hochwertige Gebrauchtwagen und professionellen Autoservice. Werkstatt, Reifenwechsel und Wartung in Meisterqualität.",
+  keywords: ["Werkstatt Aurich", "Gebrauchtwagen Aurich", "Reifenwechsel Aurich", "Kfz-Werkstatt", "AutoNova", "Autoservice Aurich", "Reifen Aurich"],
   authors: [{ name: "AutoNova Team" }],
   creator: "AutoNova",
   publisher: "AutoNova",
@@ -54,7 +56,7 @@ export const metadata: Metadata = {
         alt: "AutoNova Showroom",
       },
     ],
-    locale: "en_US",
+    locale: "de_DE",
     type: "website",
   },
   twitter: {
@@ -90,7 +92,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" dir="ltr" className={`${bebasNeue.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth">
+    <html lang="de" dir="ltr" className={`${bebasNeue.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth">
       <body>
         <LanguageProvider>
           <StructuredData />

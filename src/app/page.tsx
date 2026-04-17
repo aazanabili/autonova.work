@@ -13,11 +13,11 @@ const WhatsAppButton = dynamic(() => import('@/components/WhatsAppButton'));
 const BackToTopButton = dynamic(() => import('@/components/BackButton'));
 
 export const metadata: Metadata = {
-  title: "AutoDealer Aurich | Quality Used Cars & Service - AutoNova",
-  description: "Welcome to AutoNova in Aurich. Your premier destination for hand-picked used cars and high-quality vehicle service. Expert mechanics and fair pricing.",
+  title: "AutoNova Aurich | Kfz-Werkstatt, Reifenwechsel & Gebrauchtwagen",
+  description: "AutoNova in Aurich: Ihre professionelle Kfz-Werkstatt für Reifenwechsel, Wartung & hochwertige Gebrauchtwagen. Meisterqualität seit Jahren. Jetzt Termin vereinbaren!",
   openGraph: {
-    title: "AutoDealer Aurich | AutoNova",
-    description: "Quality used cars and professional car services in Aurich.",
+    title: "AutoNova Aurich | Kfz-Werkstatt & Gebrauchtwagen",
+    description: "Professionelle Kfz-Werkstatt und geprüfte Gebrauchtwagen in Aurich. Ihr Partner für Qualität und Service.",
   }
 };
 

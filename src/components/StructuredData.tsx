@@ -3,10 +3,11 @@ import { ADDRESS, PHONE, EMAIL } from '@/lib/constants';
 const StructuredData = () => {
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "AutoDealer",
+    "@type": ["AutoDealer", "AutoRepair"],
     "name": "AutoNova",
+    "description": "AutoNova Aurich - Ihr Partner für Gebrauchtwagen, Reifenwechsel und professionellen Kfz-Service in Ostfriesland.",
     "image": "https://autonova.work/og-image.jpg",
-    "@id": "https://autonova.work/#localbusines",
+    "@id": "https://autonova.work/#localbusiness",
     "url": "https://autonova.work",
     "telephone": PHONE,
     "email": EMAIL,

@@ -20,12 +20,12 @@ export async function generateMetadata(
   parent: ResolvingMetadata
 ): Promise<Metadata> {
   return {
-    title: 'Premium Used Cars Inventory in Aurich | AutoNova',
-    description: 'Explore our carefully selected inventory of high-quality used cars in Aurich. From hatchbacks to saloons, find your next reliable vehicle at AutoNova.',
-    keywords: ['used cars inventory', 'aurich car dealer', 'second hand cars germany', 'ford focus used', 'car showroom aurich'],
+    title: 'Gebrauchtwagen in Aurich | Ihr Partner für Qualität - AutoNova',
+    description: 'Entdecken Sie unsere Auswahl an erstklassigen Gebrauchtwagen in Aurich. Geprüfte Fahrzeuge, faire Preise und erstklassiger Service bei AutoNova.',
+    keywords: ['Gebrauchtwagen Aurich', 'Auto kaufen Aurich', 'second hand cars germany', 'Gebrauchtwagenhändler', 'Autohaus Aurich'],
     openGraph: {
-      title: 'Premium Used Cars Inventory | AutoNova Aurich',
-      description: 'Find your perfect car at AutoNova. View our latest arrivals and hot deals on quality used vehicles.',
+      title: 'Premium Gebrauchtwagen in Aurich | AutoNova',
+      description: 'Finden Sie Ihr perfektes Auto bei AutoNova. Aktuelle Angebote und Top-Deals für geprüfte Gebrauchtwagen.',
       images: ['/cars-og.jpg'],
     },
   };
