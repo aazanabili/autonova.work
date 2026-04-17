@@ -33,12 +33,12 @@ export default function Hero() {
             playsInline
             preload="none"
           >
-            <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4" />
+            <source src="/videos/hero-bg.mp4" type="video/mp4" />
           </video>
         )}
         <div className="hero-video-poster">
           <Image
-            src="https://images.unsplash.com/photo-1486262715615-1c96fd8cfaee?w=1200&q=80"
+            src="/bg/hero_poster.png"
             alt="AutoNova hero background"
             fill
             priority
