@@ -82,7 +82,7 @@ export default function Footer() {
       </div>
 
       <div className="footer-bottom">
-        <p>© 2024 AutoNova. {t('footer.rights')}</p>
+        <p>© 2026 AutoNova. {t('footer.rights')}</p>
         <div className="footer-legal">
           <a href="/impressum">{t('footer.impressum')}</a>
           <a href="/datenschutz">{t('footer.datenschutz')}</a>
