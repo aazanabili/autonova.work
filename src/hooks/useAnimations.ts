@@ -38,11 +38,22 @@ export function useAnimations() {
         );
       });
 
-      gsap.from('.hero-badge', { opacity: 0, y: 30, duration: 0.8, delay: 0.2 });
-      gsap.from('.hero-title', { opacity: 0, y: 50, duration: 1, delay: 0.4 });
-      gsap.from('.hero-subtitle', { opacity: 0, y: 30, duration: 0.8, delay: 0.6 });
-      gsap.from('.hero-buttons', { opacity: 0, y: 30, duration: 0.8, delay: 0.8 });
-      gsap.from('.hero-stats', { opacity: 0, y: 30, duration: 0.8, delay: 1.0 });
+      // Only run hero animations if the elements exist
+      if (document.querySelector('.hero-badge')) {
+        gsap.from('.hero-badge', { opacity: 0, y: 30, duration: 0.8, delay: 0.2 });
+      }
+      if (document.querySelector('.hero-title')) {
+        gsap.from('.hero-title', { opacity: 0, y: 50, duration: 1, delay: 0.4 });
+      }
+      if (document.querySelector('.hero-subtitle')) {
+        gsap.from('.hero-subtitle', { opacity: 0, y: 30, duration: 0.8, delay: 0.6 });
+      }
+      if (document.querySelector('.hero-buttons')) {
+        gsap.from('.hero-buttons', { opacity: 0, y: 30, duration: 0.8, delay: 0.8 });
+      }
+      if (document.querySelector('.hero-stats')) {
+        gsap.from('.hero-stats', { opacity: 0, y: 30, duration: 0.8, delay: 1.0 });
+      }
     });
 
     ctxRef.current = ctx;

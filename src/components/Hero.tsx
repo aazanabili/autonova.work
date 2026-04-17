@@ -22,32 +22,6 @@ export default function Hero() {
 
   return (
     <section className="hero" id="home">
-      <div className="hero-video-container">
-        {/* Only load heavy video on desktop */}
-        {!isMobile && (
-          <video
-            className="hero-video"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="none"
-          >
-            <source src="/videos/hero-bg.mp4" type="video/mp4" />
-          </video>
-        )}
-        <div className="hero-video-poster">
-          <Image
-            src="/bg/hero_poster.png"
-            alt="AutoNova hero background"
-            fill
-            priority
-            sizes="100vw"
-            style={{ objectFit: 'cover' }}
-          />
-        </div>
-        <div className="hero-video-overlay" />
-      </div>
       <div className="hero-animated-bg">
         <FontAwesomeIcon icon={faCog} className="hero-floating-element" style={{ color: 'var(--accent-blue)' }} />
         <FontAwesomeIcon icon={faWrench} className="hero-floating-element" style={{ color: 'var(--accent-red)' }} />
