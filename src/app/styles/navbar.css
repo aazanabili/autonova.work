@@ -73,6 +73,52 @@
 .nav-link:hover::after { width: 100%; }
 .nav-link:hover { color: var(--accent-blue); }
 
+/* ── Special Cars Link ───────────────────────────────────────── */
+
+.nav-link-special {
+    background: linear-gradient(135deg, var(--accent-blue), #1565c0);
+    padding: 0.6rem 1.25rem !important;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--text-white) !important;
+    box-shadow: 0 4px 15px rgba(66, 165, 245, 0.3);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    animation: nav-pulse 2s infinite;
+}
+
+.nav-link-special::after {
+    display: none; /* Remove the default underline for this button style */
+}
+
+.nav-link-special .special-icon {
+    font-size: 0.9rem;
+    transition: transform 0.4s ease;
+}
+
+.nav-link-special:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 8px 25px rgba(66, 165, 245, 0.5);
+    background: linear-gradient(135deg, #1976d2, var(--accent-blue));
+}
+
+.nav-link-special:hover .special-icon {
+    transform: translateX(4px) rotate(-5deg);
+}
+
+/* Subtle pulse animation to attract attention */
+@keyframes nav-pulse {
+    0% { box-shadow: 0 0 4px 0 rgba(66, 165, 245, 0.4); }
+    70% { box-shadow: 0 0 4px 10px rgba(66, 165, 245, 0); }
+    100% { box-shadow: 0 0 4px 0 rgba(66, 165, 245, 0); }
+}
+
+[data-theme="light"] .nav-link-special {
+    color: white !important; /* Keep it white on blue background even in light mode */
+}
+
 /* ── Language Switcher ──────────────────────────────────────── */
 
 .lang-switcher { position: relative; }

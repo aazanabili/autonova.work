@@ -32,7 +32,7 @@ export default function Navbar() {
 
   const navItems = [
     { href: '/#home', labelKey: 'nav.home' },
-    { href: '/cars', labelKey: 'nav.cars' },
+    { href: '/cars', labelKey: 'nav.cars', isSpecial: true },
     { href: '/#services', labelKey: 'nav.services' },
     { href: '/#about', labelKey: 'nav.about' },
     { href: '/#contact', labelKey: 'nav.contact' },
@@ -55,10 +55,13 @@ export default function Navbar() {
         </button>
 
         <ul className={`nav-menu ${mobileMenuOpen ? 'active' : ''}`}>
-          {navItems.map((item) => (
+          {navItems.map((item: any) => (
             <li key={item.href}>
-              <a href={item.href} className="nav-link">
-                {t(item.labelKey)}
+              <a href={item.href} className={`nav-link ${item.isSpecial ? 'nav-link-special' : ''}`}>
+                {item.isSpecial && (
+                  <FontAwesomeIcon icon={faCar} className="special-icon" />
+                )}
+                <span>{t(item.labelKey)}</span>
               </a>
             </li>
           ))}
