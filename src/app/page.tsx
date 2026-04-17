@@ -1,3 +1,4 @@
+import { Metadata } from 'next';
 import dynamic from 'next/dynamic';
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
@@ -11,7 +12,18 @@ const Footer = dynamic(() => import('@/components/Footer'));
 const WhatsAppButton = dynamic(() => import('@/components/WhatsAppButton'));
 const BackToTopButton = dynamic(() => import('@/components/BackButton'));
 
+export const metadata: Metadata = {
+  title: "AutoDealer Aurich | Quality Used Cars & Service - AutoNova",
+  description: "Welcome to AutoNova in Aurich. Your premier destination for hand-picked used cars and high-quality vehicle service. Expert mechanics and fair pricing.",
+  openGraph: {
+    title: "AutoDealer Aurich | AutoNova",
+    description: "Quality used cars and professional car services in Aurich.",
+  }
+};
+
 export const revalidate = 900;
+
+
 
 export default function Home() {
   return (

@@ -20,14 +20,17 @@ export async function generateMetadata(
   parent: ResolvingMetadata
 ): Promise<Metadata> {
   return {
-    title: 'Cars Inventory | AutoNova',
-    description: 'Browse our extensive inventory of high-quality cars. Find the perfect vehicle for your needs with AutoNova.',
+    title: 'Premium Used Cars Inventory in Aurich | AutoNova',
+    description: 'Explore our carefully selected inventory of high-quality used cars in Aurich. From hatchbacks to saloons, find your next reliable vehicle at AutoNova.',
+    keywords: ['used cars inventory', 'aurich car dealer', 'second hand cars germany', 'ford focus used', 'car showroom aurich'],
     openGraph: {
-      title: 'Cars Inventory | AutoNova',
-      description: 'Find your dream car at AutoNova. Explore our wide selection of premium vehicles.',
+      title: 'Premium Used Cars Inventory | AutoNova Aurich',
+      description: 'Find your perfect car at AutoNova. View our latest arrivals and hot deals on quality used vehicles.',
+      images: ['/cars-og.jpg'],
     },
   };
 }
+
 
 export default async function CarsPage() {
   const initialCars = await getCars();
