@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Impressum | AutoNova - Ihre Kfz-Meisterwerkstatt in Aurich',
+  title: 'Impressum | AutoNova - Ihr Kfz-Meister Reparatur Service in Aurich',
   description: 'Rechtliche Informationen und Kontaktangaben der AutoNova Fahrzeughandel & Fahrzeugservice in Aurich.',
 };
 

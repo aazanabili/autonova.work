@@ -28,10 +28,10 @@ const notoSansArabic = Noto_Sans_Arabic({
 export const metadata: Metadata = {
   title: {
     template: "%s | AutoNova Aurich",
-    default: "AutoNova Aurich | Kfz-Werkstatt & Gebrauchtwagen",
+    default: "AutoNova Aurich | Kfz-Reparatur Service & Gebrauchtwagen",
   },
-  description: "AutoNova Aurich ist Ihr zuverlässiger Partner für hochwertige Gebrauchtwagen und professionellen Autoservice. Werkstatt, Reifenwechsel und Wartung in Meisterqualität.",
-  keywords: ["Werkstatt Aurich", "Gebrauchtwagen Aurich", "Reifenwechsel Aurich", "Kfz-Werkstatt", "AutoNova", "Autoservice Aurich", "Reifen Aurich"],
+  description: "AutoNova Aurich ist Ihr zuverlässiger Partner für hochwertige Gebrauchtwagen und professionellen Autoservice. Reparatur Service, Reifenwechsel und Wartung in Meisterqualität.",
+  keywords: ["Reparatur Service Aurich", "Gebrauchtwagen Aurich", "Reifenwechsel Aurich", "Kfz-Reparatur Service", "AutoNova", "Autoservice Aurich", "Reifen Aurich"],
   authors: [{ name: "AutoNova Team" }],
   creator: "AutoNova",
   publisher: "AutoNova",

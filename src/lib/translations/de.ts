@@ -7,7 +7,7 @@ export const de: Translation = {
   'nav.about': 'Über uns',
   'nav.contact': 'Kontakt',
   'hero.badge': 'Premium Auto Service',
-  'hero.title1': 'Ihre zuverlässige Werkstatt',
+  'hero.title1': 'Ihr zuverlässiger Reparatur Service',
   'hero.title2': 'IN AURICH',
   'hero.subtitle': 'Wir bringen Sie sicher zurück auf die Straße. Mit Experten-Service und fairen Preisen sorgen wir für Ihre Mobilität.',
   'hero.btn1': 'Fahrzeuge ansehen',
@@ -155,7 +155,7 @@ Hinweis: Leichtes Motorgeräusch vorhanden
 Verkauf durch Händler: Autonova Fahrzeughandel & Fahrzeugservice, Leerer Landstraße 105, 26605 Aurich. (Mo–Fr: 08:00 – 17:00, Sa: nach Vereinbarung). Melden Sie sich bei Interesse – Besichtigung und Probefahrt jederzeit möglich!`,
   'cars.ford-fiesta.description': `Ford Fiesta 1.0 EcoBoost Automatik – 2015 – Sehr guter Zustand
 Zum Verkauf steht ein gepflegter Ford Fiesta 1.0 EcoBoost Automatik aus dem Jahr 2015.
-Das Fahrzeug befindet sich technisch und optisch in einem sehr guten Zustand und wurde in unserer Werkstatt sorgfältig geprüft.
+Das Fahrzeug befindet sich technisch und optisch in einem sehr guten Zustand und wurde in unserem Reparatur Service sorgfältig geprüft.
 
 Fahrzeugdaten
 Marke: Ford
