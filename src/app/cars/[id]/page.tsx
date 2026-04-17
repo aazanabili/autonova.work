@@ -32,8 +32,8 @@ export async function generateMetadata({
 
   const title = typeof car.title === 'string' ? car.title : car.title.en;
   const description = car.descriptionKey
-    ? `Buy ${title} ${car.year} at AutoNova. ${car.mileage}, ${car.price}. Located in Aurich, Germany.`
-    : `Buy ${title} ${car.year} at AutoNova for ${car.price}. ${car.mileage}, located in Aurich, Germany.`;
+    ? `Kaufen Sie ${title} ${car.year} bei AutoNova in Aurich. ${car.mileage}, ${car.price}. Ihr zuverlässiger Partner für Gebrauchtwagen.`
+    : `Sichern Sie sich den ${title} ${car.year} bei AutoNova für ${car.price}. Kilometerstand: ${car.mileage}. Besuchen Sie uns in Aurich.`;
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
   const carUrl = `${baseUrl}/cars/${car.id}`;
