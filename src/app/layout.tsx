@@ -25,6 +25,7 @@ const notoSansArabic = Noto_Sans_Arabic({
   display: 'swap',
 });
 
+export const metadata: Metadata = {
   title: {
     template: "%s | AutoNova Aurich",
     default: "AutoNova Aurich | Kfz-Werkstatt & Gebrauchtwagen",
