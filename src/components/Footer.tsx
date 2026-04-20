@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCar, faEnvelope, faMapMarkerAlt } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp, faInstagram } from '@fortawesome/free-brands-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
-import { WHATSAPP_NUMBER, EMAIL, PHONE } from '@/lib/constants';
+import { WHATSAPP_NUMBER, EMAIL, PHONE, obfuscateEmail } from '@/lib/constants';
 
 export default function Footer() {
   const { t } = useLanguage();
@@ -36,7 +36,10 @@ export default function Footer() {
             <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" aria-label="WhatsApp">
               <FontAwesomeIcon icon={faWhatsapp} />
             </a>
-            <a href={`mailto:${EMAIL}`} aria-label="Email">
+            <a
+              href={obfuscateEmail(`mailto:${EMAIL}`)}
+              aria-label="Email"
+            >
               <FontAwesomeIcon icon={faEnvelope} />
             </a>
             <a href="https://www.instagram.com/auto_nova26603/" target="_blank" aria-label="Instagram">
@@ -74,7 +77,7 @@ export default function Footer() {
           <h4 className="footer-title">{t('footer.contact')}</h4>
           <ul className="footer-links">
             <li>{PHONE}</li>
-            <li>{EMAIL}</li>
+            <li dangerouslySetInnerHTML={{ __html: obfuscateEmail(EMAIL) }} />
             <li>Leerer Landstraße 105</li>
             <li>26605 Aurich</li>
           </ul>

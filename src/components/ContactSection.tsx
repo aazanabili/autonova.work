@@ -3,7 +3,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPhone, faEnvelope, faMapMarkerAlt, faClock } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
-import { WHATSAPP_NUMBER, EMAIL, ADDRESS, PHONE } from '@/lib/constants';
+import { WHATSAPP_NUMBER, EMAIL, ADDRESS, PHONE, obfuscateEmail } from '@/lib/constants';
 
 export default function ContactSection() {
   const { t } = useLanguage();
@@ -17,7 +17,12 @@ export default function ContactSection() {
     {
       icon: faEnvelope,
       titleKey: 'contact.email',
-      content: <a href={`mailto:${EMAIL}`}>{EMAIL}</a>,
+      content: (
+        <a
+          href={obfuscateEmail(`mailto:${EMAIL}`)}
+          dangerouslySetInnerHTML={{ __html: obfuscateEmail(EMAIL) }}
+        />
+      ),
     },
     {
       icon: faMapMarkerAlt,

@@ -19,14 +19,31 @@ export async function generateMetadata(
   { params, searchParams }: Props,
   parent: ResolvingMetadata
 ): Promise<Metadata> {
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
   return {
-    title: 'Gebrauchtwagen in Aurich | Ihr Partner für Qualität - AutoNova',
-    description: 'Entdecken Sie unsere Auswahl an erstklassigen Gebrauchtwagen in Aurich. Geprüfte Fahrzeuge, faire Preise und erstklassiger Service bei AutoNova.',
-    keywords: ['Gebrauchtwagen Aurich', 'Auto kaufen Aurich', 'second hand cars germany', 'Gebrauchtwagenhändler', 'Autohaus Aurich'],
+    title: 'Gebrauchtwagen in Aurich | AutoNova — Faire Preise & Topauswahl',
+    description:
+      'Gebrauchtwagen kaufen in Aurich: gepflegte Fahrzeuge, faire Preise und erstklassiger Service bei AutoNova. Jetzt aktuelle Angebote entdecken!',
+    keywords: [
+      'Gebrauchtwagen Aurich', 'Auto kaufen Aurich', 'Autohaus Aurich',
+      'Gebrauchtwagenhändler Ostfriesland', 'KFZ Aurich', 'Gebrauchtfahrzeuge',
+      'AutoNova Aurich', 'PKW kaufen Aurich',
+    ],
+    alternates: {
+      canonical: `${baseUrl}/cars`,
+    },
     openGraph: {
-      title: 'Premium Gebrauchtwagen in Aurich | AutoNova',
-      description: 'Finden Sie Ihr perfektes Auto bei AutoNova. Aktuelle Angebote und Top-Deals für geprüfte Gebrauchtwagen.',
-      images: ['/cars-og.jpg'],
+      title: 'Gebrauchtwagen in Aurich | AutoNova',
+      description: 'Aktuelle Gebrauchtwagenauswahl bei AutoNova in Aurich — geprüfte Fahrzeuge, faire Preise.',
+      url: `${baseUrl}/cars`,
+      siteName: 'AutoNova',
+      images: [{ url: '/cars-og.jpg', width: 1200, height: 630, alt: 'Gebrauchtwagen bei AutoNova' }],
+      locale: 'de_DE',
+      type: 'website',
+    },
+    robots: {
+      index: true,
+      follow: true,
     },
   };
 }

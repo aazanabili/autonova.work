@@ -1,8 +1,18 @@
 'use client';
 
+import type { Metadata } from 'next';
 import LegalPageLayout from '@/components/LegalPageLayout';
 import { useLanguage } from '@/hooks/useLanguage';
-import { EMAIL } from '@/lib/constants';
+import { EMAIL, obfuscateEmail } from '@/lib/constants';
+
+export const metadata: Metadata = {
+  title: 'Datenschutzerklärung | AutoNova Aurich',
+  description: 'Datenschutzerklärung der AutoNova Fahrzeughandel & Fahrzeugservice gemäß DSGVO.',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default function DatenschutzPage() {
   const { t } = useLanguage();
@@ -19,7 +29,7 @@ export default function DatenschutzPage() {
         <p><strong>AutoNova Fahrzeughandel & Fahrzeugservice</strong></p>
         <p>Jamal Kurd</p>
         <p>Leerer Landstraße 105, 26605 Aurich</p>
-        <p>{t('datenschutz.email')}: {EMAIL}</p>
+        <p>{t('datenschutz.email')}: <span dangerouslySetInnerHTML={{ __html: obfuscateEmail(EMAIL) }} /></p>
       </section>
 
       <section className="legal-section">

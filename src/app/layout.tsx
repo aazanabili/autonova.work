@@ -96,14 +96,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de" dir="ltr" className={`${bebasNeue.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth">
+      <head>
+        {/* Preconnect to GTM/Analytics to reduce DNS + TCP latency */}
+        <link rel="preconnect" href="https://www.googletagmanager.com" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+      </head>
       <body>
-        <Script async src="https://www.googletagmanager.com/gtag/js?id=AW-17954267162" strategy="afterInteractive" />
-        <Script id="google-tag" strategy="afterInteractive">
+        {/* lazyOnload = loads after page is fully interactive, does not block FCP/LCP/TBT */}
+        <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17954267162" strategy="lazyOnload" />
+        <Script id="google-tag" strategy="lazyOnload">
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', 'AW-17954267162');
+            gtag('config', 'AW-17954267162', { send_page_view: true });
           `}
         </Script>
         <LanguageProvider>

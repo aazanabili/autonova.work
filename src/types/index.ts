@@ -40,6 +40,9 @@ export interface Car {
   featuresKeys?: string[];
   features?: (string | MultiLingualString)[];
   technicalData?: CarTechnicalData[];
+  // Timestamps — auto-set by saveCar(), used by sitemap for lastModified
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Service {

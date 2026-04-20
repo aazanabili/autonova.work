@@ -8,7 +8,6 @@ import BackToTopButton from '@/components/BackButton';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import AnimationInitializer from '@/components/AnimationInitializer';
 import CarDetailClient from '@/components/CarDetailClient';
-import { ADDRESS } from '@/lib/constants';
 
 export const revalidate = 900;
 
@@ -16,6 +15,39 @@ export async function generateStaticParams() {
   const cars = getCars();
   return cars.map((car) => ({ id: car.id }));
 }
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+function getTitle(car: Car): string {
+  return typeof car.title === 'string' ? car.title : car.title.de || car.title.en;
+}
+
+/** Extract a numeric price string safe for schema.org ("14990.00") */
+function extractPrice(priceStr: string): string | undefined {
+  const digits = priceStr.replace(/[^\d,\.]/g, '');
+  // Handle German format "14.990,00" → "14990.00"
+  const normalized = digits.replace(/\.(?=\d{3})/g, '').replace(',', '.');
+  const num = parseFloat(normalized);
+  return isNaN(num) ? undefined : num.toFixed(2);
+}
+
+/** Find a spec value by its labelKey or label text (case-insensitive) */
+function getSpecValue(car: Car, ...keys: string[]): string | undefined {
+  for (const key of keys) {
+    const spec = car.specs?.find(s =>
+      s.labelKey?.toLowerCase().includes(key) ||
+      (typeof s.label === 'object' && Object.values(s.label).some(v =>
+        v.toLowerCase().includes(key)
+      ))
+    );
+    if (spec) {
+      return typeof spec.value === 'string' ? spec.value : undefined;
+    }
+  }
+  return undefined;
+}
+
+// ─── Metadata ────────────────────────────────────────────────────────────────
 
 export async function generateMetadata({
   params,
@@ -27,41 +59,37 @@ export async function generateMetadata({
   const car = cars.find((c) => c.id === id);
 
   if (!car) {
-    return { title: 'Car Not Found | AutoNova' };
+    return { title: 'Fahrzeug nicht gefunden | AutoNova' };
   }
 
-  const title = typeof car.title === 'string' ? car.title : car.title.en;
-  const description = car.descriptionKey
-    ? `Kaufen Sie ${title} ${car.year} bei AutoNova in Aurich. ${car.mileage}, ${car.price}. Ihr zuverlässiger Partner für Gebrauchtwagen.`
-    : `Sichern Sie sich den ${title} ${car.year} bei AutoNova für ${car.price}. Kilometerstand: ${car.mileage}. Besuchen Sie uns in Aurich.`;
+  const title = getTitle(car);
+  const description =
+    `${title} ${car.year} bei AutoNova in Aurich kaufen. ` +
+    `Kilometerstand: ${car.mileage}. Preis: ${car.price}. ` +
+    `Ihr zuverlässiger Gebrauchtwagenhändler in Ostfriesland.`;
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
   const carUrl = `${baseUrl}/cars/${car.id}`;
   const imageUrl = car.images?.[0]
-    ? `${baseUrl}${car.images[0]}`
+    ? `${baseUrl}${car.images[0].startsWith('/') ? '' : '/'}${car.images[0]}`
     : car.image
-      ? `${baseUrl}${car.image}`
-      : `${baseUrl}/assets/og-default.jpg`;
+      ? `${baseUrl}${car.image.startsWith('/') ? '' : '/'}${car.image}`
+      : `${baseUrl}/og-image.jpg`;
 
   return {
-    title: `${title} ${car.year} | AutoNova`,
+    title: `${title} ${car.year} kaufen | AutoNova Aurich`,
     description,
-    alternates: {
-      canonical: carUrl,
-    },
+    keywords: [
+      title, `${title} kaufen`, `${title} ${car.year}`,
+      'Gebrauchtwagen Aurich', 'AutoNova', `Auto kaufen Aurich`,
+    ],
+    alternates: { canonical: carUrl },
     openGraph: {
       title: `${title} ${car.year} | AutoNova`,
       description,
       url: carUrl,
       siteName: 'AutoNova',
-      images: [
-        {
-          url: imageUrl,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: `${title} ${car.year}` }],
       type: 'website',
       locale: 'de_DE',
     },
@@ -71,12 +99,11 @@ export async function generateMetadata({
       description,
       images: [imageUrl],
     },
-    robots: {
-      index: true,
-      follow: true,
-    },
+    robots: { index: true, follow: true },
   };
 }
+
+// ─── Page ────────────────────────────────────────────────────────────────────
 
 export default async function CarDetailPage({
   params,
@@ -91,33 +118,50 @@ export default async function CarDetailPage({
     notFound();
   }
 
-  const title = typeof car.title === 'string' ? car.title : car.title.en;
+  const title = getTitle(car);
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
   const carUrl = `${baseUrl}/cars/${car.id}`;
+  const priceValue = extractPrice(car.price);
 
-  const jsonLd = {
+  // ─── CarForSale JSON-LD ─────────────────────────────────────────────────
+  const carJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'CarForSale',
-    name: title,
+    '@type': 'Car',
+    name: `${title} ${car.year}`,
     url: carUrl,
-    image: car.images || (car.image ? [car.image] : []),
-    brand: {
-      '@type': 'Brand',
-      name: title.split(' ')[0],
-    },
+    image: [
+      ...(car.images?.map(img =>
+        `${baseUrl}${img.startsWith('/') ? '' : '/'}${img}`
+      ) || []),
+      ...(car.image && !car.images?.includes(car.image)
+        ? [`${baseUrl}${car.image.startsWith('/') ? '' : '/'}${car.image}`]
+        : []),
+    ].filter(Boolean),
+    brand: { '@type': 'Brand', name: title.split(' ')[0] },
     modelDate: car.year,
-    mileageFromOdometer: car.mileage
-      ? {
-          '@type': 'QuantitativeValue',
-          value: parseInt(car.mileage.replace(/[^\d]/g, '')),
-          unitCode: 'KMT',
-        }
-      : undefined,
+    ...(car.mileage && {
+      mileageFromOdometer: {
+        '@type': 'QuantitativeValue',
+        value: parseInt(car.mileage.replace(/\D/g, ''), 10),
+        unitCode: 'KMT',
+      },
+    }),
+    // Extract fuel, color, transmission from specs if available
+    ...(getSpecValue(car, 'fuel', 'kraftstoff', 'treibstoff') && {
+      fuelType: getSpecValue(car, 'fuel', 'kraftstoff', 'treibstoff'),
+    }),
+    ...(getSpecValue(car, 'color', 'farbe') && {
+      color: getSpecValue(car, 'color', 'farbe'),
+    }),
+    ...(getSpecValue(car, 'transmission', 'getriebe', 'schaltung') && {
+      vehicleTransmission: getSpecValue(car, 'transmission', 'getriebe', 'schaltung'),
+    }),
     offers: {
       '@type': 'Offer',
-      price: car.price.replace(/[^\d,]/g, '').replace(',', '.'),
+      ...(priceValue && { price: priceValue }),
       priceCurrency: 'EUR',
       availability: 'https://schema.org/InStock',
+      url: carUrl,
       seller: {
         '@type': 'AutoDealer',
         name: 'AutoNova',
@@ -130,7 +174,17 @@ export default async function CarDetailPage({
         },
       },
     },
-    description: car.descriptionKey || undefined,
+  };
+
+  // ─── BreadcrumbList JSON-LD ─────────────────────────────────────────────
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'AutoNova', item: baseUrl },
+      { '@type': 'ListItem', position: 2, name: 'Fahrzeuge', item: `${baseUrl}/cars` },
+      { '@type': 'ListItem', position: 3, name: `${title} ${car.year}`, item: carUrl },
+    ],
   };
 
   return (
@@ -145,7 +199,11 @@ export default async function CarDetailPage({
       <WhatsAppButton />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(carJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
     </>
   );

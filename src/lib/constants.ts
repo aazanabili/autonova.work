@@ -14,6 +14,22 @@ export const EMAIL = 'Nova.i@gmx.de';
 export const ADDRESS = 'Leerer Landstraße 105, 26605 Aurich, Germany';
 export const PHONE = '01634054094';
 
+/**
+ * Converts a string to HTML character entities (e.g. "a@b.c" → "&#97;&#64;&#98;&#46;&#99;").
+ * Use dangerouslySetInnerHTML with the result to render clickable email links without
+ * Cloudflare detecting a plain-text address and injecting its render-blocking email-decode script.
+ *
+ * Usage:
+ *   <a href={obfuscateEmail(`mailto:${EMAIL}`)}
+ *      dangerouslySetInnerHTML={{ __html: obfuscateEmail(EMAIL) }} />
+ */
+export function obfuscateEmail(str: string): string {
+  return str
+    .split('')
+    .map(c => `&#${c.charCodeAt(0)};`)
+    .join('');
+}
+
 // ── Car Inventory (sourced from cars.ts) ─────────────────────
 export { cars } from './cars';
 

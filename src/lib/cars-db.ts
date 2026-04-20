@@ -65,7 +65,23 @@ export function saveCar(car: Car): boolean {
     fs.mkdirSync(carDir, { recursive: true });
   }
   const filePath = getCarFilePath(car.id);
-  fs.writeFileSync(filePath, JSON.stringify(car, null, 2));
+
+  // Preserve createdAt from existing record; always refresh updatedAt
+  let createdAt = car.createdAt;
+  if (!createdAt && fs.existsSync(filePath)) {
+    try {
+      const existing = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      createdAt = existing.createdAt;
+    } catch { /* ignore */ }
+  }
+  const now = new Date().toISOString();
+  const carToSave: Car = {
+    ...car,
+    createdAt: createdAt || now,
+    updatedAt: now,
+  };
+
+  fs.writeFileSync(filePath, JSON.stringify(carToSave, null, 2));
   return true;
 }
 

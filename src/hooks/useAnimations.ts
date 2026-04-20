@@ -20,15 +20,27 @@ export function useAnimations() {
 
     ScrollTrigger.refresh();
 
+    // Respect user's motion preference — skip animation entirely if requested
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     const ctx = gsap.context(() => {
+      // ── Scroll-triggered fade-ins ────────────────────────────────────────
       gsap.utils.toArray<HTMLElement>('.fade-in').forEach(element => {
-        gsap.fromTo(element,
-          { opacity: 0, y: 50 },
+        if (reducedMotion) {
+          gsap.set(element, { opacity: 1, y: 0 });
+          return;
+        }
+        gsap.fromTo(
+          element,
+          { opacity: 0, y: 40 },
           {
             opacity: 1,
             y: 0,
-            duration: 1,
+            duration: 0.8,
             ease: 'power3.out',
+            lazy: true, // reads values at tween-start → no forced reflow
             scrollTrigger: {
               trigger: element,
               start: 'top 85%',
@@ -38,21 +50,34 @@ export function useAnimations() {
         );
       });
 
-      // Only run hero animations if the elements exist
-      if (document.querySelector('.hero-badge')) {
-        gsap.from('.hero-badge', { opacity: 0, y: 30, duration: 0.8, delay: 0.2 });
-      }
-      if (document.querySelector('.hero-title')) {
-        gsap.from('.hero-title', { opacity: 0, y: 50, duration: 1, delay: 0.4 });
-      }
-      if (document.querySelector('.hero-subtitle')) {
-        gsap.from('.hero-subtitle', { opacity: 0, y: 30, duration: 0.8, delay: 0.6 });
-      }
-      if (document.querySelector('.hero-buttons')) {
-        gsap.from('.hero-buttons', { opacity: 0, y: 30, duration: 0.8, delay: 0.8 });
-      }
-      if (document.querySelector('.hero-stats')) {
-        gsap.from('.hero-stats', { opacity: 0, y: 30, duration: 0.8, delay: 1.0 });
+      // ── Hero animations ──────────────────────────────────────────────────
+      // Delays kept VERY short so the LCP element (.hero-subtitle) paints fast.
+      // Previous delays: badge 0.2, title 0.4, subtitle 0.6 → were adding ~600ms to LCP.
+      const heroAnimations: Array<[string, number]> = [
+        ['.hero-badge',    0.05],
+        ['.hero-title',    0.10],
+        ['.hero-subtitle', 0.15], // ← LCP element: must paint ASAP
+        ['.hero-buttons',  0.20],
+        ['.hero-stats',    0.25],
+      ];
+
+      for (const [selector, delay] of heroAnimations) {
+        const el = document.querySelector(selector);
+        if (!el) continue;
+
+        if (reducedMotion) {
+          gsap.set(el, { opacity: 1, y: 0 });
+        } else {
+          gsap.from(el, {
+            opacity: 0,
+            y: 20,
+            duration: 0.55,
+            delay,
+            ease: 'power2.out',
+            lazy: true,          // prevents forced reflow
+            clearProps: 'will-change', // clean up compositor hint after animation
+          });
+        }
       }
     });
 
@@ -71,19 +96,19 @@ export function useCarCardEffects() {
 
     const handleMouseEnter = (e: Event) => {
       const card = e.currentTarget as HTMLElement;
-      gsap.to(card, { scale: 1.02, duration: 0.4, ease: 'power2.out' });
+      gsap.to(card, { scale: 1.02, duration: 0.4, ease: 'power2.out', lazy: true });
       const image = card.querySelector<HTMLElement>('.car-image');
       if (image) {
-        gsap.to(image, { scale: 1.1, duration: 0.5, ease: 'power2.out' });
+        gsap.to(image, { scale: 1.1, duration: 0.5, ease: 'power2.out', lazy: true });
       }
     };
 
     const handleMouseLeave = (e: Event) => {
       const card = e.currentTarget as HTMLElement;
-      gsap.to(card, { scale: 1, duration: 0.4, ease: 'power2.out' });
+      gsap.to(card, { scale: 1, duration: 0.4, ease: 'power2.out', lazy: true });
       const image = card.querySelector<HTMLElement>('.car-image');
       if (image) {
-        gsap.to(image, { scale: 1, duration: 0.5, ease: 'power2.out' });
+        gsap.to(image, { scale: 1, duration: 0.5, ease: 'power2.out', lazy: true });
       }
     };
 
