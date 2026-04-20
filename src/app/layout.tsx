@@ -40,14 +40,14 @@ export const metadata: Metadata = {
     address: true,
     telephone: true,
   },
-  metadataBase: new URL("https://autonova.work"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work'),
   alternates: {
     canonical: "/",
   },
   openGraph: {
     title: "AutoNova - Premium Used Cars & Professional Car Service",
     description: "Quality used cars and professional repair services in Aurich. Your trusted automotive partner.",
-    url: "https://autonova.work",
+    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work',
     siteName: "AutoNova",
     images: [
       {

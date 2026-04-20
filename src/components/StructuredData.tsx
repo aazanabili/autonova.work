@@ -1,14 +1,16 @@
 import { ADDRESS, PHONE, EMAIL } from '@/lib/constants';
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
+
 const StructuredData = () => {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": ["AutoDealer", "AutoRepair"],
     "name": "AutoNova",
     "description": "AutoNova Aurich - Ihr Partner für Gebrauchtwagen, Reifenwechsel und professionellen Kfz-Service in Ostfriesland.",
-    "image": "https://autonova.work/og-image.jpg",
-    "@id": "https://autonova.work/#localbusiness",
-    "url": "https://autonova.work",
+    "image": `${siteUrl}/og-image.jpg`,
+    "@id": `${siteUrl}/#localbusiness`,
+    "url": siteUrl,
     "telephone": PHONE,
     "email": EMAIL,
     "address": {
@@ -45,7 +47,7 @@ const StructuredData = () => {
       }
     ],
     "sameAs": [
-      "https://autonova.work"
+      siteUrl
       // Add social links here if provided (e.g. Facebook/Instagram)
     ],
     "priceRange": "$$"
