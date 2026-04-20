@@ -349,8 +349,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
 
   const removeImage = async (index: number) => {
     const imageUrl = formData.images?.[index];
-    if (imageUrl && imageUrl.startsWith('/cars/')) {
-      const parts = imageUrl.replace('/cars/', '').split('/');
+    if (imageUrl && (imageUrl.startsWith('/uploads/cars/') || imageUrl.startsWith('/cars/'))) {
+      const parts = imageUrl.replace('/uploads/cars/', '').replace('/cars/', '').split('/');
       if (parts.length >= 2) {
         const carId = parts[0];
         const filename = parts.slice(1).join('/');

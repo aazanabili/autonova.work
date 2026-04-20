@@ -305,7 +305,7 @@ Fields:
 - Price (text input, required, e.g. "€7,900")
 - Negotiable (checkbox)
 - Badge (dropdown: none, featured, new, hot)
-- Main Image path (text input, required — e.g. `/cars/auto1/1.avif`)
+- Main Image path (auto-populated after drag-and-drop upload via `/uploads/cars/{carId}/{filename}`)
 - Additional Images (repeatable list: add/remove paths)
 - Specs (repeatable rows: icon dropdown or text, value text, label key text)
 - Technical Data (repeatable rows: label key, value text OR value key)
@@ -704,6 +704,31 @@ export interface ContactData {
 - Dark mode for admin panel
 - Drag-and-drop reordering (using up/down arrows instead)
 - Image file upload from browser (current: admin enters path manually)
+
+---
+
+## 15. Troubleshooting
+
+### Admin Login Password Rejected
+
+The SQLite database stores a persistent password hash. If login fails after confirming `ADMIN_PASSWORD` is correct in `.env`, the stored hash may be stale or corrupted. Reset it:
+
+```bash
+# 1. Fix database file permissions (host side - Docker runs as node user, sqlite3 runs as root)
+chmod 666 ./data/database.sqlite ./data/database.sqlite-wal ./data/database.sqlite-shm
+
+# 2. Delete stored password hash (container will re-hash from ADMIN_PASSWORD env var on next login)
+docker compose exec autonova sqlite3 ./data/database.sqlite "DELETE FROM admin_settings WHERE key IN ('passwordHash', 'passwordUpdatedAt');"
+
+# 3. Restore secure permissions
+chmod 640 ./data/database.sqlite ./data/database.sqlite-wal ./data/database.sqlite-shm
+```
+
+**Note:** Use `docker compose exec autonova` (service name), NOT `docker exec autonova` (container name).
+
+### Recovery Keyword Reset
+
+If the admin forgets the password, enter `ADMIN_RESET_WORD` (from `.env`) in the login password field. This resets the password to `ADMIN_RESET_PASSWORD` without direct database access.
 
 ---
 

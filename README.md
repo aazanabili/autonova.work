@@ -376,6 +376,25 @@ docker compose ps
 
 ---
 
+### Database Troubleshooting
+
+If admin login fails (password rejected), the password hash in SQLite may be stale or corrupted. To reset:
+
+```bash
+# 1. Fix database file permissions (host side)
+chmod 666 ./data/database.sqlite ./data/database.sqlite-wal ./data/database.sqlite-shm
+
+# 2. Delete stored password hash (container will re-hash from ADMIN_PASSWORD env var)
+docker compose exec autonova sqlite3 ./data/database.sqlite "DELETE FROM admin_settings WHERE key IN ('passwordHash', 'passwordUpdatedAt');"
+
+# 3. Restore secure permissions
+chmod 640 ./data/database.sqlite ./data/database.sqlite-wal ./data/database.sqlite-shm
+```
+
+Then log in with `ADMIN_PASSWORD` from `.env`.
+
+---
+
 ### SSL / HTTPS Setup
 
 ```bash

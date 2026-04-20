@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const carDir = path.join(process.cwd(), 'public', 'cars', carId);
+    const carDir = path.join(process.cwd(), 'public', 'uploads', 'cars', carId);
     try {
       await fs.access(carDir);
     } catch {
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     const buffer = await file.arrayBuffer();
     await fs.writeFile(filePath, Buffer.from(buffer));
 
-    const url = `/cars/${carId}/${filename}`;
+    const url = `/uploads/cars/${carId}/${filename}`;
     return NextResponse.json({ success: true, url });
 
   } catch (err) {
@@ -91,10 +91,10 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, error: 'Invalid car ID or filename' }, { status: 400 });
     }
 
-    const filePath = path.join(process.cwd(), 'public', 'cars', carId, filename);
+    const filePath = path.join(process.cwd(), 'public', 'uploads', 'cars', carId, filename);
 
     const resolvedPath = path.resolve(filePath);
-    const carDir = path.resolve(path.join(process.cwd(), 'public', 'cars', carId));
+    const carDir = path.resolve(path.join(process.cwd(), 'public', 'uploads', 'cars', carId));
     if (!resolvedPath.startsWith(carDir + path.sep) && resolvedPath !== carDir) {
       return NextResponse.json({ success: false, error: 'Invalid file path' }, { status: 400 });
     }
@@ -127,9 +127,9 @@ export async function DELETE_FOLDER(request: Request) {
       return NextResponse.json({ success: false, error: 'Invalid car ID' }, { status: 400 });
     }
 
-    const carDir = path.join(process.cwd(), 'public', 'cars', carId);
+    const carDir = path.join(process.cwd(), 'public', 'uploads', 'cars', carId);
     const resolvedPath = path.resolve(carDir);
-    const carsDir = path.resolve(path.join(process.cwd(), 'public', 'cars'));
+    const carsDir = path.resolve(path.join(process.cwd(), 'public', 'uploads', 'cars'));
     if (!resolvedPath.startsWith(carsDir + path.sep) && resolvedPath !== carsDir) {
       return NextResponse.json({ success: false, error: 'Invalid car ID' }, { status: 400 });
     }
