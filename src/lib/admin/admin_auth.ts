@@ -89,6 +89,7 @@ export async function getAdminSettings(): Promise<AdminSettings> {
 }
 
 export async function updateAdminPassword(newPassword: string): Promise<boolean> {
+  await ensureDataDir();
   const hash = await hashPassword(newPassword);
   const settings: AdminSettings = {
     passwordHash: hash,
