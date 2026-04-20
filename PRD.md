@@ -42,7 +42,7 @@ This PRD defines the requirements for an **Admin Control Panel** that lets the b
 
 ## 3. Architecture Overview
 
-**Key Architecture Decision:** The project currently uses `output: 'export'` (static site generation). To support API routes for the admin panel, the project must switch to **server mode** (`next start`). The Dockerfile must be updated to run the Next.js server instead of nginx serving static files. A reverse-proxy nginx config will still be used for SSL termination.
+**Key Architecture Decision:** The project currently uses `output: 'export'` (static site generation). To support API routes for the admin panel, the project must switch to **server mode** (`next start`). The app runs as a Node.js server managed by PM2, with a reverse proxy (Caddy or Nginx) for SSL termination.
 
 ```
 Next.js 16 (App Router, Server Mode)
@@ -165,8 +165,7 @@ Next.js 16 (App Router, Server Mode)
 │   └── admin-auth.css                  ← Login page styles
 │
 ├── next.config.ts                      ← REMOVE output: 'export'
-├── Dockerfile                          ← Updated for server mode
-├── docker-compose.yml                  ← Updated with volume mount for /data/
+├── deploy.sh                           ← PM2-based deployment script
 ├── .env.example                        ← Updated with ADMIN_PASSWORD, ADMIN_SECRET
 └── .gitignore                          ← Updated: /data/*.db, /data/*.db-wal, /data/*.db-shm
 ```
@@ -518,21 +517,17 @@ All admin UI text is stored in `src/lib/translations/{en,de,ar}.ts` as new keys 
 - Keep `trailingSlash: true` and `images: { unoptimized: true }`
 - The project now runs as a Node.js server (`next start`) instead of static export
 
-### 10.2 Dockerfile Update
-- Stage 2 changes from `nginx:alpine` serving `/out` to `node:20-alpine` running `next start`
-- Must build with `next build` and run with `next start` on port 3000
-- Include a `/data/` volume mount for persistent JSON storage
-- Copy `data/` directory for seeding
+### 10.2 PM2 Process Manager
+- App runs as a Node.js server via `next start` on port 80
+- PM2 manages the process with auto-restart and log management
+- `pnpm start` binds to `0.0.0.0:80` (accessible on all interfaces)
+- A reverse proxy (Caddy or Nginx) handles SSL termination and proxies to port 80
 
-### 10.3 docker-compose.yml Update
-- Add volume mount: `./data:/app/data` (persistent JSON files)
-- Change port mapping to `3000:3000` (or add nginx reverse proxy for port 80)
-
-### 10.4 Environment Variables
+### 10.3 Environment Variables
 - `ADMIN_PASSWORD` — initial admin password (set in environment)
 - `ADMIN_SECRET` — HMAC signing key for session tokens (long random hex string)
 
-### 10.5 .gitignore Update
+### 10.4 .gitignore Update
 Add SQLite database patterns to gitignore:
 ```
 /data/*.db
@@ -714,17 +709,9 @@ export interface ContactData {
 The SQLite database stores a persistent password hash. If login fails after confirming `ADMIN_PASSWORD` is correct in `.env`, the stored hash may be stale or corrupted. Reset it:
 
 ```bash
-# 1. Fix database file permissions (host side - Docker runs as node user, sqlite3 runs as root)
-chmod 666 ./data/database.sqlite ./data/database.sqlite-wal ./data/database.sqlite-shm
-
-# 2. Delete stored password hash (container will re-hash from ADMIN_PASSWORD env var on next login)
-docker compose exec autonova sqlite3 ./data/database.sqlite "DELETE FROM admin_settings WHERE key IN ('passwordHash', 'passwordUpdatedAt');"
-
-# 3. Restore secure permissions
-chmod 640 ./data/database.sqlite ./data/database.sqlite-wal ./data/database.sqlite-shm
+# Delete stored password hash (will be re-hashed from ADMIN_PASSWORD env var on next login)
+sqlite3 ./data/database.sqlite "DELETE FROM admin_settings WHERE key IN ('passwordHash', 'passwordUpdatedAt');"
 ```
-
-**Note:** Use `docker compose exec autonova` (service name), NOT `docker exec autonova` (container name).
 
 ### Recovery Keyword Reset
 
@@ -751,10 +738,10 @@ The following structural changes will be recorded in `README.md`:
 13. **New `admin.*` translation keys** in all 3 language files (~60+ keys each)
 14. **Homepage components updated** to fetch from API (6 components)
 15. **`src/types/index.ts`** extended with `CarData`, `ServiceData`, `GalleryImageData`, `ContactData`
-16. **Dockerfile updated** from nginx static to Node.js server mode with native module build
-17. **docker-compose.yml updated** with volume mount for `/data/`
+16. **PM2 process manager** for production deployment with auto-restart
+17. **`deploy.sh` rewritten** for PM2-based deployment (no Docker)
 18. **`.gitignore` updated** with `/data/*.db`, `/data/*.db-wal`, `/data/*.db-shm`
-19. **`deploy.sh` updated** for server-mode deployment
+19. **`deploy.sh` updated** for PM2-based deployment
 20. **`globals.css` updated** with admin CSS partial imports
 21. **`package.json`** updated with `postinstall` script for `node-gyp rebuild`
 22. **`.npmrc`** updated with `allow-build=better-sqlite3` for pnpm build scripts

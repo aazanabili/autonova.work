@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 0.0.0.0 -p 80",
     "lint": "eslint",
     "postinstall": "node-gyp rebuild -C ./node_modules/better-sqlite3"
   },
