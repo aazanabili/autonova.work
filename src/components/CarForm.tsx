@@ -312,13 +312,27 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     if (res.ok) {
       const responseData = await res.json();
       const imageUrl = responseData.url;
+      
+      if (!imageUrl) {
+        console.error('Image upload response missing URL:', responseData);
+        alert('Upload succeeded but no image URL was returned.');
+        return;
+      }
+      
       setFormData(prev => {
         const newImages = [...(prev.images || []), imageUrl];
         return { ...prev, images: newImages, image: newImages[0] };
       });
     } else {
-      const errData = await res.json().catch(() => ({}));
-      alert(errData.error || 'Failed to upload image.');
+      let errorMessage = 'Failed to upload image.';
+      try {
+        const errData = await res.json();
+        errorMessage = errData.error || errorMessage;
+      } catch (e) {
+        // use default message
+      }
+      console.error('Upload error:', errorMessage);
+      alert(errorMessage);
     }
   };
 

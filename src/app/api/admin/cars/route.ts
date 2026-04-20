@@ -92,7 +92,7 @@ export async function DELETE(request: Request) {
     const success = deleteCar(id);
     if (success) {
       if (carToDelete) {
-        await rmDir(path.join(process.cwd(), 'public', 'cars', id), path.join(process.cwd(), 'public', 'cars'));
+        await rmDir(path.join(process.cwd(), 'public', 'uploads', 'cars', id), path.join(process.cwd(), 'public', 'uploads', 'cars'));
       }
 
       revalidatePath('/cars');

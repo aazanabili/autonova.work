@@ -3,13 +3,13 @@ import type { NextRequest } from 'next/server';
 
 const CSP = [
   "default-src 'self'",
-  "script-src  'self' 'unsafe-inline'",
+  "script-src  'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google.com https://www.google-analytics.com",
   "style-src   'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src    'self' https://fonts.gstatic.com",
-  "img-src     'self' data: https://images.unsplash.com https://commondatastorage.googleapis.com",
+  "img-src     'self' data: blob: https://images.unsplash.com https://commondatastorage.googleapis.com https://maps.googleapis.com https://maps.gstatic.com",
+  "frame-src   'self' https://maps.google.com https://www.google.com",
+  "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://maps.googleapis.com",
   "media-src   'self' https://commondatastorage.googleapis.com",
-  "frame-src   'none'",
-  "connect-src 'self'",
   "object-src  'none'",
   "base-uri    'self'",
 ].join('; ');
