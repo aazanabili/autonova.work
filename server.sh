@@ -2,7 +2,7 @@
 set -e
 
 APP_NAME="autonova"
-APP_DIR="/opt/autonova"
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
 usage() {
   echo ""
@@ -12,7 +12,7 @@ usage() {
   echo "Usage: $0 <command>"
   echo ""
   echo "Commands:"
-  echo "  start       Start the application (first-time setup if needed)"
+  echo "  start       Start the application"
   echo "  stop        Stop the application"
   echo "  restart     Restart the application"
   echo "  status      Show application status"
@@ -22,7 +22,7 @@ usage() {
   echo ""
 }
 
-cd "$APP_DIR" 2>/dev/null || { echo "Error: $APP_DIR does not exist. Clone the repo there first."; exit 1; }
+cd "$SCRIPT_DIR"
 
 case "$1" in
   start)
