@@ -20,7 +20,7 @@ This PRD defines the requirements for an **Admin Control Panel** that lets the b
 
 ### Goals
 - Provide a full-featured CRUD admin panel accessible at `/admin`
-- Persist all mutable data in a **SQLite database** on the server (`data/autonova.db` via `better-sqlite3`)
+- Persist all mutable data in a **SQLite database** on the server (`data/database.sqlite` via `better-sqlite3`)
 - The homepage reads from the SQLite database at runtime (via API fetch), falling back to hardcoded defaults
 - Fully support **English, German, and Arabic** UI throughout the admin panel
 - Support RTL layout when Arabic is selected in the admin panel
@@ -154,7 +154,7 @@ Next.js 16 (App Router, Server Mode)
 │   └── index.ts                        ← Shared TypeScript types (extended with admin types)
 │
 ├── /data/                              ← Persistent SQLite database (gitignored)
-│   └── autonova.db                     ← SQLite database file (auto-created at runtime)
+│   └── database.sqlite                     ← SQLite database file (auto-created at runtime)
 │
 ├── /public/                             ← Static assets (unchanged)
 │
@@ -226,7 +226,7 @@ Next.js 16 (App Router, Server Mode)
 
 ## 5. Data Store
 
-All mutable data is stored in a **SQLite database** (`data/autonova.db`) via `better-sqlite3`. The database is created automatically on first run with three tables: `cars`, `sessions`, and `admin_settings`.
+All mutable data is stored in a **SQLite database** (`data/database.sqlite`) via `better-sqlite3`. The database is created automatically on first run with three tables: `cars`, `sessions`, and `admin_settings`.
 
 The homepage components fetch from `/api/data/*` endpoints (public, no auth required). These endpoints read from the SQLite database, falling back to hardcoded TypeScript defaults if the database is empty.
 
@@ -712,7 +712,7 @@ export interface ContactData {
 The following structural changes will be recorded in `README.md`:
 
 1. **`next.config.ts`**: Removed `output: 'export'` — project now runs as Node.js server
-2. **`/data/`** directory contains SQLite database `autonova.db` (gitignored)
+2. **`/data/`** directory contains SQLite database `database.sqlite` (gitignored)
 3. **`src/lib/db.ts`** added — SQLite database module with `better-sqlite3`
 4. **`src/lib/cars-db.ts`** added — synchronous car data access layer (seeds from `cars.ts`)
 5. **`/src/app/admin/`** route tree added (11+ pages)

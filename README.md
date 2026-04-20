@@ -37,7 +37,7 @@ Built with Next.js 16 (App Router, server mode), TypeScript, and Vanilla CSS.
 | Animation | GSAP 3 |
 | Package Manager | **pnpm 10** |
 | Container Runtime | Docker + Node.js |
-| Data Store | SQLite database (`data/autonova.db`) via `better-sqlite3` |
+| Data Store | SQLite database (`data/database.sqlite`) via `better-sqlite3` |
 | Auth | HMAC-SHA256 session tokens, HttpOnly cookies |
 | Image Loading | Lazy (card thumbnails) / Eager (lightbox) |
 
@@ -52,7 +52,7 @@ autonova-nextjs/
 │   └── gallery/                # Workshop / building photos
 │
 ├── data/                        # SQLite database (admin-managed, gitignored)
-│   └── autonova.db
+│   └── database.sqlite
 │
 ├── src/
 │   ├── app/
@@ -249,7 +249,7 @@ The admin panel is available at [http://localhost:3000/admin](http://localhost:3
 
 | Item | Value |
 |---|---|
-| File | `data/autonova.db` |
+| File | `data/database.sqlite` |
 | Type | SQLite (via `better-sqlite3`) |
 | Port | 3000 (Next.js server) |
 | Gitignored | Yes (`/data/*.db*`) |
@@ -425,7 +425,7 @@ If the admin password is forgotten, enter the **recovery keyword** (configured i
 | Change | Details |
 |---|---|
 | Server mode | Removed `output: 'export'`; project now runs as Node.js server |
-| Data store | SQLite via `better-sqlite3` (file: `data/autonova.db`); cars seeded from `cars.ts` on first boot |
+| Data store | SQLite via `better-sqlite3` (file: `data/database.sqlite`); cars seeded from `cars.ts` on first boot |
 | `/src/app/admin/` | Admin panel route tree (11+ pages) |
 | `/src/app/api/admin/` | Authenticated API routes (login, logout, cars, password, upload) |
 | `/src/app/api/data/` | Public read-only data endpoints (4 route files) |
