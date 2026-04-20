@@ -93,8 +93,6 @@ export async function DELETE(request: Request) {
     if (success) {
       if (carToDelete) {
         await rmDir(path.join(process.cwd(), 'public', 'cars', id), path.join(process.cwd(), 'public', 'cars'));
-        await rmDir(path.join(process.cwd(), 'public', 'uploads', 'cars', id), path.join(process.cwd(), 'public', 'uploads', 'cars'));
-        await rmDir(path.join(process.cwd(), 'data', 'cars', id), path.join(process.cwd(), 'data', 'cars'));
       }
 
       revalidatePath('/cars');

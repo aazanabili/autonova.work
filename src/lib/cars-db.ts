@@ -3,30 +3,30 @@ import path from 'path';
 import fs from 'fs';
 import { cars as initialCars } from './cars';
 
-const CARS_DIR = path.join(process.cwd(), 'data', 'cars');
+const UPLOADS_DIR = path.join(process.cwd(), 'public', 'uploads', 'cars');
 
 function ensureCarsDir(): void {
-  if (!fs.existsSync(CARS_DIR)) {
-    fs.mkdirSync(CARS_DIR, { recursive: true });
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   }
 }
 
 function getCarFilePath(carId: string): string {
-  return path.join(CARS_DIR, carId, 'car.json');
+  return path.join(UPLOADS_DIR, carId, 'car.json');
 }
 
 function readAllCarsFromDisk(): Car[] {
   ensureCarsDir();
-  if (!fs.existsSync(CARS_DIR)) return [];
+  if (!fs.existsSync(UPLOADS_DIR)) return [];
 
-  const dirs = fs.readdirSync(CARS_DIR).filter(d => {
-    const carDir = path.join(CARS_DIR, d);
+  const dirs = fs.readdirSync(UPLOADS_DIR).filter(d => {
+    const carDir = path.join(UPLOADS_DIR, d);
     return fs.statSync(carDir).isDirectory();
   });
 
   const cars: Car[] = [];
   for (const dir of dirs) {
-    const filePath = path.join(CARS_DIR, dir, 'car.json');
+    const filePath = path.join(UPLOADS_DIR, dir, 'car.json');
     if (fs.existsSync(filePath)) {
       try {
         const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
@@ -60,7 +60,7 @@ export function getCarById(id: string): Car | undefined {
 
 export function saveCar(car: Car): boolean {
   ensureCarsDir();
-  const carDir = path.join(CARS_DIR, car.id);
+  const carDir = path.join(UPLOADS_DIR, car.id);
   if (!fs.existsSync(carDir)) {
     fs.mkdirSync(carDir, { recursive: true });
   }
@@ -77,7 +77,7 @@ export function saveCars(cars: Car[]): boolean {
 }
 
 export function deleteCar(id: string): boolean {
-  const carDir = path.join(CARS_DIR, id);
+  const carDir = path.join(UPLOADS_DIR, id);
   if (fs.existsSync(carDir)) {
     fs.rmSync(carDir, { recursive: true, force: true });
     return true;
