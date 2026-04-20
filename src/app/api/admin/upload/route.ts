@@ -2,10 +2,7 @@ import { NextResponse } from 'next/server';
 import { isAuthenticated } from '@/lib/auth';
 import { promises as fs } from 'fs';
 import path from 'path';
-import crypto from 'crypto';
-
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'];
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+import { processImage, validateImage } from '@/lib/image-processing';
 
 export async function POST(request: Request) {
   if (!(await isAuthenticated())) {
@@ -25,49 +22,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Car ID is required' }, { status: 400 });
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        { error: 'File size exceeds maximum allowed (5MB)' },
-        { status: 400 }
-      );
-    }
-
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return NextResponse.json(
-        { error: 'File type not allowed. Allowed types: JPEG, PNG, GIF, WebP, AVIF' },
-        { status: 400 }
-      );
+    const validation = await validateImage(file);
+    if (!validation.valid) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
     const carDir = path.join(process.cwd(), 'public', 'uploads', 'cars', carId);
-    try {
-      await fs.access(carDir);
-    } catch {
-      await fs.mkdir(carDir, { recursive: true });
-    }
-
-    const mimeToExt: Record<string, string> = {
-      'image/jpeg': '.jpg',
-      'image/png': '.png',
-      'image/gif': '.gif',
-      'image/webp': '.webp',
-      'image/avif': '.avif',
-    };
-    const ext = mimeToExt[file.type] || '.jpg';
-    const filename = `${crypto.randomUUID()}${ext}`;
-    const filePath = path.join(carDir, filename);
-
-    const resolvedPath = path.resolve(filePath);
-    const resolvedDir = path.resolve(carDir);
-    if (!resolvedPath.startsWith(resolvedDir + path.sep) && resolvedPath !== resolvedDir) {
-      return NextResponse.json({ error: 'Invalid file path' }, { status: 400 });
-    }
-
     const buffer = await file.arrayBuffer();
-    await fs.writeFile(filePath, Buffer.from(buffer));
+    const processed = await processImage(Buffer.from(buffer), carDir);
 
-    const url = `/uploads/cars/${carId}/${filename}`;
-    return NextResponse.json({ success: true, url });
+    return NextResponse.json({
+      success: true,
+      url: processed.url,
+      thumbnailUrl: processed.thumbnailUrl,
+      filename: processed.filename,
+      thumbnailFilename: processed.thumbnailFilename
+    });
 
   } catch (err) {
     console.error('Upload Error:', err);
@@ -81,7 +51,7 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    const { carId, filename } = await request.json();
+    const { carId, filename, thumbnailFilename } = await request.json();
 
     if (!carId || !filename) {
       return NextResponse.json({ success: false, error: 'Car ID and filename are required' }, { status: 400 });
@@ -91,22 +61,27 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, error: 'Invalid car ID or filename' }, { status: 400 });
     }
 
-    const filePath = path.join(process.cwd(), 'public', 'uploads', 'cars', carId, filename);
+    const carDir = path.join(process.cwd(), 'public', 'uploads', 'cars', carId);
+    const filePath = path.join(carDir, filename);
 
     const resolvedPath = path.resolve(filePath);
-    const carDir = path.resolve(path.join(process.cwd(), 'public', 'uploads', 'cars', carId));
-    if (!resolvedPath.startsWith(carDir + path.sep) && resolvedPath !== carDir) {
+    const resolvedCarDir = path.resolve(carDir);
+    if (!resolvedPath.startsWith(resolvedCarDir + path.sep) && resolvedPath !== resolvedCarDir) {
       return NextResponse.json({ success: false, error: 'Invalid file path' }, { status: 400 });
     }
 
-    try {
-      await fs.unlink(filePath);
-    } catch (err: unknown) {
-      const e = err as { code?: string };
-      if (e.code !== 'ENOENT') {
-        throw err;
-      }
-    }
+    await Promise.all([
+      fs.unlink(filePath).catch((err: unknown) => {
+        const e = err as { code?: string };
+        if (e.code !== 'ENOENT') throw err;
+      }),
+      thumbnailFilename
+        ? fs.unlink(path.join(carDir, thumbnailFilename)).catch((err: unknown) => {
+          const e = err as { code?: string };
+          if (e.code !== 'ENOENT') throw err;
+        })
+        : Promise.resolve()
+    ]);
 
     return NextResponse.json({ success: true });
   } catch (err) {

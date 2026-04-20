@@ -312,13 +312,13 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     if (res.ok) {
       const responseData = await res.json();
       const imageUrl = responseData.url;
-      
+
       if (!imageUrl) {
         console.error('Image upload response missing URL:', responseData);
         alert('Upload succeeded but no image URL was returned.');
         return;
       }
-      
+
       setFormData(prev => {
         const newImages = [...(prev.images || []), imageUrl];
         return { ...prev, images: newImages, image: newImages[0] };
@@ -357,7 +357,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         await uploadFile(e.target.files[i]);
       }
       setUploading(false);
-      e.target.value = ''; // reset input
+      e.target.value = '';
     }
   };
 
@@ -406,8 +406,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         ...formData,
         year: yearSpec?.value && typeof yearSpec.value !== 'string' ? yearSpec.value.en : formData.year,
         mileage: mileageSpec?.value && typeof mileageSpec.value !== 'string' ? mileageSpec.value.en : formData.mileage,
-        images: formData.images?.filter(url => typeof url === 'string' && url.trim() !== '') || [],
-        image: formData.images?.[0] || formData.image || '',
+        images: formData.images?.filter(img => img && img.url && img.url.trim() !== '') || [],
+        image: formData.images?.[0]?.url || formData.image || '',
         specs: updatedSpecs
       };
 
@@ -525,8 +525,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
           {formData.images?.map((img, idx) => (
             <div key={idx} style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden', background: '#111', aspectRatio: '16/9' }}>
               <img src={img} alt={`Img ${idx}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => removeImage(idx)}
                 style={{ position: 'absolute', top: '5px', right: '5px', background: 'rgba(255,0,0,0.8)', color: 'white', border: 'none', borderRadius: '50%', width: '25px', height: '25px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '12px' }}
               >
