@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { getAdminSettings, verifyPassword, updateAdminPassword } from '@/lib/admin/admin_auth';
 import { createSession } from '@/lib/admin/sessions';
 
@@ -39,6 +40,15 @@ function clearAttempts(ip: string): void {
   loginAttempts.delete(ip);
 }
 
+// Constant-time string comparison — prevents timing attacks on recovery keyword
+function timingSafeCompare(a: string, b: string): boolean {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  // Pad both to same length before comparing to avoid length-leak
+  const bufA = Buffer.from(a.padEnd(256));
+  const bufB = Buffer.from(b.padEnd(256));
+  return crypto.timingSafeEqual(bufA, bufB) && a.length === b.length;
+}
+
 export async function POST(request: Request) {
   const ip = getClientIP(request);
 
@@ -59,9 +69,9 @@ export async function POST(request: Request) {
     const recoveryWord = process.env.ADMIN_RESET_WORD;
     const recoveryPassword = process.env.ADMIN_RESET_PASSWORD;
 
-    if (recoveryWord && password === recoveryWord && recoveryPassword) {
+    if (recoveryWord && recoveryPassword && timingSafeCompare(password, recoveryWord)) {
       await updateAdminPassword(recoveryPassword);
-      console.log(`[ADMIN] Password reset via recovery keyword at ${new Date().toISOString()}`);
+      console.log(`[ADMIN] Password reset via recovery keyword from IP=${ip} at ${new Date().toISOString()}`);
       return NextResponse.json(
         { error: 'تم إعادة تعيين كلمة المرور. يرجى تسجيل الدخول بكلمة المرور الجديدة.' },
         { status: 401 }
@@ -91,6 +101,7 @@ export async function POST(request: Request) {
     }
 
     recordFailedAttempt(ip);
+    console.warn(`[ADMIN] Failed login attempt from IP=${ip} at ${new Date().toISOString()}`);
 
     return NextResponse.json(
       { error: 'كلمة مرور غير صحيحة' },

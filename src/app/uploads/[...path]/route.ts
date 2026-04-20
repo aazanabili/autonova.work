@@ -20,27 +20,30 @@ export async function GET(
     // Resolve paths to handle '..' etc.
     const resolvedPath = path.resolve(filePath);
     const resolvedUploadsDir = path.resolve(uploadsDir);
-    
+
     if (!resolvedPath.startsWith(resolvedUploadsDir + path.sep) && resolvedPath !== resolvedUploadsDir) {
-       return new NextResponse('Forbidden', { status: 403 });
+      return new NextResponse('Forbidden', { status: 403 });
+    }
+
+    // Only serve image files — block JSON and all other types
+    const ALLOWED_CONTENT_TYPES: Record<string, string> = {
+      '.jpg':  'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png':  'image/png',
+      '.gif':  'image/gif',
+      '.webp': 'image/webp',
+      '.avif': 'image/avif',
+    };
+
+    const ext = path.extname(resolvedPath).toLowerCase();
+    const contentType = ALLOWED_CONTENT_TYPES[ext];
+
+    if (!contentType) {
+      return new NextResponse('Forbidden', { status: 403 });
     }
 
     try {
       const fileBuffer = await fs.readFile(resolvedPath);
-      
-      // Determine content type based on extension
-      const ext = path.extname(resolvedPath).toLowerCase();
-      const contentTypes: Record<string, string> = {
-        '.jpg': 'image/jpeg',
-        '.jpeg': 'image/jpeg',
-        '.png': 'image/png',
-        '.gif': 'image/gif',
-        '.webp': 'image/webp',
-        '.avif': 'image/avif',
-        '.json': 'application/json',
-      };
-      
-      const contentType = contentTypes[ext] || 'application/octet-stream';
       
       return new NextResponse(fileBuffer, {
         headers: {

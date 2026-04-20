@@ -4,6 +4,9 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { processImage, validateImage } from '@/lib/image-processing';
 
+// Only accept well-formed UUIDs as car IDs to prevent path injection
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export async function POST(request: Request) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -18,8 +21,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
     }
 
-    if (!carId) {
-      return NextResponse.json({ error: 'Car ID is required' }, { status: 400 });
+    if (!carId || !UUID_REGEX.test(carId)) {
+      return NextResponse.json({ error: 'Invalid car ID' }, { status: 400 });
     }
 
     const validation = await validateImage(file);
@@ -109,37 +112,24 @@ export async function DELETE(request: Request) {
   }
 }
 
-export async function DELETE_FOLDER(request: Request) {
-  if (!(await isAuthenticated())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+// ─── Internal utility (called from cars DELETE route) ────────────────────────
+// Note: Next.js App Router only handles standard HTTP methods.
+// DELETE_FOLDER is NOT an exported route — it is a named helper.
+export async function deleteCarFolder(carId: string): Promise<void> {
+  if (!UUID_REGEX.test(carId)) {
+    throw new Error('Invalid car ID format');
   }
 
-  try {
-    const { carId } = await request.json();
+  const carDir = path.join(process.cwd(), 'public', 'uploads', 'cars', carId);
+  const resolvedPath = path.resolve(carDir);
+  const carsDir = path.resolve(path.join(process.cwd(), 'public', 'uploads', 'cars'));
 
-    if (!carId || carId.includes('..') || carId.includes('/') || carId.includes('\\')) {
-      return NextResponse.json({ success: false, error: 'Invalid car ID' }, { status: 400 });
-    }
-
-    const carDir = path.join(process.cwd(), 'public', 'uploads', 'cars', carId);
-    const resolvedPath = path.resolve(carDir);
-    const carsDir = path.resolve(path.join(process.cwd(), 'public', 'uploads', 'cars'));
-    if (!resolvedPath.startsWith(carsDir + path.sep) && resolvedPath !== carsDir) {
-      return NextResponse.json({ success: false, error: 'Invalid car ID' }, { status: 400 });
-    }
-
-    try {
-      await fs.rm(carDir, { recursive: true, force: true });
-    } catch (err: unknown) {
-      const e = err as { code?: string };
-      if (e.code !== 'ENOENT') {
-        throw err;
-      }
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (err) {
-    console.error('Delete Folder Error:', err);
-    return NextResponse.json({ error: 'Failed to delete folder' }, { status: 500 });
+  if (!resolvedPath.startsWith(carsDir + path.sep) && resolvedPath !== carsDir) {
+    throw new Error('Invalid car directory path');
   }
+
+  await fs.rm(carDir, { recursive: true, force: true }).catch((err: unknown) => {
+    const e = err as { code?: string };
+    if (e.code !== 'ENOENT') throw err;
+  });
 }
