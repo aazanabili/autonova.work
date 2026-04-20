@@ -4,9 +4,12 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ParticleCanvas from '@/components/ParticleCanvas';
 
+const RESET_MESSAGE = 'تم إعادة تعيين كلمة المرور. يرجى تسجيل الدخول بكلمة المرور الجديدة.';
+
 export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
@@ -14,6 +17,7 @@ export default function AdminLogin() {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setSuccess('');
 
     try {
       const res = await fetch('/api/admin/login', {
@@ -26,9 +30,15 @@ export default function AdminLogin() {
         router.push('/admin');
       } else {
         const data = await res.json();
-        setError(data.error || 'Login failed');
+
+        if (res.status === 401 && data.error === RESET_MESSAGE) {
+          setSuccess(data.error);
+          setPassword('');
+        } else {
+          setError(data.error || 'Login failed');
+        }
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred');
     } finally {
       setLoading(false);
@@ -38,7 +48,7 @@ export default function AdminLogin() {
   return (
     <div className="admin-login-wrapper" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <ParticleCanvas />
-      
+
       <div className="glass-panel" style={{ padding: '3rem', maxWidth: '400px', width: '90%', zIndex: 10 }}>
         <h2 style={{ fontFamily: 'var(--font-bebas)', fontSize: '2.5rem', marginBottom: '0.5rem', textAlign: 'center' }}>
           Admin <span className="text-gradient">Access</span>
@@ -47,11 +57,26 @@ export default function AdminLogin() {
           Enter the administrator password to manage cars.
         </p>
 
+        {success && (
+          <div style={{
+            padding: '0.75rem 1rem',
+            marginBottom: '1rem',
+            borderRadius: '8px',
+            background: 'rgba(34, 197, 94, 0.2)',
+            border: '1px solid rgba(34, 197, 94, 0.4)',
+            color: '#22c55e',
+            fontSize: '0.9rem',
+            textAlign: 'center'
+          }}>
+            {success}
+          </div>
+        )}
+
         <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div>
             <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Password</label>
-            <input 
-              type="password" 
+            <input
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
@@ -71,8 +96,8 @@ export default function AdminLogin() {
 
           {error && <div style={{ color: '#ff4d4d', fontSize: '0.9rem', textAlign: 'center' }}>{error}</div>}
 
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             className="btn btn-primary"
             style={{ width: '100%', marginTop: '1rem', justifyContent: 'center' }}
             disabled={loading}

@@ -1,21 +1,19 @@
 import { cookies } from 'next/headers';
+import { validateSession } from '@/lib/admin/sessions';
 
-export async function isAuthenticated() {
+export async function isAuthenticated(): Promise<boolean> {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('autonova_session');
-  
+
   if (!sessionCookie || !sessionCookie.value) {
     return false;
   }
 
-  // Use the admin secret from env for simplicity and security
-  // In production, ADMIN_SECRET should be a strong random string
-  const secret = process.env.ADMIN_SECRET;
-  
-  if (!secret) {
-    console.warn('ADMIN_SECRET is not set in environment variables');
-    return false;
-  }
+  return validateSession(sessionCookie.value);
+}
 
-  return sessionCookie.value === secret;
+export async function getSessionToken(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get('autonova_session');
+  return sessionCookie?.value ?? null;
 }

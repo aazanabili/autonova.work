@@ -13,56 +13,81 @@ export interface AdminSettings {
   updatedAt: string;
 }
 
-// Ensure the data directory exists
 async function ensureDataDir() {
   try {
     await fs.access(DATA_DIR);
-  } catch (err: any) {
-    if (err.code === 'ENOENT') {
+  } catch (err: unknown) {
+    const e = err as { code?: string };
+    if (e.code === 'ENOENT') {
       await fs.mkdir(DATA_DIR, { recursive: true });
     }
   }
 }
 
-/**
- * Hashes a password using scrypt
- */
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derivedKey = (await scrypt(password, salt, 64)) as Buffer;
+  const derivedKey = (await scrypt(password, salt, 64, {
+    N: 16384,
+    r: 8,
+    p: 1,
+  })) as Buffer;
   return `${salt}:${derivedKey.toString('hex')}`;
 }
 
-/**
- * Verifies a password against a stored hash
- */
 export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
   try {
     const [salt, hash] = storedHash.split(':');
-    const derivedKey = (await scrypt(password, salt, 64)) as Buffer;
-    return derivedKey.toString('hex') === hash;
-  } catch (err) {
+    if (!salt || !hash) return false;
+
+    const derivedKey = (await scrypt(password, salt, 64, {
+      N: 16384,
+      r: 8,
+      p: 1,
+    })) as Buffer;
+
+    const derivedHex = derivedKey.toString('hex');
+    const hashBuf = Buffer.from(hash, 'hex');
+    const derivedBuf = Buffer.from(derivedHex, 'hex');
+
+    if (hashBuf.length !== derivedBuf.length) return false;
+    return crypto.timingSafeEqual(hashBuf, derivedBuf);
+  } catch {
     return false;
   }
 }
 
-/**
- * Gets the current admin settings from data/admin.json
- * If file doesn't exist, it initializes it with the ADMIN_PASSWORD env or default
- */
+export function validatePasswordStrength(password: string): { valid: boolean; error?: string } {
+  if (!password || password.length < 12) {
+    return { valid: false, error: 'كلمة المرور يجب أن تكون 12 حرفاً على الأقل' };
+  }
+  if (!/[A-Z]/.test(password)) {
+    return { valid: false, error: 'يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل' };
+  }
+  if (!/[a-z]/.test(password)) {
+    return { valid: false, error: 'يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل' };
+  }
+  if (!/[0-9]/.test(password)) {
+    return { valid: false, error: 'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل' };
+  }
+  return { valid: true };
+}
+
 export async function getAdminSettings(): Promise<AdminSettings> {
   await ensureDataDir();
   try {
     const data = await fs.readFile(ADMIN_FILE, 'utf-8');
     return JSON.parse(data);
-  } catch (err: any) {
-    if (err.code === 'ENOENT') {
-      // Initialize with env password or default 'zanabili'
-      const initialPassword = process.env.ADMIN_PASSWORD || 'zanabili';
-      const hash = await hashPassword(initialPassword);
+  } catch (err: unknown) {
+    const e = err as { code?: string };
+    if (e.code === 'ENOENT') {
+      const envPassword = process.env.ADMIN_PASSWORD;
+      if (!envPassword) {
+        throw new Error('ADMIN_PASSWORD environment variable is not set');
+      }
+      const hash = await hashPassword(envPassword);
       const settings: AdminSettings = {
         passwordHash: hash,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       };
       await fs.writeFile(ADMIN_FILE, JSON.stringify(settings, null, 2), 'utf-8');
       return settings;
@@ -71,20 +96,17 @@ export async function getAdminSettings(): Promise<AdminSettings> {
   }
 }
 
-/**
- * Updates the admin password
- */
 export async function updateAdminPassword(newPassword: string): Promise<boolean> {
   const hash = await hashPassword(newPassword);
   const settings: AdminSettings = {
     passwordHash: hash,
-    updatedAt: new Date().toISOString()
+    updatedAt: new Date().toISOString(),
   };
-  
+
   try {
     await fs.writeFile(ADMIN_FILE, JSON.stringify(settings, null, 2), 'utf-8');
     return true;
-  } catch (err) {
+  } catch (err: unknown) {
     console.error('Error updating admin password:', err);
     return false;
   }

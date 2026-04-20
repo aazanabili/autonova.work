@@ -86,6 +86,7 @@ export const metadata: Metadata = {
 
 
 import StructuredData from "@/components/StructuredData";
+import CookieConsent from "@/components/CookieConsent";
 
 export default function RootLayout({
   children,
@@ -97,6 +98,7 @@ export default function RootLayout({
       <body>
         <LanguageProvider>
           <StructuredData />
+          <CookieConsent />
           {children}
         </LanguageProvider>
       </body>

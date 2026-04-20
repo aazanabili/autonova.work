@@ -1,7 +1,6 @@
 # Stage 1: Build
 FROM node:20-alpine AS builder
 
-# Enable pnpm via Corepack
 RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
 WORKDIR /app
@@ -19,19 +18,20 @@ RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
 WORKDIR /app
 
-# Copy necessary files from builder
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/pnpm-lock.yaml ./
 COPY --from=builder /app/.npmrc ./
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/node_modules ./node_modules
-RUN mkdir -p ./data
 
-EXPOSE 80
+RUN mkdir -p ./data && chown -R node:node /app
 
-# Next.js bind to 80 for docker-compose mapping
-ENV PORT=80
+EXPOSE 3000
+
+ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+
+USER node
 
 CMD ["pnpm", "start"]

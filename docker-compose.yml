@@ -2,9 +2,16 @@ services:
   autonova:
     build: .
     ports:
-      - "80:80"
+      - "3000:3000"
     volumes:
       - ./data:/app/data
+      - ./public/uploads:/app/public/uploads
     env_file:
       - .env.local
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
