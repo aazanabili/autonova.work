@@ -3,7 +3,7 @@ FROM node:20-alpine AS builder
 
 RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
-RUN apk add --no-cache python3 make g++
+RUN apk add --no-cache python3 make g++ sqlite
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ FROM node:20-alpine
 
 RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
-RUN apk add --no-cache python3 make g++
+RUN apk add --no-cache python3 make g++ sqlite
 
 WORKDIR /app
 
