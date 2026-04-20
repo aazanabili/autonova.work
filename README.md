@@ -208,7 +208,7 @@ cp .env.example .env.local
 ```
 
 Required variables:
-- `ADMIN_PASSWORD` — admin panel password (default: `zanabili`)
+- `ADMIN_PASSWORD` — admin panel password (see `.env.example` for default)
 - `ADMIN_SECRET` — HMAC signing key for session tokens (use a random 64-char hex string)
 
 ### Run the development server
@@ -243,8 +243,8 @@ The site is deployed as a **Node.js server** running inside Docker.
 | Item | Value |
 |---|---|
 | Domain | autonova.work |
-| IP | 82.165.120.77 |
-| Repository | `git@github.com:aazanabili/autonova-nextjs.git` |
+| IP | _(see your infrastructure docs)_ |
+| Repository | _(see your infrastructure docs)_ |
 
 ---
 
@@ -255,19 +255,19 @@ The site is deployed as a **Node.js server** running inside Docker.
 Add these A records at your DNS provider:
 
 ```
-Type: A    Name: @     Value: 82.165.120.77    TTL: 3600
-Type: A    Name: www   Value: 82.165.120.77    TTL: 3600
+Type: A    Name: @     Value: <YOUR_SERVER_IP>    TTL: 3600
+Type: A    Name: www   Value: <YOUR_SERVER_IP>    TTL: 3600
 ```
 
 #### 2. SSH into the server and clone the repository
 
 ```bash
-ssh user@82.165.120.77
+ssh <user>@<YOUR_SERVER_IP>
 
 mkdir -p /opt/autonova
 cd /opt/autonova
 
-git clone git@github.com:aazanabili/autonova-nextjs.git .
+git clone <YOUR_REPO_URL> .
 git config credential.helper store
 
 chmod +x deploy.sh
@@ -288,7 +288,7 @@ Test: http://autonova.work
 For every new update, run the one-liner from your local machine:
 
 ```bash
-ssh user@82.165.120.77 'cd /opt/autonova && ./deploy.sh'
+ssh <user>@<YOUR_SERVER_IP> 'cd /opt/autonova && ./deploy.sh'
 ```
 
 The `deploy.sh` script automatically:
@@ -371,7 +371,7 @@ The project includes a password-protected admin panel at `/admin` for managing a
 
 ### Password Reset
 
-If the admin password is forgotten, enter **`aaz`** in the login password field. The password will be reset to **`zanabili`**. Log in and change it immediately.
+If the admin password is forgotten, enter the **recovery keyword** (configured in `.env.local`) in the login password field. The password will be reset to the default value specified in `.env.local`. Log in and change it immediately.
 
 ### Architecture Changes
 

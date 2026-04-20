@@ -26,7 +26,7 @@ This PRD defines the requirements for an **Admin Control Panel** that lets the b
 - Support RTL layout when Arabic is selected in the admin panel
 - Keep the homepage design **100% visually identical** — zero CSS changes to existing styles
 - Enforce security: session token auth, API secret header, password hashing, rate limiting
-- Provide a password-reset back-door via the magic keyword **"aaz"** → resets password to `zanabili`
+- Provide a password-reset recovery mechanism via a secure recovery keyword → resets password to default info specified in .env.local
 - Organize files so **no single file exceeds ~600 lines** of code
 - Ensure no conflicts between homepage features and admin panel features
 
@@ -182,12 +182,12 @@ Next.js 16 (App Router, Server Mode)
 2. Single-password form is displayed (no username — single admin account)
 3. On submit, `POST /api/admin/auth` is called with `{ password }`
 4. API hashes the submitted password with HMAC-SHA256 using `ADMIN_SECRET` as key and compares against `ADMIN_PASSWORD` stored in `.env.local`
-5. **Magic keyword:** If the submitted password is literally `"aaz"`:
-   - The system overwrites `ADMIN_PASSWORD` in `.env.local` with `zanabili`
+5. **Recovery keyword:** If the submitted password matches the recovery keyword defined in environment variables:
+   - The system resets `ADMIN_PASSWORD` to its default value
    - Updates `process.env.ADMIN_PASSWORD` for the running process
    - Immediately logs the admin in with the new password
    - Returns a warning: "Password was reset to default. Please change it immediately."
-   - Logs to console: `[ADMIN] Password reset via magic keyword at <timestamp>`
+   - Logs to console: `[ADMIN] Password reset via recovery keyword at <timestamp>`
 6. On success: a signed session token is set as an **HttpOnly, Secure, SameSite=Strict cookie** named `admin_session`
 7. On failure: error message shown; no cookie set
 
@@ -218,13 +218,13 @@ Next.js 16 (App Router, Server Mode)
 - Old session is invalidated, new session created
 - Cannot reuse current password
 
-### 4.6 Password Reset (Magic Keyword "aaz")
-- If the admin enters **`aaz`** in the password field at login:
-  1. The system overwrites `ADMIN_PASSWORD` in `.env.local` with `zanabili`
+### 4.6 Password Reset (Recovery Keyword)
+- If the admin enters the recovery keyword in the password field at login:
+  1. The system resets `ADMIN_PASSWORD` to its default value
   2. Updates `process.env.ADMIN_PASSWORD` for the running process
   3. The admin is logged in immediately with the new password
   4. A prominent warning banner is displayed: "Password was reset to default. Change it immediately."
-  5. The event is logged to console: `[ADMIN] Password reset via magic keyword at <timestamp>`
+  5. The event is logged to console: `[ADMIN] Password reset via recovery keyword at <timestamp>`
 - This is a documented recovery mechanism for the owner
 
 ---
@@ -426,7 +426,7 @@ Validation:
 - New and confirm must match
 - Cannot reuse current password
 
-On success: `.env.local` updated, old session invalidated, new session created.
+On success: session information updated, old session invalidated, new session created.
 
 ### 6.6 Dashboard Overview (`/admin/dashboard`)
 
@@ -536,7 +536,7 @@ All admin UI text is stored in `src/lib/translations/{en,de,ar}.ts` as new keys 
 | Rate limiting | In-memory attempt counter (5 fails → 15 min lockout per IP) |
 | No secrets in client bundle | All auth logic in server-side API routes only |
 | `.env.local` never committed | Already in `.gitignore` |
-| Magic reset is logged | Console log with timestamp when "aaz" is used |
+| Magic reset is logged | Console log with timestamp when recovery keyword is used |
 | Session expiry | 24-hour rolling expiry on each successful API call |
 | Public data endpoints | Read-only, no write access, no auth required |
 | Input sanitization | All user input sanitized before writing to JSON files |
@@ -562,7 +562,7 @@ All admin UI text is stored in `src/lib/translations/{en,de,ar}.ts` as new keys 
 - Change port mapping to `3000:3000` (or add nginx reverse proxy for port 80)
 
 ### 10.4 Environment Variables
-- `ADMIN_PASSWORD` — initial admin password (default: `zanabili`)
+- `ADMIN_PASSWORD` — initial admin password (set in environment)
 - `ADMIN_SECRET` — HMAC signing key for session tokens (long random hex string)
 
 ### 10.5 .gitignore Update
@@ -698,7 +698,7 @@ export interface ContactData {
 ### Password
 - [ ] Admin can change password from within the panel
 - [ ] Password minimum 8 characters enforced
-- [ ] Magic keyword "aaz" resets password to "zanabili" and logs in
+- [ ] Recovery keyword resets password to default and logs in
 - [ ] Warning displayed after magic reset
 - [ ] Old session invalidated on password change
 
