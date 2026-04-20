@@ -101,12 +101,6 @@ case "$1" in
       npm install -g pm2
     fi
 
-    if ! dpkg -l | grep -q 'python3\|make\|g++'; then
-      echo "Installing build dependencies..."
-      sudo apt update
-      sudo apt install -y python3 make g++
-    fi
-
     echo "Allowing Node to bind to port 80..."
     sudo setcap cap_net_bind_service=+ep "$(readlink -f "$(which node)")"
 

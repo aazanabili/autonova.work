@@ -9,7 +9,6 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96],
     minimumCacheTTL: 86400,
   },
-  serverExternalPackages: ['better-sqlite3'],
   allowedDevOrigins: ['72.61.80.152'],
 };
 

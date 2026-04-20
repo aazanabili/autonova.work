@@ -42,10 +42,7 @@ yarn-error.log*
 next-env.d.ts
 
 # data store
-/data/cars/
 /data/sessions.json
 /data/admin.json
-/data/database.sqlite
-/data/database.sqlite-wal
-/data/database.sqlite-shm
+/public/uploads/cars/*/car.json
 !/data/.gitkeep
