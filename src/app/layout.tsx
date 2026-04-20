@@ -87,6 +87,7 @@ export const metadata: Metadata = {
 
 import StructuredData from "@/components/StructuredData";
 import CookieConsent from "@/components/CookieConsent";
+import Script from "next/script";
 
 export default function RootLayout({
   children,
@@ -96,6 +97,15 @@ export default function RootLayout({
   return (
     <html lang="de" dir="ltr" className={`${bebasNeue.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth">
       <body>
+        <Script async src="https://www.googletagmanager.com/gtag/js?id=AW-17954267162" strategy="afterInteractive" />
+        <Script id="google-tag" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'AW-17954267162');
+          `}
+        </Script>
         <LanguageProvider>
           <StructuredData />
           <CookieConsent />
