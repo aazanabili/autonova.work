@@ -11,6 +11,8 @@ Built with Next.js 16 (App Router, server mode), TypeScript, and Vanilla CSS.
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Available Scripts](#available-scripts)
+- [Data & Storage](#data--storage)
+- [Image Optimization](#image-optimization)
 - [Deployment](#deployment)
   - [Server Information](#server-information)
   - [Initial Server Setup](#initial-server-setup)
@@ -39,6 +41,7 @@ Built with Next.js 16 (App Router, server mode), TypeScript, and Vanilla CSS.
 | Process Manager | PM2 |
 | Data Store | SQLite database (`data/database.sqlite`) via `better-sqlite3` |
 | Auth | HMAC-SHA256 session tokens, HttpOnly cookies |
+| Image Processing | **Sharp** — WebP conversion, multi-size generation, parallel processing |
 | Image Loading | Lazy (card thumbnails) / Eager (lightbox) |
 
 ---
@@ -258,13 +261,77 @@ The database is created automatically on first run. It contains three tables:
 
 ### Image Storage
 
+Uploaded images are processed automatically and saved as **WebP** in three sizes:
+
+| Variant | Filename | Max Resolution | Quality | Use Case |
+|---|---|---|---|---|
+| Full | `{uuid}.webp` | 1 600 × 1 200 | 80 % | Lightbox / zoom |
+| Medium | `{uuid}_md.webp` | 900 × 600 | 78 % | Detail pages |
+| Thumbnail | `{uuid}_thumb.webp` | 480 × 320 | 70 % | Listings / admin grid |
+
 | Location | Purpose |
 |---|---|
-| `public/cars/` | Car photo galleries (AVIF format) |
+| `public/cars/` | Car photo galleries (legacy AVIF format) |
 | `public/gallery/` | Workshop / building photos |
-| `public/uploads/cars/` | Images uploaded via admin panel |
+| `public/uploads/cars/{carId}/` | Images uploaded via admin panel (WebP, 3 sizes each) |
 
-Uploaded images are NOT stored in the database — only file paths are saved in the `cars` table.
+Uploaded images are NOT stored in the database — only file paths are saved in the `cars` table.  
+Deleting a car also deletes all its image files from `public/uploads/cars/{carId}/`.
+
+---
+
+## Image Optimization
+
+All images uploaded through the admin panel are automatically optimized by a multi-stage pipeline.
+
+### Client-Side Pre-Compression
+
+Before sending to the server, the browser compresses each image using the Canvas API:
+
+- Files **< 300 KB** are sent as-is (not worth the extra CPU)
+- Larger images are scaled to a max of **1 800 × 1 800 px** (aspect ratio preserved)
+- Re-encoded as **JPEG at 82 %** before upload — cuts transfer size by 50–90 %
+- Graceful fallback: if the canvas fails the original file is used unchanged
+
+### Server-Side Processing
+
+The upload endpoint (`POST /api/admin/upload`) uses **Sharp** to generate all three variants in parallel:
+
+```
+Original upload → Sharp processes in parallel ──────────────────────────────┐
+                                               ├── full (1600×1200, 80% WebP)
+                                               ├── medium (900×600, 78% WebP)
+                                               └── thumbnail (480×320, 70% WebP)
+```
+
+All files use `smartSubsample: true` and `effort: 4` — optimal balance of quality and encoding speed.
+
+### Parallel Batch Upload
+
+The admin `CarForm` sends up to **3 files concurrently** instead of one at a time:
+
+1. User selects (or drags) multiple files
+2. Each file is compressed client-side
+3. Batches of 3 are uploaded in parallel
+4. A live progress bar updates: `Uploading 2 / 5 images…`
+5. All successful URLs are saved to the car record at once
+
+### Compression Stats
+
+Every upload prints a one-line summary to the server log:
+
+```
+Image processed: 2140KB → full:145KB, thumb:22KB (93% reduction)
+```
+
+### Limits
+
+| Limit | Value |
+|---|---|
+| Max file size | 20 MB |
+| Accepted types | JPEG, PNG, GIF, WebP, AVIF |
+
+---
 
 ### Key Environment Variables
 
@@ -517,6 +584,7 @@ If the admin password is forgotten, enter the **recovery keyword** (configured i
 | `src/lib/db.ts` | SQLite database module — schema init, `cars`, `sessions`, `admin` namespaces |
 | `src/lib/cars-db.ts` | Synchronous car data access layer (getCars, saveCar, deleteCar) |
 | `src/lib/admin/` | `sessions.ts` (session CRUD), `admin_auth.ts` (password hash/verify, settings) |
+| `src/lib/image-processing.ts` | **Sharp-based image pipeline** — 3-size WebP generation, parallel processing |
 | `src/components/admin/` | Shared admin UI components (17+ components) |
 | `src/app/styles/admin/` | Admin panel CSS (4 partial files) |
 | `src/hooks/useAdminData.ts` | Client hook for homepage data fetching |
@@ -527,7 +595,7 @@ If the admin password is forgotten, enter the **recovery keyword** (configured i
 | Process management | PM2 with auto-restart and logs |
 | Native modules | `better-sqlite3` requires build tools (`node-gyp`); postinstall script handles this |
 | Environment | `ADMIN_PASSWORD`, `ADMIN_SECRET` required in `.env` |
-| Image Uploads | Drag & drop uploads saved physically to `public/uploads` |
+| Image Uploads | Drag & drop → client compress → parallel upload → 3×WebP saved per image |
 
 ---
 

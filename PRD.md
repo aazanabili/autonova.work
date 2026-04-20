@@ -2,8 +2,8 @@
 
 **Project:** AutoNova Fahrzeughandel & Fahrzeugservice  
 **Feature:** Admin Control Panel  
-**Version:** 3.0  
-**Date:** 2026-04-13  
+**Version:** 3.1  
+**Date:** 2026-04-20  
 **Author:** AI-assisted design
 
 ---
@@ -33,7 +33,7 @@ This PRD defines the requirements for an **Admin Control Panel** that lets the b
 ### Non-Goals
 - No external database server (Postgres, etc.) — uses embedded SQLite via `better-sqlite3`
 - No public user accounts or registration
-- No image upload to external CDN (images are referenced by path; admin enters the path)
+- No image upload to external CDN (images stored locally in `public/uploads/`)
 - No significant changes to homepage visual design or existing CSS
 - No separate admin authentication database
 - No drag-and-drop reordering (use up/down arrow buttons instead)
@@ -510,7 +510,94 @@ All admin UI text is stored in `src/lib/translations/{en,de,ar}.ts` as new keys 
 
 ---
 
-## 10. Deployment & Build Changes
+## 10. Image Upload & Optimization Pipeline
+
+All images uploaded through the admin panel are automatically processed server-side using **Sharp**, a high-performance Node.js image processing library.
+
+### 10.1 Client-Side Pre-Compression
+
+Before any file is sent to the server, the browser performs lightweight compression via the Canvas API:
+
+- Images **< 300 KB** are skipped (not worth the CPU cost)
+- Images are scaled down to a maximum of **1 800 × 1 800 px** (preserving aspect ratio)
+- Encoded as **JPEG at 82 % quality** before upload — significantly reducing transfer size
+- Falls back gracefully if the browser cannot decode the image
+
+### 10.2 Server-Side Processing (`src/lib/image-processing.ts`)
+
+Every uploaded file is converted and saved at **three sizes simultaneously** (parallel processing):
+
+| Variant | Resolution | Quality | Use Case |
+|---|---|---|---|
+| **Full** (`{uuid}.webp`) | 1 600 × 1 200 max | 80 % WebP | Lightbox / zoom view |
+| **Medium** (`{uuid}_md.webp`) | 900 × 600 max | 78 % WebP | Car detail page / gallery |
+| **Thumbnail** (`{uuid}_thumb.webp`) | 480 × 320 (cover crop) | 70 % WebP | Car listings, admin grid |
+
+All variants use `smartSubsample: true` and `effort: 4` for Sharp's WebP encoder — the optimal balance of speed vs. compression ratio.
+
+### 10.3 Parallel Upload (Client)
+
+The `CarForm` component uploads multiple files in **parallel batches of 3**, rather than one at a time:
+
+```
+Files selected → compress in browser → upload batch of 3 concurrently → show progress bar
+```
+
+- A live progress bar displays `Uploading 2 / 5 images…` during batch uploads
+- All successfully uploaded URLs are added to the car's image list atomically after the batch completes
+- Failed files are silently skipped (URL = `null`) without blocking other uploads
+
+### 10.4 API Response
+
+`POST /api/admin/upload` returns:
+
+```json
+{
+  "success": true,
+  "url": "/uploads/cars/{carId}/{uuid}.webp",
+  "mediumUrl": "/uploads/cars/{carId}/{uuid}_md.webp",
+  "thumbnailUrl": "/uploads/cars/{carId}/{uuid}_thumb.webp",
+  "filename": "{uuid}.webp",
+  "mediumFilename": "{uuid}_md.webp",
+  "thumbnailFilename": "{uuid}_thumb.webp",
+  "stats": {
+    "originalKB": 2140,
+    "processedKB": 145,
+    "thumbnailKB": 22,
+    "compressionRatio": 93
+  }
+}
+```
+
+### 10.5 Compression Stats (Logged Server-Side)
+
+Every upload logs a one-line summary to stdout:
+
+```
+Image processed: 2140KB → full:145KB, thumb:22KB (93% reduction)
+```
+
+### 10.6 File Size Limits
+
+| Limit | Value | Notes |
+|---|---|---|
+| Max upload size | 20 MB | Client pre-compression makes this rarely an issue |
+| Accepted types | JPEG, PNG, GIF, WebP, AVIF | Validated server-side before processing |
+
+### 10.7 Storage Path
+
+All processed files are stored at:
+```
+public/uploads/cars/{carId}/{uuid}.webp
+public/uploads/cars/{carId}/{uuid}_md.webp
+public/uploads/cars/{carId}/{uuid}_thumb.webp
+```
+
+Deleting a car from the admin panel also removes its entire `public/uploads/cars/{carId}/` directory.
+
+---
+
+## 11. Deployment & Build Changes
 
 ### 10.1 Next.js Config Change
 - **Remove** `output: 'export'` from `next.config.ts`
@@ -633,7 +720,7 @@ export interface ContactData {
 
 ---
 
-## 14. Acceptance Criteria
+## 15. Acceptance Criteria
 
 ### Cars
 - [ ] Admin can add a car with all fields including i18n description
@@ -642,6 +729,16 @@ export interface ContactData {
 - [ ] Changes appear on the homepage on next page load
 - [ ] All three languages work for description text
 - [ ] Deleted car is completely removed from homepage
+
+### Image Upload & Optimization
+- [x] Uploaded images are automatically converted to WebP format
+- [x] Three sizes are generated per upload: full (1600px), medium (900px), thumbnail (480px)
+- [x] Client-side pre-compression reduces file size before upload (max 1800px, JPEG 82%)
+- [x] Multiple files upload in parallel batches of 3 (not sequentially)
+- [x] Live progress bar shows `Uploading N / total images…` during batch uploads
+- [x] Compression stats are logged to server console on every upload
+- [x] Deleting a car removes all its uploaded image files from disk
+- [x] Max upload size is 20 MB; accepted types: JPEG, PNG, GIF, WebP, AVIF
 
 ### Services
 - [ ] Admin can add a service with EN/DE/AR title and description
@@ -690,15 +787,14 @@ export interface ContactData {
 
 ---
 
-## 15. Out-of-Scope (Future Phases)
-- Image CDN / S3 upload (current: path-based references only)
+## 16. Out-of-Scope (Future Phases)
+- Image CDN / S3 upload (current: processed WebP files stored locally in `public/uploads/`)
 - Multi-admin user accounts
 - Audit log of changes
 - Automatic site rebuild/deploy on change
 - Analytics dashboard
 - Dark mode for admin panel
 - Drag-and-drop reordering (using up/down arrows instead)
-- Image file upload from browser (current: admin enters path manually)
 
 ---
 

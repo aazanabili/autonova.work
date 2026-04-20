@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/types';
 import { useLanguage } from '@/hooks/useLanguage';
 import { translations } from '@/lib/translations';
@@ -113,6 +113,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
 
   const [formData, setFormData] = useState<Car>(() => {
     if (car) {
@@ -292,71 +293,117 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     });
   };
 
-  // Drag and Drop Handlers
-  const uploadFile = async (file: File) => {
+  // ── Client-side compression before upload ──────────────────────────────────
+  const compressImageClient = (file: File): Promise<Blob> => {
+    return new Promise((resolve) => {
+      // Skip compression for small files < 300KB — not worth the CPU cost
+      if (file.size < 300 * 1024) { resolve(file); return; }
+
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const MAX = 1800; // cap before sending to server
+        let { width, height } = img;
+        if (width > MAX) { height = Math.round(height * MAX / width); width = MAX; }
+        if (height > MAX) { width = Math.round(width * MAX / height); height = MAX; }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(img, 0, 0, width, height);
+
+        canvas.toBlob(
+          (blob) => resolve(blob || file),
+          'image/jpeg',
+          0.82   // ~82% JPEG quality — sharp will re-encode to WebP server-side
+        );
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  };
+
+  // ── Single file upload (compressed first) ─────────────────────────────────
+  const uploadFile = async (file: File): Promise<string | null> => {
     const carId = formData.id;
     if (!carId) {
       alert('Please save the car first before uploading images.');
-      return;
+      return null;
     }
 
+    const compressed = await compressImageClient(file);
+    const uploadName = file.name.replace(/\.[^.]+$/, '.jpg');
+
     const data = new FormData();
-    data.append('file', file);
+    data.append('file', compressed, uploadName);
     data.append('carId', carId);
 
-    const res = await fetch('/api/admin/upload', {
-      method: 'POST',
-      body: data
-    });
+    const res = await fetch('/api/admin/upload', { method: 'POST', body: data });
 
     if (res.ok) {
       const responseData = await res.json();
-      const imageUrl = responseData.url;
-
-      if (!imageUrl) {
-        console.error('Image upload response missing URL:', responseData);
-        alert('Upload succeeded but no image URL was returned.');
-        return;
+      if (responseData.stats) {
+        console.log(
+          `✅ ${file.name}: ${responseData.stats.originalKB}KB → ${responseData.stats.processedKB}KB ` +
+          `(${responseData.stats.compressionRatio}% reduction)`
+        );
       }
-
-      setFormData(prev => {
-        const newImages = [...(prev.images || []), imageUrl];
-        return { ...prev, images: newImages, image: newImages[0] };
-      });
+      return responseData.url || null;
     } else {
       let errorMessage = 'Failed to upload image.';
-      try {
-        const errData = await res.json();
-        errorMessage = errData.error || errorMessage;
-      } catch (e) {
-        // use default message
-      }
+      try { const e = await res.json(); errorMessage = e.error || errorMessage; } catch { /* use default */ }
       console.error('Upload error:', errorMessage);
-      alert(errorMessage);
+      return null;
     }
+  };
+
+  // ── Parallel batch upload with progress tracking ───────────────────────────
+  const uploadFiles = async (files: File[]) => {
+    if (!files.length) return;
+    setUploading(true);
+    setUploadProgress({ done: 0, total: files.length });
+
+    const CONCURRENCY = 3; // upload up to 3 at once
+    const results: (string | null)[] = new Array(files.length).fill(null);
+    let done = 0;
+
+    // Process in batches of CONCURRENCY
+    for (let i = 0; i < files.length; i += CONCURRENCY) {
+      const batch = files.slice(i, i + CONCURRENCY);
+      const batchResults = await Promise.all(
+        batch.map((f) => uploadFile(f))
+      );
+      batchResults.forEach((url, j) => { results[i + j] = url; });
+      done += batch.length;
+      setUploadProgress({ done, total: files.length });
+    }
+
+    const successUrls = results.filter((u): u is string => !!u);
+    if (successUrls.length > 0) {
+      setFormData(prev => {
+        const newImages = [...(prev.images || []), ...successUrls];
+        return { ...prev, images: newImages, image: prev.image || newImages[0] };
+      });
+    }
+
+    setUploading(false);
+    setUploadProgress(null);
   };
 
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      setUploading(true);
-      for (let i = 0; i < e.dataTransfer.files.length; i++) {
-        await uploadFile(e.dataTransfer.files[i]);
-      }
-      setUploading(false);
+    if (e.dataTransfer.files?.length) {
+      await uploadFiles(Array.from(e.dataTransfer.files));
     }
   };
 
   const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setUploading(true);
-      for (let i = 0; i < e.target.files.length; i++) {
-        await uploadFile(e.target.files[i]);
-      }
-      setUploading(false);
+    if (e.target.files?.length) {
+      await uploadFiles(Array.from(e.target.files));
       e.target.value = '';
     }
   };
@@ -536,26 +583,49 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
           ))}
         </div>
 
-        <div 
+        <div
           className={`dropzone ${dragActive ? 'drag-active' : ''}`}
           onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setDragActive(true); }}
           onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setDragActive(false); }}
           onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
           onDrop={handleDrop}
-          onClick={() => document.getElementById('fileUpload')?.click()}
+          onClick={() => !uploading && document.getElementById('fileUpload')?.click()}
+          style={{ cursor: uploading ? 'not-allowed' : 'pointer' }}
         >
           {uploading ? (
-            <p>Uploading files...</p>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+              <p style={{ margin: 0 }}>
+                {uploadProgress
+                  ? `Uploading ${uploadProgress.done} / ${uploadProgress.total} images…`
+                  : 'Preparing upload…'}
+              </p>
+              {uploadProgress && (
+                <div style={{ width: '80%', maxWidth: '300px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{
+                    height: '100%',
+                    width: `${(uploadProgress.done / uploadProgress.total) * 100}%`,
+                    background: 'var(--primary-color)',
+                    borderRadius: '3px',
+                    transition: 'width 0.3s ease',
+                  }} />
+                </div>
+              )}
+              <p style={{ margin: 0, fontSize: '0.8rem', opacity: 0.6 }}>Images are auto-compressed &amp; converted to WebP</p>
+            </div>
           ) : (
-            <p>Drag and drop images here, or click to select files</p>
+            <>
+              <p style={{ margin: 0 }}>Drag &amp; drop images here, or click to select</p>
+              <p style={{ margin: '0.4rem 0 0', fontSize: '0.8rem', opacity: 0.5 }}>Auto-compressed to WebP · Multiple files supported</p>
+            </>
           )}
-          <input 
-            type="file" 
-            id="fileUpload" 
-            multiple 
-            accept="image/*" 
-            style={{ display: 'none' }} 
+          <input
+            type="file"
+            id="fileUpload"
+            multiple
+            accept="image/*"
+            style={{ display: 'none' }}
             onChange={handleFileInput}
+            disabled={uploading}
           />
         </div>
       </div>

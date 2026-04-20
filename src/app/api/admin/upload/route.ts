@@ -31,12 +31,31 @@ export async function POST(request: Request) {
     const buffer = await file.arrayBuffer();
     const processed = await processImage(Buffer.from(buffer), carDir);
 
+    const compressionRatio = processed.originalSize > 0
+      ? Math.round((1 - processed.processedSize / processed.originalSize) * 100)
+      : 0;
+
+    console.log(
+      `Image processed: ${(processed.originalSize / 1024).toFixed(0)}KB → ` +
+      `full:${(processed.processedSize / 1024).toFixed(0)}KB, ` +
+      `thumb:${(processed.thumbnailSize / 1024).toFixed(0)}KB ` +
+      `(${compressionRatio}% reduction)`
+    );
+
     return NextResponse.json({
       success: true,
       url: processed.url,
+      mediumUrl: processed.mediumUrl,
       thumbnailUrl: processed.thumbnailUrl,
       filename: processed.filename,
-      thumbnailFilename: processed.thumbnailFilename
+      mediumFilename: processed.mediumFilename,
+      thumbnailFilename: processed.thumbnailFilename,
+      stats: {
+        originalKB: Math.round(processed.originalSize / 1024),
+        processedKB: Math.round(processed.processedSize / 1024),
+        thumbnailKB: Math.round(processed.thumbnailSize / 1024),
+        compressionRatio,
+      }
     });
 
   } catch (err) {
