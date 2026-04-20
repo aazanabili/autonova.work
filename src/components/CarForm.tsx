@@ -294,8 +294,15 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
 
   // Drag and Drop Handlers
   const uploadFile = async (file: File) => {
+    const carId = formData.id;
+    if (!carId) {
+      alert('Please save the car first before uploading images.');
+      return;
+    }
+
     const data = new FormData();
     data.append('file', file);
+    data.append('carId', carId);
 
     const res = await fetch('/api/admin/upload', {
       method: 'POST',
@@ -310,7 +317,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         return { ...prev, images: newImages, image: newImages[0] };
       });
     } else {
-      alert('Failed to upload image.');
+      const errData = await res.json().catch(() => ({}));
+      alert(errData.error || 'Failed to upload image.');
     }
   };
 
@@ -341,13 +349,17 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
 
   const removeImage = async (index: number) => {
     const imageUrl = formData.images?.[index];
-    if (imageUrl && imageUrl.startsWith('/uploads/')) {
-      // Physical delete
-      await fetch('/api/admin/upload', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: imageUrl })
-      });
+    if (imageUrl && imageUrl.startsWith('/cars/')) {
+      const parts = imageUrl.replace('/cars/', '').split('/');
+      if (parts.length >= 2) {
+        const carId = parts[0];
+        const filename = parts.slice(1).join('/');
+        await fetch('/api/admin/upload', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ carId, filename })
+        });
+      }
     }
 
     setFormData(prev => {
