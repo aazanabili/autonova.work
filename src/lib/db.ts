@@ -1,77 +1,114 @@
-import fs from 'fs/promises';
+import Database from 'better-sqlite3';
 import path from 'path';
+import fs from 'fs';
 import { Car } from '@/types';
-import { cars as initialCars } from './cars';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
-const CARS_FILE = path.join(DATA_DIR, 'cars.json');
+const DB_PATH = path.join(DATA_DIR, 'autonova.db');
 
-// Ensure the data directory exists
-async function ensureDataDir() {
-  try {
-    await fs.access(DATA_DIR);
-  } catch (err: any) {
-    if (err.code === 'ENOENT') {
-      try {
-        await fs.mkdir(DATA_DIR, { recursive: true });
-      } catch (mkdirErr) {
-        console.error('Error creating data directory:', mkdirErr);
+let _db: Database.Database | null = null;
+
+function getDb(): Database.Database {
+  if (_db) return _db;
+
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+
+  _db = new Database(DB_PATH);
+  _db.pragma('journal_mode = WAL');
+  _db.pragma('foreign_keys = ON');
+
+  _db.exec(`
+    CREATE TABLE IF NOT EXISTS cars (
+      id TEXT PRIMARY KEY,
+      data TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+  `);
+
+  return _db;
+}
+
+export const db = {
+  getInstance: getDb,
+  cars: {
+    getAll(): Car[] {
+      const rows = getDb().prepare('SELECT data FROM cars').all() as { data: string }[];
+      return rows.map(row => JSON.parse(row.data));
+    },
+    getById(id: string): Car | undefined {
+      const row = getDb().prepare('SELECT data FROM cars WHERE id = ?').get(id) as { data: string } | undefined;
+      return row ? JSON.parse(row.data) : undefined;
+    },
+    save(car: Car): boolean {
+      const stmt = getDb().prepare(
+        'INSERT INTO cars (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data'
+      );
+      stmt.run(car.id, JSON.stringify(car));
+      return true;
+    },
+    saveAll(cars: Car[]): boolean {
+      const dbInstance = getDb();
+      const stmt = dbInstance.prepare(
+        'INSERT INTO cars (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data'
+      );
+      const transaction = dbInstance.transaction((cars: Car[]) => {
+        for (const car of cars) {
+          stmt.run(car.id, JSON.stringify(car));
+        }
+      });
+      transaction(cars);
+      return true;
+    },
+    delete(id: string): boolean {
+      const result = getDb().prepare('DELETE FROM cars WHERE id = ?').run(id);
+      return result.changes > 0;
+    },
+  },
+  sessions: {
+    create(token: string, createdAt: number, expiresAt: number): void {
+      const now = Date.now();
+      getDb().prepare('DELETE FROM sessions WHERE expires_at < ?').run(now);
+      getDb().prepare(
+        'INSERT INTO sessions (token, created_at, expires_at) VALUES (?, ?, ?) ON CONFLICT(token) DO UPDATE SET created_at = excluded.created_at, expires_at = excluded.expires_at'
+      ).run(token, createdAt, expiresAt);
+    },
+    validate(token: string): boolean {
+      const row = getDb().prepare('SELECT expires_at FROM sessions WHERE token = ?').get(token) as { expires_at: number } | undefined;
+      if (!row) return false;
+      if (row.expires_at < Date.now()) {
+        getDb().prepare('DELETE FROM sessions WHERE token = ?').run(token);
+        return false;
       }
-    }
-  }
-}
-
-// Get all cars either from JSON file or fallback to initial hardcoded list
-export async function getCars(): Promise<Car[]> {
-  await ensureDataDir();
-  try {
-    const data = await fs.readFile(CARS_FILE, 'utf-8');
-    return JSON.parse(data);
-  } catch (err: any) {
-    if (err.code === 'ENOENT') {
-      // If the file doesn't exist, create it with initial data
-      await saveCars(initialCars as Car[]);
-      return initialCars as Car[];
-    }
-    console.error('Error reading cars file:', err);
-    return initialCars as Car[];
-  }
-}
-
-// Save cars to the JSON file
-export async function saveCars(cars: Car[]): Promise<boolean> {
-  await ensureDataDir();
-  try {
-    await fs.writeFile(CARS_FILE, JSON.stringify(cars, null, 2), 'utf-8');
-    return true;
-  } catch (err) {
-    console.error('Error saving cars file:', err);
-    return false;
-  }
-}
-
-// Update a specific car or add if it doesn't exist
-export async function saveCar(car: Car): Promise<boolean> {
-  const cars = await getCars();
-  const index = cars.findIndex(c => c.id === car.id);
-  
-  if (index >= 0) {
-    cars[index] = car;
-  } else {
-    cars.push(car);
-  }
-  
-  return saveCars(cars);
-}
-
-// Delete a car by ID
-export async function deleteCar(id: string): Promise<boolean> {
-  const cars = await getCars();
-  const filteredCars = cars.filter(c => c.id !== id);
-  
-  if (filteredCars.length !== cars.length) {
-    return saveCars(filteredCars);
-  }
-  
-  return false;
-}
+      return true;
+    },
+    invalidate(token: string): void {
+      getDb().prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    },
+    invalidateAll(): void {
+      getDb().prepare('DELETE FROM sessions').run();
+    },
+  },
+  admin: {
+    get(key: string): string | undefined {
+      const row = getDb().prepare('SELECT value FROM admin_settings WHERE key = ?').get(key) as { value: string } | undefined;
+      return row?.value;
+    },
+    set(key: string, value: string): void {
+      getDb().prepare(
+        'INSERT INTO admin_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+      ).run(key, value);
+    },
+  },
+};

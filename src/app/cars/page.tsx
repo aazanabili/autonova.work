@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import BackToTopButton from '@/components/BackButton';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import AnimationInitializer from '@/components/AnimationInitializer';
-import { getCars } from '@/lib/db';
+import { getCars } from '@/lib/cars-db';
 
 type Props = {
   params: { lang?: string };
@@ -33,7 +33,7 @@ export async function generateMetadata(
 
 
 export default async function CarsPage() {
-  const initialCars = await getCars();
+  const initialCars = getCars();
   
   return (
     <>

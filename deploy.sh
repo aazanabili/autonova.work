@@ -16,9 +16,9 @@ echo "Rebuilding container..."
 docker compose build
 
 echo "Checking environment variables..."
-if [ ! -f .env.local ]; then
-  echo "WARNING: .env.local does not exist!"
-  echo "Please create .env.local with your actual secrets before deploying."
+if [ ! -f .env ]; then
+  echo "WARNING: .env does not exist!"
+  echo "Please create .env with your actual secrets before deploying."
   echo "Required variables: ADMIN_PASSWORD, ADMIN_SECRET"
 fi
 

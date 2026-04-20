@@ -43,4 +43,7 @@ next-env.d.ts
 
 # data store
 /data/*.json
+/data/*.db
+/data/*.db-wal
+/data/*.db-shm
 !/data/.gitkeep

@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { isAuthenticated } from '@/lib/auth';
-import { getCars, saveCar, deleteCar } from '@/lib/db';
+import { getCars, saveCar, deleteCar } from '@/lib/cars-db';
 import { Car } from '@/types';
 import { promises as fs } from 'fs';
 import path from 'path';
 
 export async function GET() {
-  const cars = await getCars();
+  const cars = getCars();
   return NextResponse.json(cars);
 }
 
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const success = await saveCar(car);
+    const success = saveCar(car);
     if (success) {
       revalidatePath('/cars');
       revalidatePath(`/cars/${car.id}`);
@@ -49,7 +49,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Missing car ID' }, { status: 400 });
     }
 
-    const success = await saveCar(updatedCar);
+    const success = saveCar(updatedCar);
     if (success) {
       revalidatePath('/cars');
       revalidatePath(`/cars/${updatedCar.id}`);
@@ -76,9 +76,9 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Missing car ID' }, { status: 400 });
     }
 
-    const carToDelete = (await getCars()).find(c => c.id === id);
+    const carToDelete = getCars().find(c => c.id === id);
 
-    const success = await deleteCar(id);
+    const success = deleteCar(id);
     if (success) {
       if (carToDelete) {
         const carDir = path.join(process.cwd(), 'public', 'cars', id);

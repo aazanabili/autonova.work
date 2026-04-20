@@ -16,14 +16,18 @@ FROM node:20-alpine
 
 RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
 
+RUN apk add --no-cache python3 make g++
+
 WORKDIR /app
 
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/pnpm-lock.yaml ./
 COPY --from=builder /app/.npmrc ./
+COPY --from=builder /app/next.config.ts ./
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/node_modules ./node_modules
+
+RUN pnpm install --frozen-lockfile --prod
 
 RUN mkdir -p ./data && chown -R node:node /app
 

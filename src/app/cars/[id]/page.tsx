@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getCars } from '@/lib/db';
+import { getCars } from '@/lib/cars-db';
 import { Car } from '@/types';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -13,7 +13,7 @@ import { ADDRESS } from '@/lib/constants';
 export const revalidate = 900;
 
 export async function generateStaticParams() {
-  const cars = await getCars();
+  const cars = getCars();
   return cars.map((car) => ({ id: car.id }));
 }
 
@@ -23,7 +23,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const cars = await getCars();
+  const cars = getCars();
   const car = cars.find((c) => c.id === id);
 
   if (!car) {
@@ -84,7 +84,7 @@ export default async function CarDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const cars = await getCars();
+  const cars = getCars();
   const car = cars.find((c) => c.id === id);
 
   if (!car) {

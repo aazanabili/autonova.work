@@ -7,8 +7,9 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [640, 750, 828, 1080, 1200],
     imageSizes: [16, 32, 48, 64, 96],
-    minimumCacheTTL: 86400, // 24 hours cache for optimized images
+    minimumCacheTTL: 86400,
   },
+  serverExternalPackages: ['better-sqlite3'],
 };
 
 export default nextConfig;

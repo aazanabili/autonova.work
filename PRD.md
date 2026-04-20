@@ -26,12 +26,12 @@ This PRD defines the requirements for an **Admin Control Panel** that lets the b
 - Support RTL layout when Arabic is selected in the admin panel
 - Keep the homepage design **100% visually identical** — zero CSS changes to existing styles
 - Enforce security: session token auth, API secret header, password hashing, rate limiting
-- Provide a password-reset recovery mechanism via a secure recovery keyword → resets password to default info specified in .env.local
+- Provide a password-reset recovery mechanism via a secure recovery keyword → resets password to default info specified in .env
 - Organize files so **no single file exceeds ~600 lines** of code
 - Ensure no conflicts between homepage features and admin panel features
 
 ### Non-Goals
-- No backend database (SQLite, Postgres) — JSON file store only
+- No backend database (Postgres, etc.) — SQLite embedded database
 - No public user accounts or registration
 - No image upload to external CDN (images are referenced by path; admin enters the path)
 - No significant changes to homepage visual design or existing CSS
@@ -181,7 +181,7 @@ Next.js 16 (App Router, Server Mode)
 1. Admin navigates to `/admin` (redirects to `/admin/login`)
 2. Single-password form is displayed (no username — single admin account)
 3. On submit, `POST /api/admin/auth` is called with `{ password }`
-4. API hashes the submitted password with HMAC-SHA256 using `ADMIN_SECRET` as key and compares against `ADMIN_PASSWORD` stored in `.env.local`
+4. API hashes the submitted password with scrypt using a random salt and compares against the password hash stored in the SQLite database
 5. **Recovery keyword:** If the submitted password matches the recovery keyword defined in environment variables:
    - The system resets `ADMIN_PASSWORD` to its default value
    - Updates `process.env.ADMIN_PASSWORD` for the running process
@@ -214,7 +214,7 @@ Next.js 16 (App Router, Server Mode)
   - Current password
   - New password (min 8 chars)
   - Confirm new password
-- On success: `ADMIN_PASSWORD` is updated in `.env.local` and `process.env`
+- On success: the password hash is updated in the SQLite database
 - Old session is invalidated, new session created
 - Cannot reuse current password
 
@@ -535,7 +535,7 @@ All admin UI text is stored in `src/lib/translations/{en,de,ar}.ts` as new keys 
 | CSRF protection | `SameSite=Strict` cookie attribute |
 | Rate limiting | In-memory attempt counter (5 fails → 15 min lockout per IP) |
 | No secrets in client bundle | All auth logic in server-side API routes only |
-| `.env.local` never committed | Already in `.gitignore` |
+| `.env` never committed | Already in `.gitignore` |
 | Magic reset is logged | Console log with timestamp when recovery keyword is used |
 | Session expiry | 24-hour rolling expiry on each successful API call |
 | Public data endpoints | Read-only, no write access, no auth required |
@@ -707,7 +707,7 @@ export interface ContactData {
 - [ ] 5 wrong login attempts lock out for 15 minutes
 - [ ] Session expires after 24 hours
 - [ ] Public data endpoints (`/api/data/*`) work without auth
-- [ ] `.env.local` is never committed to git
+- [ ] `.env` is never committed to git
 
 ### i18n
 - [ ] Admin panel UI works in EN, DE, AR

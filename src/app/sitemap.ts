@@ -1,10 +1,9 @@
 import { MetadataRoute } from 'next';
-import { getCars } from '@/lib/db';
+import { getCars } from '@/lib/cars-db';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
 
-  // Static public pages
   const staticPages: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: new Date(), changeFrequency: 'weekly', priority: 1.0 },
     { url: `${baseUrl}/cars`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
@@ -12,10 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/datenschutz`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.3 },
   ];
 
-
-
-  // Dynamic car detail pages
-  const cars = await getCars();
+  const cars = getCars();
   const carPages: MetadataRoute.Sitemap = cars.map((car) => {
     // Collect all images (featured image + gallery images)
     const carImages = [car.image, ...(car.images || [])]

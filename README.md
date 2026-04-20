@@ -37,7 +37,7 @@ Built with Next.js 16 (App Router, server mode), TypeScript, and Vanilla CSS.
 | Animation | GSAP 3 |
 | Package Manager | **pnpm 10** |
 | Container Runtime | Docker + Node.js |
-| Data Store | JSON files (`/data/` directory) |
+| Data Store | SQLite database (`/data/autonova.db`) |
 | Auth | HMAC-SHA256 session tokens, HttpOnly cookies |
 | Image Loading | Lazy (card thumbnails) / Eager (lightbox) |
 
@@ -51,8 +51,8 @@ autonova-nextjs/
 │   ├── cars/                   # Car photo galleries (avif)
 │   └── gallery/                # Workshop / building photos
 │
-├── data/                        # JSON data store (admin-managed, gitignored)
-│   └── .gitkeep
+├── data/                        # SQLite database (admin-managed, gitignored)
+│   └── autonova.db
 │
 ├── src/
 │   ├── app/
@@ -204,7 +204,7 @@ pnpm install
 Copy the example environment file and fill in values:
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env
 ```
 
 Required variables:
@@ -371,14 +371,14 @@ The project includes a password-protected admin panel at `/admin` for managing a
 
 ### Password Reset
 
-If the admin password is forgotten, enter the **recovery keyword** (configured in `.env.local`) in the login password field. The password will be reset to the default value specified in `.env.local`. Log in and change it immediately.
+If the admin password is forgotten, enter the **recovery keyword** (configured in `.env`) in the login password field. The password will be reset to the default value specified in `.env`. Log in and change it immediately.
 
 ### Architecture Changes
 
 | Change | Details |
 |---|---|
 | Server mode | Removed `output: 'export'`; project now runs as Node.js server |
-| `/data/` directory | JSON file store (gitignored); seeded from TS defaults on first boot |
+| `/data/` directory | SQLite database (gitignored); seeded from TS defaults on first boot |
 | `/src/app/admin/` | Admin panel route tree (11+ pages) |
 | `/src/app/api/admin/` | Authenticated API routes (9 route files) |
 | `/src/app/api/data/` | Public read-only data endpoints (4 route files) |
@@ -391,7 +391,7 @@ If the admin password is forgotten, enter the **recovery keyword** (configured i
 | Homepage integration | 6 components updated to fetch from API with fallback |
 | Docker | Container now runs `next start` instead of nginx serving static files |
 | Security | HMAC-SHA256 session tokens, rate limiting, HttpOnly cookies |
-| Environment | `ADMIN_PASSWORD`, `ADMIN_SECRET` required in `.env.local` |
+| Environment | `ADMIN_PASSWORD`, `ADMIN_SECRET` required in `.env` |
 | Image Uploads | Drag & drop uploads saved physically to `public/uploads`. |
 
 ### Managing Image Uploads

@@ -1,28 +1,8 @@
 import crypto from 'crypto';
-import fs from 'fs/promises';
-import path from 'path';
 import { promisify } from 'util';
+import { db } from '@/lib/db';
 
 const scrypt = promisify(crypto.scrypt);
-
-const DATA_DIR = path.join(process.cwd(), 'data');
-const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
-
-export interface AdminSettings {
-  passwordHash: string;
-  updatedAt: string;
-}
-
-async function ensureDataDir() {
-  try {
-    await fs.access(DATA_DIR);
-  } catch (err: unknown) {
-    const e = err as { code?: string };
-    if (e.code === 'ENOENT') {
-      await fs.mkdir(DATA_DIR, { recursive: true });
-    }
-  }
-}
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -64,43 +44,38 @@ export function validatePasswordStrength(password: string): { valid: boolean; er
   return { valid: true };
 }
 
+export interface AdminSettings {
+  passwordHash: string;
+  updatedAt: string;
+}
+
 export async function getAdminSettings(): Promise<AdminSettings> {
-  await ensureDataDir();
-  try {
-    const data = await fs.readFile(ADMIN_FILE, 'utf-8');
-    return JSON.parse(data);
-  } catch (err: unknown) {
-    const e = err as { code?: string };
-    if (e.code === 'ENOENT') {
-      const envPassword = process.env.ADMIN_PASSWORD;
-      if (!envPassword) {
-        throw new Error('ADMIN_PASSWORD environment variable is not set');
-      }
-      const hash = await hashPassword(envPassword);
-      const settings: AdminSettings = {
-        passwordHash: hash,
-        updatedAt: new Date().toISOString(),
-      };
-      await fs.writeFile(ADMIN_FILE, JSON.stringify(settings, null, 2), 'utf-8');
-      return settings;
-    }
-    throw err;
+  const hash = db.admin.get('passwordHash');
+  const updatedAt = db.admin.get('passwordUpdatedAt');
+
+  if (hash) {
+    return { passwordHash: hash, updatedAt: updatedAt || new Date().toISOString() };
   }
+
+  const envPassword = process.env.ADMIN_PASSWORD;
+  if (!envPassword) {
+    throw new Error('ADMIN_PASSWORD environment variable is not set');
+  }
+
+  const newHash = await hashPassword(envPassword);
+  db.admin.set('passwordHash', newHash);
+  const now = new Date().toISOString();
+  db.admin.set('passwordUpdatedAt', now);
+
+  return { passwordHash: newHash, updatedAt: now };
 }
 
 export async function updateAdminPassword(newPassword: string): Promise<boolean> {
-  await ensureDataDir();
   const hash = await hashPassword(newPassword);
-  const settings: AdminSettings = {
-    passwordHash: hash,
-    updatedAt: new Date().toISOString(),
-  };
+  const now = new Date().toISOString();
 
-  try {
-    await fs.writeFile(ADMIN_FILE, JSON.stringify(settings, null, 2), 'utf-8');
-    return true;
-  } catch (err: unknown) {
-    console.error('Error updating admin password:', err);
-    return false;
-  }
+  db.admin.set('passwordHash', hash);
+  db.admin.set('passwordUpdatedAt', now);
+
+  return true;
 }
