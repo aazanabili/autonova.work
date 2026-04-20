@@ -36,7 +36,7 @@ Built with Next.js 16 (App Router, server mode), TypeScript, and Vanilla CSS.
 | Icons | Font Awesome 7 (SVG core) |
 | Animation | GSAP 3 |
 | Package Manager | **pnpm 10** |
-| Container Runtime | Docker + Node.js |
+| Process Manager | PM2 |
 | Data Store | SQLite database (`data/database.sqlite`) via `better-sqlite3` |
 | Auth | HMAC-SHA256 session tokens, HttpOnly cookies |
 | Image Loading | Lazy (card thumbnails) / Eager (lightbox) |
@@ -177,10 +177,7 @@ autonova-nextjs/
 │       └── index.ts            # Car, Service, GalleryImage, ContactData, etc.
 │
 ├── .npmrc                      # pnpm config (shamefully-hoist)
-├── Dockerfile                  # Multi-stage: pnpm build → node start
-├── docker-compose.yml          # Container config with /data/ volume
-├── nginx.conf                  # (kept for reference; not used in server mode)
-├── deploy.sh                   # One-command deploy script
+├── server.sh                   # Server control script (start/stop/restart/deploy/setup)
 ├── next.config.ts              # Server mode (no static export)
 ├── tsconfig.json
 ├── package.json
@@ -238,7 +235,7 @@ The admin panel is available at [http://localhost:3000/admin](http://localhost:3
 |---|---|
 | `pnpm dev` | Start development server |
 | `pnpm build` | Build for production (server mode) |
-| `pnpm start` | Serve the production build |
+| `pnpm start` | Serve the production build on `0.0.0.0:3000` |
 | `pnpm lint` | Run ESLint |
 
 ---
@@ -251,7 +248,7 @@ The admin panel is available at [http://localhost:3000/admin](http://localhost:3
 |---|---|
 | File | `data/database.sqlite` |
 | Type | SQLite (via `better-sqlite3`) |
-| Port | 3000 (Next.js server) |
+| Port | 80 (Next.js server) |
 | Gitignored | Yes (`/data/*.db*`) |
 
 The database is created automatically on first run. It contains three tables:
@@ -283,7 +280,7 @@ Uploaded images are NOT stored in the database — only file paths are saved in 
 
 ## Deployment
 
-The site is deployed as a **Node.js server** running inside Docker.
+The site runs as a **Node.js server** on port 80 managed by PM2.
 
 ### Server Information
 
@@ -306,25 +303,47 @@ Type: A    Name: @     Value: <YOUR_SERVER_IP>    TTL: 3600
 Type: A    Name: www   Value: <YOUR_SERVER_IP>    TTL: 3600
 ```
 
-#### 2. SSH into the server and clone the repository
+#### 2. Install Node.js, pnpm, and PM2 on the server
 
 ```bash
-ssh <user>@<YOUR_SERVER_IP>
+# Install Node.js 20.x
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs
 
+# Install pnpm
+npm install -g pnpm
+
+# Install PM2
+npm install -g pm2
+
+# Install build dependencies for native modules (better-sqlite3)
+sudo apt install -y python3 make g++
+```
+
+#### 3. Clone the repository
+
+```bash
 mkdir -p /opt/autonova
 cd /opt/autonova
 
 git clone <YOUR_REPO_URL> .
-git config credential.helper store
 
-chmod +x deploy.sh
+# Create .env from example
+cp .env.example .env
+# Then edit .env with your real secrets
+nano .env
 ```
 
-#### 3. Initial deployment
+#### 4. Initial build and start
 
 ```bash
-docker compose up -d
+chmod +x server.sh
+./server.sh setup
 ```
+
+> **Note:** The `setup` command automatically configures Node.js to bind to port 80 via `setcap` — no need to run as root.
+
+Follow the instructions PM2 prints after `pm2 startup` to make it start on boot.
 
 Test: http://autonova.work
 
@@ -332,17 +351,17 @@ Test: http://autonova.work
 
 ### Deploy to Server
 
-For every new update, run the one-liner from your local machine:
+For every new update, run from your local machine or on the server:
 
 ```bash
-ssh <user>@<YOUR_SERVER_IP> 'cd /opt/autonova && ./deploy.sh'
+./server.sh deploy
 ```
 
-The `deploy.sh` script automatically:
+This automatically:
 1. Pulls the latest changes from `main`
-2. Rebuilds the Docker image (pnpm install → next build)
-3. Replaces the running container
-4. Prunes stale images
+2. Installs dependencies (`pnpm install`)
+3. Builds the production bundle (`pnpm build`)
+4. Restarts the PM2 process
 
 **Local workflow before deploying:**
 
@@ -359,19 +378,19 @@ git push origin main
 
 ```bash
 # Start
-docker compose up -d
+./server.sh start
 
 # Stop
-docker compose down
+./server.sh stop
 
 # Restart
-docker compose restart
+./server.sh restart
 
 # View logs
-docker compose logs -f
+./server.sh logs
 
 # Check status
-docker compose ps
+./server.sh status
 ```
 
 ---
@@ -381,14 +400,8 @@ docker compose ps
 If admin login fails (password rejected), the password hash in SQLite may be stale or corrupted. To reset:
 
 ```bash
-# 1. Fix database file permissions (host side)
-chmod 666 ./data/database.sqlite ./data/database.sqlite-wal ./data/database.sqlite-shm
-
-# 2. Delete stored password hash (container will re-hash from ADMIN_PASSWORD env var)
-docker compose exec autonova sqlite3 ./data/database.sqlite "DELETE FROM admin_settings WHERE key IN ('passwordHash', 'passwordUpdatedAt');"
-
-# 3. Restore secure permissions
-chmod 640 ./data/database.sqlite ./data/database.sqlite-wal ./data/database.sqlite-shm
+cd /opt/autonova
+sqlite3 ./data/database.sqlite "DELETE FROM admin_settings WHERE key IN ('passwordHash', 'passwordUpdatedAt');"
 ```
 
 Then log in with `ADMIN_PASSWORD` from `.env`.
@@ -397,17 +410,68 @@ Then log in with `ADMIN_PASSWORD` from `.env`.
 
 ### SSL / HTTPS Setup
 
-```bash
-apt update
-apt install certbot python3-certbot-nginx
+Uses Caddy or Nginx as a reverse proxy for SSL termination in front of the Next.js app on port 80.
 
-# If using nginx reverse proxy:
-docker compose down
-certbot certonly --standalone -d autonova.work -d www.autonova.work
-docker compose up -d
+#### Option A: Caddy (recommended, automatic HTTPS)
+
+```bash
+# Install Caddy
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+sudo apt update
+sudo apt install caddy
+```
+
+Create `/etc/caddy/Caddyfile`:
+
+```
+autonova.work, www.autonova.work {
+    reverse_proxy localhost:80
+}
+```
+
+```bash
+sudo systemctl restart caddy
+```
+
+#### Option B: Nginx + Certbot
+
+```bash
+sudo apt update
+sudo apt install -y nginx certbot python3-certbot-nginx
+
+# Create nginx config
+sudo nano /etc/nginx/sites-available/autonova
+```
+
+Example Nginx config:
+
+```nginx
+server {
+    listen 80;
+    server_name autonova.work www.autonova.work;
+
+    location / {
+        proxy_pass http://127.0.0.1:80;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/autonova /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+# Get SSL certificate
+sudo certbot --nginx -d autonova.work -d www.autonova.work
 
 # Test auto-renewal
-certbot renew --dry-run
+sudo certbot renew --dry-run
 ```
 
 ---
@@ -415,9 +479,11 @@ certbot renew --dry-run
 ### Monitoring
 
 ```bash
-docker stats autonova-autonova-1
-df -h
-free -m
+pm2 monit           # Live CPU/Memory dashboard
+pm2 status           # Process status
+pm2 logs autonova    # Application logs
+df -h                # Disk usage
+free -m              # Memory usage
 ```
 
 ---
@@ -443,7 +509,7 @@ If the admin password is forgotten, enter the **recovery keyword** (configured i
 
 | Change | Details |
 |---|---|
-| Server mode | Removed `output: 'export'`; project now runs as Node.js server |
+| Server mode | Project runs as Node.js server (`next start`) |
 | Data store | SQLite via `better-sqlite3` (file: `data/database.sqlite`); cars seeded from `cars.ts` on first boot |
 | `/src/app/admin/` | Admin panel route tree (11+ pages) |
 | `/src/app/api/admin/` | Authenticated API routes (login, logout, cars, password, upload) |
@@ -457,23 +523,11 @@ If the admin password is forgotten, enter the **recovery keyword** (configured i
 | `src/types/index.ts` | Extended with CarData, ServiceData, GalleryImageData, ContactData |
 | Admin i18n | ~60+ new `admin.*` translation keys in EN/DE/AR |
 | Homepage integration | 6 components updated to fetch from API with fallback |
-| Docker | Container now runs `next start` instead of nginx serving static files |
+| Security | HMAC-SHA256 session tokens, rate limiting, HttpOnly cookies, CSP + HSTS headers |
+| Process management | PM2 with auto-restart and logs |
 | Native modules | `better-sqlite3` requires build tools (`node-gyp`); postinstall script handles this |
-| Security | HMAC-SHA256 session tokens, rate limiting, HttpOnly cookies |
 | Environment | `ADMIN_PASSWORD`, `ADMIN_SECRET` required in `.env` |
-| Image Uploads | Drag & drop uploads saved physically to `public/uploads`. |
-
-### Managing Image Uploads
-
-Images uploaded via the Admin Panel are saved physically to the server at `/public/uploads/cars`. 
-To ensure that uploaded images are not lost when the Docker container is rebuilt or updated, you **MUST** persist the `/public/uploads` directory as a volume.
-
-Verify that your `docker-compose.yml` includes the correct volumes:
-```yaml
-volumes:
-  - ./data:/app/data
-  - ./public/uploads:/app/public/uploads
-```
+| Image Uploads | Drag & drop uploads saved physically to `public/uploads` |
 
 ---
 
@@ -481,13 +535,14 @@ volumes:
 
 | Task | Command |
 |---|---|
-| Dev server | `pnpm dev` |
+| Dev server (port 3000) | `pnpm dev` |
 | Production build | `pnpm build` |
-| Start production | `pnpm start` |
-| Docker start | `docker compose up -d` |
-| Docker stop | `docker compose down` |
-| Docker restart | `docker compose restart` |
-| Docker logs | `docker compose logs -f` |
-| Docker status | `docker compose ps` |
-| Deploy | `./deploy.sh` |
+| Start production (port 80) | `pnpm start` |
+| Start app | `./server.sh start` |
+| Stop app | `./server.sh stop` |
+| Restart app | `./server.sh restart` |
+| App logs | `./server.sh logs` |
+| App status | `./server.sh status` |
+| Deploy | `./server.sh deploy` |
+| Initial setup | `./server.sh setup` |
 | Admin panel | `/admin` |
