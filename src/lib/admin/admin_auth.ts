@@ -26,11 +26,7 @@ async function ensureDataDir() {
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derivedKey = (await scrypt(password, salt, 64, {
-    N: 16384,
-    r: 8,
-    p: 1,
-  })) as Buffer;
+  const derivedKey = (await scrypt(password, salt, 64)) as Buffer;
   return `${salt}:${derivedKey.toString('hex')}`;
 }
 
@@ -39,11 +35,7 @@ export async function verifyPassword(password: string, storedHash: string): Prom
     const [salt, hash] = storedHash.split(':');
     if (!salt || !hash) return false;
 
-    const derivedKey = (await scrypt(password, salt, 64, {
-      N: 16384,
-      r: 8,
-      p: 1,
-    })) as Buffer;
+    const derivedKey = (await scrypt(password, salt, 64)) as Buffer;
 
     const derivedHex = derivedKey.toString('hex');
     const hashBuf = Buffer.from(hash, 'hex');
