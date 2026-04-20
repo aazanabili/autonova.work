@@ -4,7 +4,7 @@ import fs from 'fs';
 import { Car } from '@/types';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
-const DB_PATH = path.join(DATA_DIR, 'autonova.db');
+const DB_PATH = path.join(DATA_DIR, 'database.sqlite');
 
 let _db: Database.Database | null = null;
 
