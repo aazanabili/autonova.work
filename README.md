@@ -37,7 +37,7 @@ Built with Next.js 16 (App Router, server mode), TypeScript, and Vanilla CSS.
 | Animation | GSAP 3 |
 | Package Manager | **pnpm 10** |
 | Container Runtime | Docker + Node.js |
-| Data Store | SQLite database (`/data/autonova.db`) |
+| Data Store | SQLite database (`data/autonova.db`) via `better-sqlite3` |
 | Auth | HMAC-SHA256 session tokens, HttpOnly cookies |
 | Image Loading | Lazy (card thumbnails) / Eager (lightbox) |
 
@@ -95,7 +95,8 @@ autonova-nextjs/
 │   │   │       └── password/page.tsx     # Change password form
 │   │   └── api/
 │   │       ├── admin/          # Authenticated API routes
-│   │       │   ├── auth/route.ts         # POST login, DELETE logout
+│   │       │   ├── login/route.ts        # POST login (rate-limited)
+│   │       │   ├── logout/route.ts       # DELETE logout
 │   │       │   ├── cars/route.ts         # GET list, POST create
 │   │       │   ├── cars/[id]/route.ts    # GET, PUT, DELETE
 │   │       │   ├── services/route.ts     # GET list, POST create
@@ -157,18 +158,20 @@ autonova-nextjs/
 │   │   └── useAdminData.ts    # Fetch data from API with fallback
 │   │
 │   ├── lib/
-│   │   ├── cars.ts             # Car inventory data (defaults)
-│   │   ├── constants.ts       # Contact info, services, gallery images (defaults)
-│   │   ├── translations.ts    # Legacy shim (re-exports from translations/)
+│   │   ├── cars.ts             # Car inventory data (defaults for seeding)
+│   │   ├── constants.ts        # Contact info, services, gallery images (defaults)
+│   │   ├── translations.ts     # Legacy shim (re-exports from translations/)
 │   │   ├── translations/
 │   │   │   ├── index.ts       # Barrel — combines all languages
 │   │   │   ├── en.ts          # English strings (homepage + admin)
 │   │   │   ├── de.ts          # German strings (homepage + admin)
 │   │   │   └── ar.ts          # Arabic strings (homepage + admin)
+│   │   ├── db.ts               # SQLite database module (better-sqlite3)
+│   │   ├── cars-db.ts          # Car data access layer (sync, seeds from cars.ts)
+│   │   ├── auth.ts             # Client-side auth helpers (isAuthenticated)
 │   │   └── admin/              # Admin server-side logic
-│   │       ├── auth.ts         # Session, rate limiting, password hashing
-│   │       ├── data-store.ts   # JSON file reader/writer
-│   │       └── seed.ts         # Seeds JSON files from TS defaults
+│   │       ├── sessions.ts     # Session CRUD (SQLite-backed)
+│   │       └── admin_auth.ts   # Password hash/verify, admin settings (SQLite-backed)
 │   │
 │   └── types/                  # Shared TypeScript types
 │       └── index.ts            # Car, Service, GalleryImage, ContactData, etc.
@@ -201,15 +204,21 @@ pnpm install
 
 ### Environment setup
 
-Copy the example environment file and fill in values:
+The project uses a `.env` file (not `.env.local`) for all configuration including secrets.
 
 ```bash
 cp .env.example .env
 ```
 
-Required variables:
-- `ADMIN_PASSWORD` — admin panel password (see `.env.example` for default)
-- `ADMIN_SECRET` — HMAC signing key for session tokens (use a random 64-char hex string)
+**Required variables:**
+
+| Variable | Description |
+|---|---|
+| `ADMIN_SECRET` | Session token signing key — use a random 64-char hex string |
+| `ADMIN_PASSWORD` | Initial admin password (stored hashed in SQLite on first run) |
+| `ADMIN_RESET_WORD` | Recovery keyword — enter this in the login form to reset password |
+| `ADMIN_RESET_PASSWORD` | Password to set when recovery keyword is used |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL for SEO (e.g. `https://autonova.work`) |
 
 ### Run the development server
 
@@ -231,6 +240,44 @@ The admin panel is available at [http://localhost:3000/admin](http://localhost:3
 | `pnpm build` | Build for production (server mode) |
 | `pnpm start` | Serve the production build |
 | `pnpm lint` | Run ESLint |
+
+---
+
+## Data & Storage
+
+### Database
+
+| Item | Value |
+|---|---|
+| File | `data/autonova.db` |
+| Type | SQLite (via `better-sqlite3`) |
+| Port | 3000 (Next.js server) |
+| Gitignored | Yes (`/data/*.db*`) |
+
+The database is created automatically on first run. It contains three tables:
+- **`cars`** — car listings (seeded from `src/lib/cars.ts` on first boot)
+- **`sessions`** — admin session tokens (24h expiry)
+- **`admin_settings`** — password hash and metadata
+
+### Image Storage
+
+| Location | Purpose |
+|---|---|
+| `public/cars/` | Car photo galleries (AVIF format) |
+| `public/gallery/` | Workshop / building photos |
+| `public/uploads/cars/` | Images uploaded via admin panel |
+
+Uploaded images are NOT stored in the database — only file paths are saved in the `cars` table.
+
+### Key Environment Variables
+
+| Variable | Purpose |
+|---|---|
+| `ADMIN_PASSWORD` | Initial admin password (hashed and stored in SQLite on first run) |
+| `ADMIN_RESET_WORD` | Recovery keyword — enter in login form to reset password |
+| `ADMIN_RESET_PASSWORD` | New password set when recovery keyword is used |
+| `ADMIN_SECRET` | Session token signing key (for HMAC-SHA256) |
+| `NEXT_PUBLIC_SITE_URL` | Public URL for SEO (e.g. `https://autonova.work`) |
 
 ---
 
@@ -378,11 +425,13 @@ If the admin password is forgotten, enter the **recovery keyword** (configured i
 | Change | Details |
 |---|---|
 | Server mode | Removed `output: 'export'`; project now runs as Node.js server |
-| `/data/` directory | SQLite database (gitignored); seeded from TS defaults on first boot |
+| Data store | SQLite via `better-sqlite3` (file: `data/autonova.db`); cars seeded from `cars.ts` on first boot |
 | `/src/app/admin/` | Admin panel route tree (11+ pages) |
-| `/src/app/api/admin/` | Authenticated API routes (9 route files) |
+| `/src/app/api/admin/` | Authenticated API routes (login, logout, cars, password, upload) |
 | `/src/app/api/data/` | Public read-only data endpoints (4 route files) |
-| `src/lib/admin/` | Server-side logic: auth, data store, seeding |
+| `src/lib/db.ts` | SQLite database module — schema init, `cars`, `sessions`, `admin` namespaces |
+| `src/lib/cars-db.ts` | Synchronous car data access layer (getCars, saveCar, deleteCar) |
+| `src/lib/admin/` | `sessions.ts` (session CRUD), `admin_auth.ts` (password hash/verify, settings) |
 | `src/components/admin/` | Shared admin UI components (17+ components) |
 | `src/app/styles/admin/` | Admin panel CSS (4 partial files) |
 | `src/hooks/useAdminData.ts` | Client hook for homepage data fetching |
@@ -390,6 +439,7 @@ If the admin password is forgotten, enter the **recovery keyword** (configured i
 | Admin i18n | ~60+ new `admin.*` translation keys in EN/DE/AR |
 | Homepage integration | 6 components updated to fetch from API with fallback |
 | Docker | Container now runs `next start` instead of nginx serving static files |
+| Native modules | `better-sqlite3` requires build tools (`node-gyp`); postinstall script handles this |
 | Security | HMAC-SHA256 session tokens, rate limiting, HttpOnly cookies |
 | Environment | `ADMIN_PASSWORD`, `ADMIN_SECRET` required in `.env` |
 | Image Uploads | Drag & drop uploads saved physically to `public/uploads`. |

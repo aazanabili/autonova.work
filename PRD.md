@@ -20,18 +20,18 @@ This PRD defines the requirements for an **Admin Control Panel** that lets the b
 
 ### Goals
 - Provide a full-featured CRUD admin panel accessible at `/admin`
-- Persist all mutable data in a **JSON file store** on the server (Next.js API routes write to `data/*.json`)
-- The homepage reads from JSON files at runtime (via API fetch), falling back to hardcoded defaults
+- Persist all mutable data in a **SQLite database** on the server (`data/autonova.db` via `better-sqlite3`)
+- The homepage reads from the SQLite database at runtime (via API fetch), falling back to hardcoded defaults
 - Fully support **English, German, and Arabic** UI throughout the admin panel
 - Support RTL layout when Arabic is selected in the admin panel
 - Keep the homepage design **100% visually identical** — zero CSS changes to existing styles
-- Enforce security: session token auth, API secret header, password hashing, rate limiting
-- Provide a password-reset recovery mechanism via a secure recovery keyword → resets password to default info specified in .env
+- Enforce security: session token auth, password hashing (scrypt), rate limiting
+- Provide a password-reset recovery mechanism via `ADMIN_RESET_WORD` → resets password to `ADMIN_RESET_PASSWORD` as specified in `.env`
 - Organize files so **no single file exceeds ~600 lines** of code
 - Ensure no conflicts between homepage features and admin panel features
 
 ### Non-Goals
-- No backend database (Postgres, etc.) — SQLite embedded database
+- No external database server (Postgres, etc.) — uses embedded SQLite via `better-sqlite3`
 - No public user accounts or registration
 - No image upload to external CDN (images are referenced by path; admin enters the path)
 - No significant changes to homepage visual design or existing CSS
@@ -135,7 +135,7 @@ Next.js 16 (App Router, Server Mode)
 │   └── useAdminData.ts                ← Client hook: fetch homepage data from API
 │
 ├── /src/lib/
-│   ├── cars.ts                         ← Car inventory data (defaults)
+│   ├── cars.ts                         ← Car inventory data (defaults for seeding)
 │   ├── constants.ts                    ← Contact info, services, gallery (defaults)
 │   ├── translations.ts                 ← Legacy shim (re-exports)
 │   ├── translations/
@@ -143,20 +143,18 @@ Next.js 16 (App Router, Server Mode)
 │   │   ├── en.ts                       ← English strings (homepage + admin)
 │   │   de.ts                           ← German strings (homepage + admin)
 │   │   └── ar.ts                       ← Arabic strings (homepage + admin)
+│   ├── db.ts                           ← SQLite database module (better-sqlite3)
+│   ├── cars-db.ts                      ← Car data access layer (sync, seeds from cars.ts)
+│   ├── auth.ts                         ← Client-side auth helpers (isAuthenticated, getSessionToken)
 │   └── admin/                          ← Admin server-side logic
-│       ├── auth.ts                     ← Session, rate limiting, password hashing
-│       ├── data-store.ts               ← JSON file reader/writer, seeding
-│       └── seed.ts                     ← Seeds JSON files from TS defaults on first boot
+│       ├── sessions.ts                 ← Session CRUD (SQLite-backed)
+│       └── admin_auth.ts               ← Password hash/verify, admin settings (SQLite-backed)
 │
 ├── /src/types/
 │   └── index.ts                        ← Shared TypeScript types (extended with admin types)
 │
-├── /data/                              ← Persistent JSON data files (gitignored except .gitkeep)
-│   ├── .gitkeep
-│   ├── cars.json                       ← Created at runtime by seed
-│   ├── services.json                   ← Created at runtime by seed
-│   ├── gallery.json                    ← Created at runtime by seed
-│   └── contact.json                    ← Created at runtime by seed
+├── /data/                              ← Persistent SQLite database (gitignored)
+│   └── autonova.db                     ← SQLite database file (auto-created at runtime)
 │
 ├── /public/                             ← Static assets (unchanged)
 │
@@ -170,7 +168,7 @@ Next.js 16 (App Router, Server Mode)
 ├── Dockerfile                          ← Updated for server mode
 ├── docker-compose.yml                  ← Updated with volume mount for /data/
 ├── .env.example                        ← Updated with ADMIN_PASSWORD, ADMIN_SECRET
-└── .gitignore                          ← Updated: /data/*.json
+└── .gitignore                          ← Updated: /data/*.db, /data/*.db-wal, /data/*.db-shm
 ```
 
 ---
@@ -180,22 +178,20 @@ Next.js 16 (App Router, Server Mode)
 ### 4.1 Login Flow
 1. Admin navigates to `/admin` (redirects to `/admin/login`)
 2. Single-password form is displayed (no username — single admin account)
-3. On submit, `POST /api/admin/auth` is called with `{ password }`
+3. On submit, `POST /api/admin/login` is called with `{ password }`
 4. API hashes the submitted password with scrypt using a random salt and compares against the password hash stored in the SQLite database
-5. **Recovery keyword:** If the submitted password matches the recovery keyword defined in environment variables:
-   - The system resets `ADMIN_PASSWORD` to its default value
-   - Updates `process.env.ADMIN_PASSWORD` for the running process
-   - Immediately logs the admin in with the new password
-   - Returns a warning: "Password was reset to default. Please change it immediately."
+5. **Recovery keyword:** If the submitted password matches `ADMIN_RESET_WORD` defined in environment variables:
+   - The system resets the admin password hash in SQLite to `ADMIN_RESET_PASSWORD`
+   - Returns a success message (does NOT auto-login): "Password was reset to default. Please login with new password."
    - Logs to console: `[ADMIN] Password reset via recovery keyword at <timestamp>`
-6. On success: a signed session token is set as an **HttpOnly, Secure, SameSite=Strict cookie** named `admin_session`
+6. On success: a signed session token is set as an **HttpOnly, Secure, SameSite=Strict cookie** named `autonova_session`
 7. On failure: error message shown; no cookie set
 
 ### 4.2 Session Token Structure
-- Token format: `timestamp.hmac_signature`
-- HMAC signature = `HMAC-SHA256(ADMIN_SECRET, timestamp)`
-- Timestamp is the login time in milliseconds
-- Validated server-side: signature must match AND timestamp must be within 24 hours
+- Token format: random UUID (generated via `crypto.randomUUID()`)
+- Stored in SQLite `sessions` table with `created_at` and `expires_at` timestamps
+- Validated server-side: token must exist in DB and `expires_at` must be in the future
+- Sessions expire after **24 hours** (rolling — validated on each request)
 - On each successful API call, the session cookie is refreshed (rolling 24-hour expiry)
 
 ### 4.3 Session Validation
@@ -219,102 +215,73 @@ Next.js 16 (App Router, Server Mode)
 - Cannot reuse current password
 
 ### 4.6 Password Reset (Recovery Keyword)
-- If the admin enters the recovery keyword in the password field at login:
-  1. The system resets `ADMIN_PASSWORD` to its default value
-  2. Updates `process.env.ADMIN_PASSWORD` for the running process
-  3. The admin is logged in immediately with the new password
-  4. A prominent warning banner is displayed: "Password was reset to default. Change it immediately."
-  5. The event is logged to console: `[ADMIN] Password reset via recovery keyword at <timestamp>`
-- This is a documented recovery mechanism for the owner
+- If the admin enters `ADMIN_RESET_WORD` (from `.env`) in the password field at login:
+  1. The system resets the admin password hash in SQLite to the hash of `ADMIN_RESET_PASSWORD`
+  2. Returns a success message: "Password was reset to default. Please login with new password." (status 401)
+  3. The admin must then login again with the new password (`ADMIN_RESET_PASSWORD`)
+  4. The event is logged to console: `[ADMIN] Password reset via recovery keyword at <timestamp>`
+- This is a documented recovery mechanism for the owner — no developer access needed
 
 ---
 
 ## 5. Data Store
 
-All mutable data is stored in top-level `/data/*.json` files (gitignored). The homepage components fetch from `/api/data/*` endpoints (public, no auth required). These endpoints read from the JSON files, falling back to hardcoded TypeScript defaults if files don't exist or are empty.
+All mutable data is stored in a **SQLite database** (`data/autonova.db`) via `better-sqlite3`. The database is created automatically on first run with three tables: `cars`, `sessions`, and `admin_settings`.
 
-### 5.1 `data/cars.json`
-Array of `CarData` objects. Extends the existing `Car` type with i18n description override:
+The homepage components fetch from `/api/data/*` endpoints (public, no auth required). These endpoints read from the SQLite database, falling back to hardcoded TypeScript defaults if the database is empty.
 
-```ts
-interface CarData {
-  id: string;
-  title: string;
-  year: string;
-  mileage: string;
-  image: string;
-  images?: string[];
-  badge?: string;
-  badgeKey?: string;
-  specs: CarSpec[];
-  price: string;
-  negotiable?: boolean;
-  featured?: boolean;
-  descriptionKey?: string;
-  description?: { en: string; de: string; ar: string };
-  featuresKeys?: string[];
-  technicalData?: CarTechnicalData[];
-}
+### 5.1 Database Schema
+
+```sql
+CREATE TABLE cars (
+  id TEXT PRIMARY KEY,
+  data TEXT NOT NULL          -- JSON string of full Car object
+);
+
+CREATE TABLE sessions (
+  token TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL,  -- Unix timestamp (ms)
+  expires_at INTEGER NOT NULL   -- Unix timestamp (ms)
+);
+
+CREATE TABLE admin_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 ```
 
-- On first boot, seeded from `src/lib/cars.ts`
-- Written by admin CRUD operations via `/api/admin/cars`
+### 5.2 Database Module (`src/lib/db.ts`)
 
-### 5.2 `data/services.json`
-Array of `ServiceData` objects:
-```ts
-interface ServiceData {
-  id: string;                    // UUID
-  icon: string;                  // Font Awesome class string (e.g. "fa-wrench")
-  titleKey?: string;             // Translation key (for existing services)
-  descKey?: string;              // Translation key
-  title?: { en: string; de: string; ar: string };  // Direct i18n override
-  desc?: { en: string; de: string; ar: string };   // Direct i18n override
-  order: number;                 // Display order
-}
-```
+The `db` object provides three namespaces:
 
-- On first boot, seeded from `src/lib/constants.ts` `services` array
-- The `title`/`desc` object takes priority over `titleKey`/`descKey` when rendering
-- New services added via admin panel will always use `title`/`desc` (direct i18n)
+**`db.cars`** — Car CRUD:
+- `getAll(): Car[]` — returns all cars as parsed objects
+- `getById(id: string): Car | undefined`
+- `save(car: Car): boolean` — insert or update
+- `saveAll(cars: Car[]): boolean` — batch insert/update (transaction)
+- `delete(id: string): boolean`
 
-### 5.3 `data/gallery.json`
-Array of `GalleryImageData` objects:
-```ts
-interface GalleryImageData {
-  id: string;
-  src: string;                   // Path under /public/ (e.g. "/gallery/building.jpg")
-  alt: { en: string; de: string; ar: string };
-  caption: { en: string; de: string; ar: string };
-  order: number;
-}
-```
+**`db.sessions`** — Session management:
+- `create(token: string, createdAt: number, expiresAt: number): void`
+- `validate(token: string): boolean` — checks existence and expiry
+- `invalidate(token: string): void` — deletes single session
+- `invalidateAll(): void` — deletes all sessions
 
-- On first boot, seeded from `src/lib/constants.ts` `galleryImages` array (converting plain strings to i18n objects)
+**`db.admin`** — Key-value store for admin settings:
+- `get(key: string): string | undefined`
+- `set(key: string, value: string): void`
 
-### 5.4 `data/contact.json`
-Single object:
-```ts
-interface ContactData {
-  phone: string;
-  whatsapp: string;
-  email: string;
-  address: string;
-  mapEmbedUrl: string;
-  openingHours: { en: string; de: string; ar: string };
-  instagram: string;
-}
-```
+### 5.3 Car Seeding
 
-- On first boot, seeded from `src/lib/constants.ts` constants + `ContactSection.tsx` hardcoded values
+On first boot, `cars-db.ts` checks if the `cars` table is empty. If so, it seeds from `src/lib/cars.ts` (the hardcoded defaults). This happens synchronously on the first call to `getCars()`.
 
-### 5.5 Data Store API (`src/lib/admin/data-store.ts`)
-Server-side module with these functions:
-- `readData<T>(filename: string): T | null` — reads and parses JSON, returns null if missing
-- `writeData<T>(filename: string, data: T): void` — writes JSON with pretty formatting
-- `seedIfNeeded(): void` — checks all 4 files, seeds from TS defaults if missing
-- All file operations use `path.join(process.cwd(), 'data', filename)`
-- Synchronous file reads (fs.readFileSync) for simplicity (low traffic site)
+### 5.4 Admin Settings
+
+The `admin_settings` table stores:
+- `passwordHash` — scrypt hash of the admin password
+- `passwordUpdatedAt` — ISO timestamp of last password change
+
+On first run (no `passwordHash` in DB), the system reads `ADMIN_PASSWORD` from environment, hashes it, and stores it in the DB.
 
 ---
 
@@ -444,15 +411,15 @@ Simple stats page:
 The homepage components must be updated to fetch data from the server at runtime instead of importing hardcoded constants. This is the **only** change to homepage code — no CSS or HTML structural changes.
 
 ### 7.1 Public Endpoints (No Auth Required)
-- `GET /api/data/cars` → returns `data/cars.json` or TS defaults
-- `GET /api/data/services` → returns `data/services.json` or TS defaults
-- `GET /api/data/gallery` → returns `data/gallery.json` or TS defaults
-- `GET /api/data/contact` → returns `data/contact.json` or TS defaults
+- `GET /api/data/cars` → returns cars from SQLite, or seeds from `cars.ts` if DB is empty
+- `GET /api/data/services` → returns services from SQLite (or TS defaults)
+- `GET /api/data/gallery` → returns gallery from SQLite (or TS defaults)
+- `GET /api/data/contact` → returns contact info from SQLite (or TS defaults)
 
 These endpoints:
 - Have **no authentication requirement** (public read-only)
 - Return JSON with proper cache headers (`Cache-Control: public, max-age=60`)
-- Fall back to hardcoded defaults if JSON files are missing or empty
+- Fall back to hardcoded defaults if SQLite database is empty or not yet seeded
 
 ### 7.2 Homepage Component Changes
 
@@ -566,7 +533,12 @@ All admin UI text is stored in `src/lib/translations/{en,de,ar}.ts` as new keys 
 - `ADMIN_SECRET` — HMAC signing key for session tokens (long random hex string)
 
 ### 10.5 .gitignore Update
-Add `/data/*.json` to gitignore (keep `/data/.gitkeep` only)
+Add SQLite database patterns to gitignore:
+```
+/data/*.db
+/data/*.db-wal
+/data/*.db-shm
+```
 
 ---
 
@@ -740,23 +712,27 @@ export interface ContactData {
 The following structural changes will be recorded in `README.md`:
 
 1. **`next.config.ts`**: Removed `output: 'export'` — project now runs as Node.js server
-2. **`/data/`** directory added (JSON file store, gitignored)
-3. **`/src/app/admin/`** route tree added (11+ pages)
-4. **`/src/app/api/admin/`** API routes added (9 route files)
-5. **`/src/app/api/data/`** public data endpoints added (4 route files)
-6. **`src/lib/admin/`** added (`auth.ts`, `data-store.ts`, `seed.ts`)
-7. **`src/components/admin/`** added (16+ shared components)
-8. **`src/app/styles/admin/`** CSS added (4 partial files)
-9. **`src/hooks/useAdminData.ts`** added
-10. **New env variables**: `ADMIN_PASSWORD`, `ADMIN_SECRET`
-11. **New `admin.*` translation keys** in all 3 language files (~60+ keys each)
-12. **Homepage components updated** to fetch from API (6 components)
-13. **`src/types/index.ts`** extended with `CarData`, `ServiceData`, `GalleryImageData`, `ContactData`
-14. **Dockerfile updated** from nginx static to Node.js server mode
-15. **docker-compose.yml updated** with volume mount for `/data/`
-16. **`.gitignore` updated** with `/data/*.json`
-17. **`deploy.sh` updated** for server-mode deployment
-18. **`globals.css` updated** with admin CSS partial imports
+2. **`/data/`** directory contains SQLite database `autonova.db` (gitignored)
+3. **`src/lib/db.ts`** added — SQLite database module with `better-sqlite3`
+4. **`src/lib/cars-db.ts`** added — synchronous car data access layer (seeds from `cars.ts`)
+5. **`/src/app/admin/`** route tree added (11+ pages)
+6. **`/src/app/api/admin/`** API routes added (login, logout, cars, password, upload)
+7. **`/src/app/api/data/`** public data endpoints added (4 route files)
+8. **`src/lib/admin/`** split into `sessions.ts` and `admin_auth.ts` (SQLite-backed)
+9. **`src/components/admin/`** added (16+ shared components)
+10. **`src/app/styles/admin/`** CSS added (4 partial files)
+11. **`src/hooks/useAdminData.ts`** added
+12. **New env variables**: `ADMIN_PASSWORD`, `ADMIN_SECRET`, `ADMIN_RESET_WORD`, `ADMIN_RESET_PASSWORD`
+13. **New `admin.*` translation keys** in all 3 language files (~60+ keys each)
+14. **Homepage components updated** to fetch from API (6 components)
+15. **`src/types/index.ts`** extended with `CarData`, `ServiceData`, `GalleryImageData`, `ContactData`
+16. **Dockerfile updated** from nginx static to Node.js server mode with native module build
+17. **docker-compose.yml updated** with volume mount for `/data/`
+18. **`.gitignore` updated** with `/data/*.db`, `/data/*.db-wal`, `/data/*.db-shm`
+19. **`deploy.sh` updated** for server-mode deployment
+20. **`globals.css` updated** with admin CSS partial imports
+21. **`package.json`** updated with `postinstall` script for `node-gyp rebuild`
+22. **`.npmrc`** updated with `allow-build=better-sqlite3` for pnpm build scripts
 
 ---
 
