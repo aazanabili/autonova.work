@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 86400,
   },
   serverExternalPackages: ['better-sqlite3'],
+  allowedDevOrigins: ['72.61.80.152'],
 };
 
 export default nextConfig;
