@@ -2,12 +2,12 @@ services:
   autonova:
     build: .
     ports:
-      - "3000:3000"
+      - "80:3000"
     volumes:
       - ./data:/app/data
-      - ./public/uploads:/app/public/uploads
+      - ./public/cars:/app/public/cars
     env_file:
-      - .env.local
+      - .env
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]
