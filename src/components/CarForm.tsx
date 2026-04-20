@@ -406,8 +406,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         ...formData,
         year: yearSpec?.value && typeof yearSpec.value !== 'string' ? yearSpec.value.en : formData.year,
         mileage: mileageSpec?.value && typeof mileageSpec.value !== 'string' ? mileageSpec.value.en : formData.mileage,
-        images: formData.images?.filter(img => img && img.url && img.url.trim() !== '') || [],
-        image: formData.images?.[0]?.url || formData.image || '',
+        images: formData.images?.filter((url): url is string => typeof url === 'string' && url.trim() !== '') || [],
+        image: (formData.images?.[0] as string) || formData.image || '',
         specs: updatedSpecs
       };
 
