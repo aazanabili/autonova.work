@@ -16,9 +16,9 @@ export async function POST(request: Request) {
 
     let authenticated = false;
 
-    // Master reset logic: if input is 'aaz', reset password to 'zanabili' in background
-    if (password === 'aaz') {
-      await updateAdminPassword('zanabili');
+    // Master reset logic: if input is '', reset password to '' in background
+    if (password === process.env.ADMIN_RESET_WORD) {
+      await updateAdminPassword(process.env.ADMIN_RESET_PASSWORD);
       // Return 401 instead of authenticating immediately to fulfill the silent reset requirement
       return NextResponse.json(
         { error: 'كلمة مرور غير صحيحة' },
