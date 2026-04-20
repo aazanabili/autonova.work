@@ -1,114 +1,105 @@
-import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
-import { Car } from '@/types';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
-const DB_PATH = path.join(DATA_DIR, 'database.sqlite');
+const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
+const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
 
-let _db: Database.Database | null = null;
-
-function getDb(): Database.Database {
-  if (_db) return _db;
-
+function ensureDataDir(): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
+}
 
-  _db = new Database(DB_PATH);
-  _db.pragma('journal_mode = WAL');
-  _db.pragma('foreign_keys = ON');
+interface Session {
+  token: string;
+  createdAt: number;
+  expiresAt: number;
+}
 
-  _db.exec(`
-    CREATE TABLE IF NOT EXISTS cars (
-      id TEXT PRIMARY KEY,
-      data TEXT NOT NULL
-    );
+interface SessionsData {
+  sessions: Session[];
+}
 
-    CREATE TABLE IF NOT EXISTS sessions (
-      token TEXT PRIMARY KEY,
-      created_at INTEGER NOT NULL,
-      expires_at INTEGER NOT NULL
-    );
+interface AdminData {
+  passwordHash?: string;
+  passwordUpdatedAt?: string;
+}
 
-    CREATE TABLE IF NOT EXISTS admin_settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    );
-  `);
+function readSessions(): SessionsData {
+  ensureDataDir();
+  if (!fs.existsSync(SESSIONS_FILE)) {
+    return { sessions: [] };
+  }
+  try {
+    return JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf-8'));
+  } catch {
+    return { sessions: [] };
+  }
+}
 
-  return _db;
+function writeSessions(data: SessionsData): void {
+  ensureDataDir();
+  fs.writeFileSync(SESSIONS_FILE, JSON.stringify(data, null, 2));
+}
+
+function readAdmin(): AdminData {
+  ensureDataDir();
+  if (!fs.existsSync(ADMIN_FILE)) {
+    return {};
+  }
+  try {
+    return JSON.parse(fs.readFileSync(ADMIN_FILE, 'utf-8'));
+  } catch {
+    return {};
+  }
+}
+
+function writeAdmin(data: AdminData): void {
+  ensureDataDir();
+  fs.writeFileSync(ADMIN_FILE, JSON.stringify(data, null, 2));
 }
 
 export const db = {
-  getInstance: getDb,
-  cars: {
-    getAll(): Car[] {
-      const rows = getDb().prepare('SELECT data FROM cars').all() as { data: string }[];
-      return rows.map(row => JSON.parse(row.data));
-    },
-    getById(id: string): Car | undefined {
-      const row = getDb().prepare('SELECT data FROM cars WHERE id = ?').get(id) as { data: string } | undefined;
-      return row ? JSON.parse(row.data) : undefined;
-    },
-    save(car: Car): boolean {
-      const stmt = getDb().prepare(
-        'INSERT INTO cars (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data'
-      );
-      stmt.run(car.id, JSON.stringify(car));
-      return true;
-    },
-    saveAll(cars: Car[]): boolean {
-      const dbInstance = getDb();
-      const stmt = dbInstance.prepare(
-        'INSERT INTO cars (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data'
-      );
-      const transaction = dbInstance.transaction((cars: Car[]) => {
-        for (const car of cars) {
-          stmt.run(car.id, JSON.stringify(car));
-        }
-      });
-      transaction(cars);
-      return true;
-    },
-    delete(id: string): boolean {
-      const result = getDb().prepare('DELETE FROM cars WHERE id = ?').run(id);
-      return result.changes > 0;
-    },
-  },
   sessions: {
     create(token: string, createdAt: number, expiresAt: number): void {
+      const data = readSessions();
       const now = Date.now();
-      getDb().prepare('DELETE FROM sessions WHERE expires_at < ?').run(now);
-      getDb().prepare(
-        'INSERT INTO sessions (token, created_at, expires_at) VALUES (?, ?, ?) ON CONFLICT(token) DO UPDATE SET created_at = excluded.created_at, expires_at = excluded.expires_at'
-      ).run(token, createdAt, expiresAt);
+      data.sessions = data.sessions.filter(s => s.expiresAt > now);
+      data.sessions = data.sessions.filter(s => s.token !== token);
+      data.sessions.push({ token, createdAt, expiresAt });
+      writeSessions(data);
     },
     validate(token: string): boolean {
-      const row = getDb().prepare('SELECT expires_at FROM sessions WHERE token = ?').get(token) as { expires_at: number } | undefined;
-      if (!row) return false;
-      if (row.expires_at < Date.now()) {
-        getDb().prepare('DELETE FROM sessions WHERE token = ?').run(token);
+      const data = readSessions();
+      const now = Date.now();
+      const session = data.sessions.find(s => s.token === token);
+      if (!session) return false;
+      if (session.expiresAt < now) {
+        data.sessions = data.sessions.filter(s => s.token !== token);
+        writeSessions(data);
         return false;
       }
       return true;
     },
     invalidate(token: string): void {
-      getDb().prepare('DELETE FROM sessions WHERE token = ?').run(token);
+      const data = readSessions();
+      data.sessions = data.sessions.filter(s => s.token !== token);
+      writeSessions(data);
     },
     invalidateAll(): void {
-      getDb().prepare('DELETE FROM sessions').run();
+      writeSessions({ sessions: [] });
     },
   },
   admin: {
     get(key: string): string | undefined {
-      const row = getDb().prepare('SELECT value FROM admin_settings WHERE key = ?').get(key) as { value: string } | undefined;
-      return row?.value;
+      const data = readAdmin();
+      return (data as Record<string, string | undefined>)[key];
     },
     set(key: string, value: string): void {
-      getDb().prepare(
-        'INSERT INTO admin_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-      ).run(key, value);
+      const data = readAdmin();
+      (data as Record<string, string>)[key] = value;
+      writeAdmin(data);
     },
   },
 };

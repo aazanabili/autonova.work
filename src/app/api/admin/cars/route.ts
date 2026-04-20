@@ -6,6 +6,17 @@ import { Car } from '@/types';
 import { promises as fs } from 'fs';
 import path from 'path';
 
+async function rmDir(dirPath: string, baseDir: string): Promise<void> {
+  const resolved = path.resolve(dirPath);
+  const resolvedBase = path.resolve(baseDir);
+  if (!resolved.startsWith(resolvedBase + path.sep) && resolved !== resolvedBase) return;
+  try {
+    await fs.rm(resolved, { recursive: true, force: true });
+  } catch {
+    // Ignore if already gone
+  }
+}
+
 export async function GET() {
   const cars = getCars();
   return NextResponse.json(cars);
@@ -81,17 +92,9 @@ export async function DELETE(request: Request) {
     const success = deleteCar(id);
     if (success) {
       if (carToDelete) {
-        const carDir = path.join(process.cwd(), 'public', 'cars', id);
-        const resolvedPath = path.resolve(carDir);
-        const carsDir = path.resolve(path.join(process.cwd(), 'public', 'cars'));
-
-        if (resolvedPath.startsWith(carsDir + path.sep) || resolvedPath === carsDir) {
-          try {
-            await fs.rm(carDir, { recursive: true, force: true });
-          } catch {
-            // Ignore if folder doesn't exist
-          }
-        }
+        await rmDir(path.join(process.cwd(), 'public', 'cars', id), path.join(process.cwd(), 'public', 'cars'));
+        await rmDir(path.join(process.cwd(), 'public', 'uploads', 'cars', id), path.join(process.cwd(), 'public', 'uploads', 'cars'));
+        await rmDir(path.join(process.cwd(), 'data', 'cars', id), path.join(process.cwd(), 'data', 'cars'));
       }
 
       revalidatePath('/cars');
