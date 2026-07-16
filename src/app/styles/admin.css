@@ -610,10 +610,20 @@
     color: var(--accent-blue);
 }
 
-.admin-tech-row__values {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
+.admin-tech-row__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.admin-tech-row__lang-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--accent-blue);
 }
 
 .admin-tech-cols-header {
@@ -834,9 +844,8 @@
         gap: 0.75rem;
     }
 
-    .admin-tech-row__values {
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 0.75rem;
+    .admin-tech-row__lang-tag {
+        display: none;
     }
 
     .admin-feature-row {

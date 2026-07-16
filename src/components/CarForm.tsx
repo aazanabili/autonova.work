@@ -746,18 +746,19 @@ export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormP
                     <span>{item.label?.en}</span>
                   </div>
 
-                  <div className="admin-tech-row__values">
-                    {LANGUAGES.map(lang => (
+                  {LANGUAGES.map(lang => (
+                    <div key={lang} className="admin-tech-row__cell">
+                      <span className="admin-tech-row__lang-tag" aria-hidden="true">{lang}</span>
                       <AutoExpandingTextarea
-                        key={lang}
                         value={item.value?.[lang] || ''}
                         onChange={(val: string) => handleTechDataChange(idx, lang, val)}
                         placeholder={t('admin.form.valuePlaceholder').replace('{lang}', lang.toUpperCase())}
                         className="admin-textarea"
                         style={{ fontSize: '0.85rem' }}
+                        lang={lang}
                       />
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                 </div>
               );
             })}
