@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/types';
 import { translations } from '@/lib/translations';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -78,15 +78,36 @@ const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const adjustHeight = () => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-    }
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
   };
 
-  useEffect(() => {
+  // Sync height on every value change, after DOM mutations (useLayoutEffect)
+  useLayoutEffect(() => {
     adjustHeight();
   }, [value]);
+
+  // Re-sync whenever the element's box size changes — this is the critical
+  // fix for sections that mount while collapsed (display: none) and are
+  // expanded later: scrollHeight was 0 on first mount, so the textarea was
+  // stuck at min-height. ResizeObserver fires when the element becomes
+  // visible (its box changes from 0×0 to its real size).
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => adjustHeight());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Window resize can also change wrapping/width, which affects scrollHeight
+  useEffect(() => {
+    window.addEventListener('resize', adjustHeight);
+    return () => window.removeEventListener('resize', adjustHeight);
+  }, []);
 
   return (
     <textarea
@@ -95,8 +116,8 @@ const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style 
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       className={className}
-      rows={3}
-      style={{ ...style, overflow: 'hidden' }}
+      rows={1}
+      style={{ ...style, overflow: 'hidden', width: '100%' }}
     />
   );
 };
@@ -124,15 +145,15 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       general: true,
       images: true,
       technical: true,
-      features: false,
-      description: false,
+      features: true,
+      description: true,
     };
     if (car) {
       initial.general = true;
       initial.images = true;
-      initial.technical = false;
-      initial.features = false;
-      initial.description = false;
+      initial.technical = true;
+      initial.features = true;
+      initial.description = true;
     }
     return initial;
   });
