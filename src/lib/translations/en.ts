@@ -276,6 +276,4 @@ Viewing & Trade-in: Viewing & Test Drive available by appointment. We are happy 
   'admin.form.valuePlaceholder': '{lang} value',
   'admin.form.edit': 'Edit',
   'admin.form.delete': 'Delete',
-  'admin.form.urlLabel': 'Page URL',
-  'admin.form.titleRequired': 'Car Title (English) is required — it is used to generate the page URL.',
 };

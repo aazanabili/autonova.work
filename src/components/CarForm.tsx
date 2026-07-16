@@ -4,7 +4,6 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/types';
 import { translations } from '@/lib/translations';
 import { useLanguage } from '@/hooks/useLanguage';
-import { slugifyTitle, pickTitleForSlug } from '@/lib/cars';
 
 interface CarFormProps {
   car: Car | null;
@@ -233,10 +232,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       };
     }
 
-    const newId = crypto.randomUUID();
     return {
-      id: newId,
-      slug: `car-${newId.slice(0, 4)}`,
+      id: crypto.randomUUID(),
       title: { ...DEFAULT_MULTILINGUAL },
       year: '',
       mileage: '',
@@ -279,24 +276,10 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
   const handleMultilingualChange = (field: keyof Car, lang: Language, value: string) => {
     setFormData(prev => {
       const current = prev[field] as MultiLingualString | undefined;
-      const nextTitle = field === 'title'
-        ? { ...DEFAULT_MULTILINGUAL, ...current, [lang]: value }
-        : current;
-
-      // Auto-derive the URL slug from the title for new cars. Editing
-      // existing cars leaves the slug alone (admins can change it via
-      // dedicated field, or by editing the title and re-saving).
-      const next: Car = {
+      return {
         ...prev,
-        [field]: { ...DEFAULT_MULTILINGUAL, ...current, [lang]: value },
+        [field]: { ...DEFAULT_MULTILINGUAL, ...current, [lang]: value }
       };
-      if (field === 'title' && !car) {
-        const base = slugifyTitle(pickTitleForSlug(nextTitle ?? ''));
-        next.slug = base
-          ? `${base}-${(prev.id || '').slice(0, 4)}`
-          : `car-${(prev.id || '').slice(0, 4)}`;
-      }
-      return next;
     });
   };
 
@@ -464,32 +447,10 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Validation: English car title is mandatory — it drives the URL slug
-    // and is used in the <title> tag, the OpenGraph card, and the
-    // generated structured data.
-    const titleEn = typeof formData.title === 'string'
-      ? formData.title
-      : formData.title?.en;
-    if (!titleEn || !titleEn.trim()) {
-      alert(t('admin.form.titleRequired'));
-      return;
-    }
-
     setLoading(true);
 
     try {
       const isEditing = !!car;
-
-      // For new cars, make sure the slug is derived from the final title
-      // (covers the case where the user types a title but never edits a
-      // field, or where the slug was an interim placeholder).
-      let finalSlug = formData.slug;
-      if (!isEditing) {
-        const base = slugifyTitle(pickTitleForSlug(formData.title));
-        const suffix = (formData.id || '').slice(0, 4);
-        finalSlug = base ? `${base}-${suffix}` : `car-${suffix}`;
-      }
 
       const updatedSpecs = DEFAULT_SPECS.map(spec => {
         const found = formData.technicalData?.find((it: any) => it.labelKey === spec.labelKey || (it.label?.en && it.label.en === (translations.en as any)[spec.labelKey]));
@@ -504,7 +465,6 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
 
       const payload = {
         ...formData,
-        slug: finalSlug,
         year: yearSpec?.value && typeof yearSpec.value !== 'string' ? yearSpec.value.en : formData.year,
         mileage: mileageSpec?.value && typeof mileageSpec.value !== 'string' ? mileageSpec.value.en : formData.mileage,
         images: formData.images?.filter((url): url is string => typeof url === 'string' && url.trim() !== '') || [],
@@ -584,41 +544,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       <div className="admin-form__section" data-open={openSections.general}>
         {renderSectionHeader('general')}
         <div className="admin-form__section-body" id="section-general">
-          <div className="admin-field">
-            <span className="admin-field__label admin-field__label--required">
-              {t('admin.form.title')}
-            </span>
-            <div className="admin-multilingual">
-              {LANGUAGES.map(lang => (
-                <div key={`title-${lang}`} className="admin-multilingual__lang">
-                  <span className="admin-multilingual__tag">{lang}</span>
-                  {lang === 'en' ? (
-                    <input
-                      type="text"
-                      value={(formData.title as MultiLingualString)?.en || ''}
-                      onChange={(e) => handleMultilingualChange('title', 'en', e.target.value)}
-                      className="admin-input"
-                      required
-                      placeholder={`${t('admin.form.title')} (EN)`}
-                    />
-                  ) : (
-                    <AutoExpandingTextarea
-                      value={(formData.title as MultiLingualString)?.[lang] || ''}
-                      onChange={(val: string) => handleMultilingualChange('title', lang, val)}
-                      className="admin-textarea"
-                      lang={lang}
-                      placeholder={`${t('admin.form.title')} (${lang.toUpperCase()})`}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-            {formData.slug && (
-              <small className="admin-field__hint">
-                <span aria-hidden="true">🔗</span> {t('admin.form.urlLabel')}: <code>/cars/{formData.slug}/</code>
-              </small>
-            )}
-          </div>
+          {renderMultilingualField(t('admin.form.title'), 'title')}
 
           <div className="admin-row">
             <div className="admin-field">

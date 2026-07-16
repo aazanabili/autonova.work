@@ -335,6 +335,4 @@ Besichtigung und Probefahrt sind nach Terminvereinbarung möglich.`,
   'admin.form.valuePlaceholder': '{lang}-Wert',
   'admin.form.edit': 'Bearbeiten',
   'admin.form.delete': 'Löschen',
-  'admin.form.urlLabel': 'Seiten-URL',
-  'admin.form.titleRequired': 'Fahrzeugtitel (Englisch) ist erforderlich — er wird zur Erstellung der Seiten-URL verwendet.',
 };

@@ -426,40 +426,6 @@
     color: #0d1e33;
 }
 
-.admin-field__label--required::after {
-    content: ' *';
-    color: #ff4d4d;
-    font-weight: 700;
-}
-
-.admin-field__hint {
-    display: block;
-    margin-top: 0.4rem;
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 0.8rem;
-}
-
-.admin-field__hint code {
-    background: rgba(66, 165, 245, 0.12);
-    border: 1px solid rgba(66, 165, 245, 0.25);
-    border-radius: 4px;
-    padding: 0.1rem 0.4rem;
-    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-    font-size: 0.78rem;
-    color: var(--accent-blue);
-    word-break: break-all;
-}
-
-[data-theme="light"] .admin-field__hint {
-    color: rgba(13, 30, 51, 0.6);
-}
-
-[data-theme="light"] .admin-field__hint code {
-    background: rgba(21, 101, 192, 0.08);
-    border-color: rgba(21, 101, 192, 0.2);
-    color: #1565c0;
-}
-
 .admin-multilingual {
     display: grid;
     grid-template-columns: 1fr;

@@ -21,9 +21,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
   return {
-    // No site-name suffix — root layout's `template: "%s | AutoNova Aurich"`
-    // adds it automatically. Previously this caused the suffix to appear twice.
-    title: 'Gebrauchtwagen in Aurich — Faire Preise & Topauswahl',
+    title: 'Gebrauchtwagen in Aurich | AutoNova — Faire Preise & Topauswahl',
     description:
       'Gebrauchtwagen kaufen in Aurich: gepflegte Fahrzeuge, faire Preise und erstklassiger Service bei AutoNova. Jetzt aktuelle Angebote entdecken!',
     keywords: [

@@ -5,76 +5,9 @@
 
 import { Car } from '@/types';
 
-/**
- * Convert a free-form title into a URL-safe slug.
- *
- *   "Ford Fiesta 1.0 EcoBoost"  -> "ford-fiesta-1-0-ecoboost"
- *   "  BMW X3 — M-Sport! "       -> "bmw-x3-m-sport"
- *   "فورد فوكس"                 -> "ford-fokus"
- *
- * Non-ASCII characters are transliterated via Unicode NFD so accented
- * Latin letters collapse to their ASCII base, and Arabic / Cyrillic / etc.
- * fall back to a best-effort ASCII approximation. Anything that cannot be
- * transliterated is dropped. The result is trimmed of leading/trailing
- * hyphens and collapsed to single hyphens.
- */
-export function slugifyTitle(input: string | null | undefined): string {
-  if (!input) return '';
-
-  const ascii = input
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') // strip combining marks
-    .replace(/[ß]/g, 'ss')
-    .replace(/[ø]/g, 'o')
-    .replace(/[æ]/g, 'ae')
-    .replace(/[œ]/g, 'oe')
-    .replace(/[Α-Ωα-ω]/g, (m) => greekMap[m] ?? '')
-    .replace(/[\u0600-\u06FF]/g, (m) => arabicMap[m] ?? ''); // Arabic block
-
-  return ascii
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .replace(/-{2,}/g, '-')
-    .slice(0, 80);
-}
-
-const greekMap: Record<string, string> = {
-  α: 'a', β: 'b', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'h', θ: 'th',
-  ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p',
-  ρ: 'r', σ: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o',
-};
-
-const arabicMap: Record<string, string> = {
-  ا: 'a', أ: 'a', إ: 'i', آ: 'a', ب: 'b', ت: 't', ث: 'th', ج: 'j',
-  ح: 'h', خ: 'kh', د: 'd', ذ: 'th', ر: 'r', ز: 'z', س: 's', ش: 'sh',
-  ص: 's', ض: 'd', ط: 't', ظ: 'z', ع: 'a', غ: 'gh', ف: 'f', ق: 'q',
-  ك: 'k', ل: 'l', م: 'm', ن: 'n', ه: 'h', و: 'w', ي: 'y', ى: 'a',
-  ة: 'h', ئ: 'y', ؤ: 'w',
-};
-
-/**
- * Pick the best available title string for slug generation.
- * Prefers English, falls back to German, then Arabic.
- */
-export function pickTitleForSlug(title: Car['title']): string {
-  if (typeof title === 'string') return title;
-  return title?.en || title?.de || title?.ar || '';
-}
-
-/**
- * Resolve a car's public URL path segment.
- * Prefers the explicit `slug` field, falls back to the legacy `id`
- * (which for seed entries is already a clean slug like "ford-fiesta-ecoboost").
- */
-export function getCarSlug(car: Pick<Car, 'id' | 'slug'>): string {
-  return car.slug || car.id;
-}
-
 export const cars: Car[] = [
   {
     id: 'ford-focus-ecoboost',
-    slug: 'ford-focus-ecoboost',
     title: 'Ford Focus 1.0 EcoBoost',
     year: '2017',
     mileage: '97,000 km',
@@ -143,7 +76,6 @@ export const cars: Car[] = [
   },
   {
     id: 'ford-fiesta-ecoboost',
-    slug: 'ford-fiesta-ecoboost',
     title: 'Ford Fiesta 1.0 EcoBoost Automatic',
     year: '2015',
     mileage: '114,788 km',

@@ -3,7 +3,6 @@ import { revalidatePath } from 'next/cache';
 import { isAuthenticated } from '@/lib/auth';
 import { getCars, saveCar, deleteCar } from '@/lib/cars-db';
 import { Car } from '@/types';
-import { getCarSlug } from '@/lib/cars';
 import { promises as fs } from 'fs';
 import path from 'path';
 
@@ -38,11 +37,7 @@ export async function POST(request: Request) {
     const success = saveCar(car);
     if (success) {
       revalidatePath('/cars');
-      revalidatePath(`/cars/${getCarSlug(car)}`);
-      // Also invalidate the old id-based URL in case the slug changed
-      if (car.slug && car.id !== car.slug) {
-        revalidatePath(`/cars/${car.id}`);
-      }
+      revalidatePath(`/cars/${car.id}`);
       revalidatePath('/sitemap.xml');
       return NextResponse.json({ success: true, car });
     } else {
@@ -68,10 +63,7 @@ export async function PUT(request: Request) {
     const success = saveCar(updatedCar);
     if (success) {
       revalidatePath('/cars');
-      revalidatePath(`/cars/${getCarSlug(updatedCar)}`);
-      if (updatedCar.slug && updatedCar.id !== updatedCar.slug) {
-        revalidatePath(`/cars/${updatedCar.id}`);
-      }
+      revalidatePath(`/cars/${updatedCar.id}`);
       revalidatePath('/sitemap.xml');
       return NextResponse.json({ success: true, car: updatedCar });
     } else {
@@ -104,7 +96,7 @@ export async function DELETE(request: Request) {
       }
 
       revalidatePath('/cars');
-      revalidatePath(`/cars/${getCarSlug(carToDelete || { id, slug: id })}`);
+      revalidatePath(`/cars/${id}`);
       revalidatePath('/sitemap.xml');
 
       return NextResponse.json({ success: true });
