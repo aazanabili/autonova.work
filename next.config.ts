@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 // ─── HTTP Security Headers ────────────────────────────────────────────────────
+// Note: Content-Security-Policy is set in middleware.ts (single source of
+// truth — browsers enforce the *intersection* of every CSP header they
+// receive, so defining it twice would silently weaken the effective policy).
 const securityHeaders = [
   // Prevent DNS prefetch leaking to third parties
   { key: 'X-DNS-Prefetch-Control', value: 'on' },
@@ -19,32 +22,6 @@ const securityHeaders = [
 
   // Force HTTPS for 2 years (only effective once HTTPS is configured)
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
-
-  // Content Security Policy
-  {
-    key: 'Content-Security-Policy',
-    value: [
-      "default-src 'self'",
-      // Allow inline scripts for Next.js hydration + Google Analytics
-      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com",
-      // Allow inline styles for Next.js + Google Fonts
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      // Google Fonts files
-      "font-src 'self' https://fonts.gstatic.com",
-      // Images: self, data URIs (inline SVGs), blob (canvas uploads)
-      "img-src 'self' data: blob:",
-      // Fetch/XHR: self + Analytics
-      "connect-src 'self' https://www.google-analytics.com https://www.googletagmanager.com",
-      // Google Maps iframe (contact section)
-      "frame-src https://www.google.com",
-      // Block plugins (Flash, etc.)
-      "object-src 'none'",
-      // Prevent base tag hijacking
-      "base-uri 'self'",
-      // Prevent form submissions to external sites
-      "form-action 'self'",
-    ].join('; '),
-  },
 ];
 
 const nextConfig: NextConfig = {
