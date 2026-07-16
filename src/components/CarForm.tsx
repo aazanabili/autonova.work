@@ -563,7 +563,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
             </div>
           </div>
 
-          {renderMultilingualField(t('admin.form.badge'), 'badge')}
+          {renderMultilingualField(t('admin.form.badge'), 'badge', true)}
         </div>
       </div>
 
@@ -654,13 +654,12 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
 
                   <div className="admin-tech-row__values">
                     {LANGUAGES.map(lang => (
-                      <input
+                      <AutoExpandingTextarea
                         key={lang}
-                        type="text"
                         value={item.value?.[lang] || ''}
-                        onChange={(e) => handleTechDataChange(idx, lang, e.target.value)}
+                        onChange={(val: string) => handleTechDataChange(idx, lang, val)}
                         placeholder={t('admin.form.valuePlaceholder').replace('{lang}', lang.toUpperCase())}
-                        className="admin-input"
+                        className="admin-textarea"
                         style={{ fontSize: '0.85rem' }}
                       />
                     ))}
@@ -679,12 +678,11 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
             <div key={idx} className="admin-feature-row">
               <div className="admin-feature-row__inputs">
                 {LANGUAGES.map(lang => (
-                  <input
+                  <AutoExpandingTextarea
                     key={lang}
-                    type="text"
                     value={(feature as MultiLingualString)?.[lang] || ''}
-                    onChange={(e) => handleFeatureChange(idx, lang, e.target.value)}
-                    className="admin-input"
+                    onChange={(val: string) => handleFeatureChange(idx, lang, val)}
+                    className="admin-textarea"
                     placeholder={t('admin.form.featurePlaceholder').replace('{lang}', lang.toUpperCase())}
                   />
                 ))}

@@ -387,8 +387,10 @@
 }
 
 .admin-textarea {
-    resize: vertical;
-    min-height: 80px;
+    resize: none;
+    min-height: 2.4rem;
+    line-height: 1.5;
+    overflow: hidden;
 }
 
 [data-theme="light"] .admin-input,
@@ -584,6 +586,7 @@
     background: rgba(66, 165, 245, 0.04);
     border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.05);
+    align-items: start;
 }
 
 [data-theme="light"] .admin-tech-row {
@@ -820,7 +823,7 @@
 
     .admin-tech-row {
         grid-template-columns: 160px 1fr 1fr 1fr;
-        align-items: center;
+        align-items: start;
     }
 
     .admin-tech-row__values {
