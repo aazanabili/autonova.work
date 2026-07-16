@@ -503,15 +503,14 @@ export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormP
       const yearSpec = updatedSpecs.find(s => s.labelKey === 'cars.registration');
       const mileageSpec = updatedSpecs.find(s => s.labelKey === 'cars.mileage');
 
-      let nextId = formData.id;
-      let previousId: string | undefined;
-      if (!isEditing) {
-        const baseSlug = slugify(titleText);
-        nextId = ensureUniqueSlug(baseSlug, existingIds);
-        if (nextId !== formData.id) {
-          previousId = formData.id;
-        }
-      }
+      const originalId = car?.id ?? formData.id;
+      const baseSlug = slugify(titleText);
+      // When editing, the car's own current id is about to be vacated by the
+      // rename, so it must not count as a collision target for `ensureUniqueSlug`.
+      const idsForCollision = car ? existingIds.filter((id) => id !== car.id) : existingIds;
+      const desiredSlug = ensureUniqueSlug(baseSlug, idsForCollision);
+      const nextId = desiredSlug;
+      const previousId = desiredSlug !== originalId ? originalId : undefined;
 
       const payload = {
         ...formData,
@@ -526,7 +525,7 @@ export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormP
       const res = await fetch('/api/admin/cars', {
         method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(isEditing ? payload : { ...payload, previousId })
+        body: JSON.stringify({ ...payload, previousId })
       });
 
       if (res.ok) {

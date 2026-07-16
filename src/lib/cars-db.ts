@@ -141,6 +141,22 @@ export function rewriteCarImageUrls(car: Car, fromId: string, toId: string): voi
 }
 
 /**
+ * Move a car's on-disk directory from `previousId` to the car's current
+ * `car.id`, then update any draft-UUID image URLs in the car object to point
+ * at the new path. Used for both the create flow (draft UUID → slug) and
+ * the edit flow (old slug → new slug after a title change). Returns true
+ * when a directory was actually moved. Skips the URL rewrite when no
+ * directory was moved so externally-sourced URLs (e.g. seed data) are not
+ * touched.
+ */
+export function finalizeCarDirectory(car: Car, previousId: string | undefined): boolean {
+  if (!previousId || previousId === car.id) return false;
+  if (!renameCarDirectory(previousId, car.id)) return false;
+  rewriteCarImageUrls(car, previousId, car.id);
+  return true;
+}
+
+/**
  * Delete a draft car directory (one without a saved car.json). Returns true
  * when a draft was discarded, false if the id is a saved car or doesn't
  * exist. Used to clean up uploaded images when the admin cancels a new

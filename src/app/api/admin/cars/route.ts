@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { isAuthenticated } from '@/lib/auth';
-import { getCars, saveCar, deleteCar, renameCarDirectory, rewriteCarImageUrls } from '@/lib/cars-db';
+import { getCars, saveCar, deleteCar, finalizeCarDirectory } from '@/lib/cars-db';
 import { Car, MultiLingualString } from '@/types';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -51,15 +51,16 @@ export async function POST(request: Request) {
     }
 
     if (previousId && previousId !== car.id && CAR_ID_REGEX.test(previousId)) {
-      if (renameCarDirectory(previousId, car.id)) {
-        rewriteCarImageUrls(car, previousId, car.id);
-      }
+      finalizeCarDirectory(car, previousId);
     }
 
     const success = saveCar(car);
     if (success) {
       revalidatePath('/cars');
       revalidatePath(`/cars/${car.id}`);
+      if (previousId && previousId !== car.id) {
+        revalidatePath(`/cars/${previousId}`);
+      }
       revalidatePath('/sitemap.xml');
       return NextResponse.json({ success: true, car });
     } else {
@@ -76,7 +77,9 @@ export async function PUT(request: Request) {
   }
 
   try {
-    const updatedCar: Car = await request.json();
+    const body = await request.json();
+    const { previousId, ...carFields } = body as { previousId?: string } & Car;
+    const updatedCar: Car = carFields;
 
     if (!updatedCar.id || !CAR_ID_REGEX.test(updatedCar.id)) {
       return NextResponse.json({ error: 'Invalid car ID' }, { status: 400 });
@@ -84,11 +87,21 @@ export async function PUT(request: Request) {
     if (!resolveCarTitle(updatedCar)) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
+    if (previousId && !CAR_ID_REGEX.test(previousId)) {
+      return NextResponse.json({ error: 'Invalid previous ID' }, { status: 400 });
+    }
+
+    if (previousId) {
+      finalizeCarDirectory(updatedCar, previousId);
+    }
 
     const success = saveCar(updatedCar);
     if (success) {
       revalidatePath('/cars');
       revalidatePath(`/cars/${updatedCar.id}`);
+      if (previousId && previousId !== updatedCar.id) {
+        revalidatePath(`/cars/${previousId}`);
+      }
       revalidatePath('/sitemap.xml');
       return NextResponse.json({ success: true, car: updatedCar });
     } else {
