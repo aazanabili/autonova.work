@@ -74,7 +74,7 @@ const resolveValue = (item: any): MultiLingualString => {
   return { ...DEFAULT_MULTILINGUAL, ...(item.value || {}) };
 };
 
-const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style }: any) => {
+const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style, lang }: any) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const adjustHeight = () => {
@@ -116,6 +116,8 @@ const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style 
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       className={className}
+      lang={lang}
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
       rows={1}
       style={{ ...style, overflow: 'hidden', width: '100%' }}
     />
@@ -506,6 +508,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                 className="admin-textarea"
                 style={{ width: '100%' }}
                 placeholder={`${label} (${lang.toUpperCase()})`}
+                lang={lang}
               />
             ) : (
               <input
@@ -682,6 +685,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                         placeholder={t('admin.form.valuePlaceholder').replace('{lang}', lang.toUpperCase())}
                         className="admin-textarea"
                         style={{ fontSize: '0.85rem' }}
+                        lang={lang}
                       />
                     ))}
                   </div>
@@ -705,6 +709,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                     onChange={(val: string) => handleFeatureChange(idx, lang, val)}
                     className="admin-textarea"
                     placeholder={t('admin.form.featurePlaceholder').replace('{lang}', lang.toUpperCase())}
+                    lang={lang}
                   />
                 ))}
               </div>
