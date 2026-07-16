@@ -26,6 +26,9 @@ async function rmDir(dirPath: string, baseDir: string): Promise<void> {
 }
 
 export async function GET() {
+  if (!(await isAuthenticated())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   const cars = getCars();
   return NextResponse.json(cars);
 }
