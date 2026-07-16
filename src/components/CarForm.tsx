@@ -9,7 +9,7 @@ import { slugify, ensureUniqueSlug } from '@/lib/slug';
 interface CarFormProps {
   car: Car | null;
   existingIds: string[];
-  onSave: (car: Car) => void;
+  onSave: (car: Car, previousId?: string) => void;
   onCancel: () => void;
 }
 
@@ -531,7 +531,7 @@ export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormP
       if (res.ok) {
         const data = await res.json();
         setSaved(true);
-        onSave(data.car);
+        onSave(data.car, previousId);
       } else {
         const error = await res.json();
         alert(`Error saving: ${error.error}`);

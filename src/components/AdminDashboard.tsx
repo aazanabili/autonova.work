@@ -38,9 +38,13 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
     }
   };
 
-  const handleSave = (savedCar: Car) => {
+  const handleSave = (savedCar: Car, previousId?: string) => {
     setCars(prev => {
-      const index = prev.findIndex(c => c.id === savedCar.id);
+      // When a rename happened, the existing list entry is keyed by the
+      // OLD id; the saved car has the NEW id. Find by previousId first so
+      // the old row gets replaced in place instead of being left behind.
+      const oldId = previousId && previousId !== savedCar.id ? previousId : savedCar.id;
+      const index = prev.findIndex(c => c.id === oldId);
       if (index >= 0) {
         const newCars = [...prev];
         newCars[index] = savedCar;
