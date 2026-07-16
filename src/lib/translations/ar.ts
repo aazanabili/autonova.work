@@ -335,4 +335,6 @@ ABS / ESP
   'admin.form.valuePlaceholder': 'قيمة {lang}',
   'admin.form.edit': 'تعديل',
   'admin.form.delete': 'حذف',
+  'admin.form.urlLabel': 'رابط الصفحة',
+  'admin.form.titleRequired': 'عنوان السيارة (بالإنجليزية) مطلوب — يُستخدم لإنشاء رابط الصفحة.',
 };

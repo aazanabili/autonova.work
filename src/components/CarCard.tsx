@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { getCarSlug } from '@/lib/cars';
 import {
   faGasPump, faCogs, faHorse, faUsers, faHeart, faArrowRight,
   faChevronLeft, faChevronRight, faChevronDown, faChevronUp,
@@ -148,7 +149,7 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
         </button>
       </div>
       <div className="car-content">
-        <Link href={`/cars/${car.id}`} className="car-title">{m(car.title)}</Link>
+        <Link href={`/cars/${getCarSlug(car)}`} className="car-title">{m(car.title)}</Link>
         <p className="car-year">{car.year} &bull; {car.mileage}</p>
         <div className="car-specs">
           {car.specs.map((spec, idx) => (

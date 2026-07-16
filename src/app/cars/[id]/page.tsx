@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getCars } from '@/lib/cars-db';
 import { Car } from '@/types';
+import { getCarSlug } from '@/lib/cars';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import BackToTopButton from '@/components/BackButton';
@@ -13,10 +14,21 @@ export const revalidate = 900;
 
 export async function generateStaticParams() {
   const cars = getCars();
-  return cars.map((car) => ({ id: car.id }));
+  // Use slug for the URL segment; fall back to id for legacy seed entries
+  // that don't have an explicit slug field.
+  return cars.map((car) => ({ id: getCarSlug(car) }));
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+/**
+ * Find a car by either its slug (preferred) or its legacy id.
+ * New cars use slug; old seed cars have slug === id which is already a
+ * clean slug, so this works for both.
+ */
+function findCar(cars: Car[], slugOrId: string): Car | undefined {
+  return cars.find((c) => c.slug === slugOrId) ?? cars.find((c) => c.id === slugOrId);
+}
 
 function getTitle(car: Car): string {
   return typeof car.title === 'string' ? car.title : car.title.de || car.title.en;
@@ -56,10 +68,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const cars = getCars();
-  const car = cars.find((c) => c.id === id);
+  const car = findCar(cars, id);
 
   if (!car) {
-    return { title: 'Fahrzeug nicht gefunden | AutoNova' };
+    return { title: 'Fahrzeug nicht gefunden' };
   }
 
   const title = getTitle(car);
@@ -69,7 +81,7 @@ export async function generateMetadata({
     `Ihr zuverlässiger Gebrauchtwagenhändler in Ostfriesland.`;
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
-  const carUrl = `${baseUrl}/cars/${car.id}`;
+  const carUrl = `${baseUrl}/cars/${getCarSlug(car)}`;
   const imageUrl = car.images?.[0]
     ? `${baseUrl}${car.images[0].startsWith('/') ? '' : '/'}${car.images[0]}`
     : car.image
@@ -77,7 +89,11 @@ export async function generateMetadata({
       : `${baseUrl}/og-image.jpg`;
 
   return {
-    title: `${title} ${car.year} kaufen | AutoNova Aurich`,
+    // No suffix here — the root layout's `template: "%s | AutoNova Aurich"`
+    // appends the site name automatically. Previously the suffix was added
+    // twice (here and by the template), producing
+    // "… kaufen | AutoNova Aurich | AutoNova Aurich".
+    title: `${title} ${car.year} kaufen`,
     description,
     keywords: [
       title, `${title} kaufen`, `${title} ${car.year}`,
@@ -112,7 +128,7 @@ export default async function CarDetailPage({
 }) {
   const { id } = await params;
   const cars = getCars();
-  const car = cars.find((c) => c.id === id);
+  const car = findCar(cars, id);
 
   if (!car) {
     notFound();
@@ -120,7 +136,7 @@ export default async function CarDetailPage({
 
   const title = getTitle(car);
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
-  const carUrl = `${baseUrl}/cars/${car.id}`;
+  const carUrl = `${baseUrl}/cars/${getCarSlug(car)}`;
   const priceValue = extractPrice(car.price);
 
   // ─── CarForSale JSON-LD ─────────────────────────────────────────────────

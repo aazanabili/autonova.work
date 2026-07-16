@@ -40,6 +40,9 @@ export interface Car {
   featuresKeys?: string[];
   features?: (string | MultiLingualString)[];
   technicalData?: CarTechnicalData[];
+  // URL slug derived from the title (e.g. "ford-fiesta-ecoboost").
+  // Falls back to `id` for older seed entries that pre-date the slug field.
+  slug?: string;
   // Timestamps — auto-set by saveCar(), used by sitemap for lastModified
   createdAt?: string;
   updatedAt?: string;

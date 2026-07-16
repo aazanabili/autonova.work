@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { getCars } from '@/lib/cars-db';
+import { getCarSlug } from '@/lib/cars';
 
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
 
@@ -58,7 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((url): url is string => url !== null);
 
     return {
-      url: `${baseUrl}/cars/${car.id}`,
+      url: `${baseUrl}/cars/${getCarSlug(car)}`,
       lastModified,
       changeFrequency: 'weekly' as const,
       priority: 0.8,
