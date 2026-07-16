@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useLanguage } from '@/hooks/useLanguage';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faLock, faShieldAlt, faCheckCircle, faExclamationTriangle, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
 export default function PasswordChangeForm({ onCancel }: { onCancel: () => void }) {
+  const { t } = useLanguage();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -52,7 +54,7 @@ export default function PasswordChangeForm({ onCancel }: { onCancel: () => void 
     <div className="password-change">
       <button type="button" className="admin-back-btn" onClick={onCancel}>
         <FontAwesomeIcon icon={faArrowLeft} />
-        Back to Dashboard
+        {t('admin.backToDashboard')}
       </button>
 
       <div className="password-change__intro">

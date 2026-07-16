@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/types';
 import { translations } from '@/lib/translations';
+import { useLanguage } from '@/hooks/useLanguage';
 
 interface CarFormProps {
   car: Car | null;
@@ -100,17 +101,20 @@ const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style 
   );
 };
 
-const SECTIONS = [
-  { id: 'general', label: 'General Details' },
-  { id: 'images', label: 'Images' },
-  { id: 'technical', label: 'Technical Specifications' },
-  { id: 'features', label: 'Equipment / Features' },
-  { id: 'description', label: 'Description' },
-] as const;
+const SECTION_IDS = ['general', 'images', 'technical', 'features', 'description'] as const;
 
-type SectionId = (typeof SECTIONS)[number]['id'];
+type SectionId = (typeof SECTION_IDS)[number];
+
+const SECTION_KEYS: Record<SectionId, string> = {
+  general: 'admin.form.section.general',
+  images: 'admin.form.section.images',
+  technical: 'admin.form.section.technical',
+  features: 'admin.form.section.features',
+  description: 'admin.form.section.description',
+};
 
 export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -497,7 +501,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     </div>
   );
 
-  const renderSectionHeader = (id: SectionId, label: string) => (
+  const renderSectionHeader = (id: SectionId) => (
     <button
       type="button"
       className="admin-form__section-header"
@@ -505,7 +509,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       aria-expanded={openSections[id]}
       aria-controls={`section-${id}`}
     >
-      <h3 className="admin-form__section-title">{label}</h3>
+      <h3 className="admin-form__section-title">{t(SECTION_KEYS[id])}</h3>
       <span className="admin-form__section-toggle" aria-hidden="true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="6 9 12 15 18 9"></polyline>
@@ -517,13 +521,13 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
   return (
     <form onSubmit={handleSubmit} className="admin-form">
       <div className="admin-form__section" data-open={openSections.general}>
-        {renderSectionHeader('general', SECTIONS[0].label)}
+        {renderSectionHeader('general')}
         <div className="admin-form__section-body" id="section-general">
-          {renderMultilingualField('Car Title', 'title')}
+          {renderMultilingualField(t('admin.form.title'), 'title')}
 
           <div className="admin-row">
             <div className="admin-field">
-              <label className="admin-field__label" htmlFor="car-price">Price (€)</label>
+              <label className="admin-field__label" htmlFor="car-price">{t('admin.form.price')}</label>
               <input
                 id="car-price"
                 type="text"
@@ -536,8 +540,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
               />
             </div>
             <div className="admin-field">
-              <span className="admin-field__label">Options</span>
-              <div className="admin-checkbox-row">
+              <div className="admin-checkbox-row" style={{ paddingTop: '0.5rem' }}>
                 <label className="admin-checkbox">
                   <input
                     type="checkbox"
@@ -545,7 +548,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                     checked={formData.negotiable}
                     onChange={handleChange}
                   />
-                  Negotiable
+                  {t('admin.form.negotiable')}
                 </label>
                 <label className="admin-checkbox">
                   <input
@@ -554,18 +557,18 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                     checked={formData.featured}
                     onChange={handleChange}
                   />
-                  Featured
+                  {t('admin.form.featured')}
                 </label>
               </div>
             </div>
           </div>
 
-          {renderMultilingualField('Badge (e.g. SOLD, NEW)', 'badge')}
+          {renderMultilingualField(t('admin.form.badge'), 'badge')}
         </div>
       </div>
 
       <div className="admin-form__section" data-open={openSections.images}>
-        {renderSectionHeader('images', SECTIONS[1].label)}
+        {renderSectionHeader('images')}
         <div className="admin-form__section-body" id="section-images">
           <div className="admin-image-grid">
             {formData.images?.map((img, idx) => (
@@ -596,8 +599,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
               <>
                 <p style={{ margin: 0 }}>
                   {uploadProgress
-                    ? `Uploading ${uploadProgress.done} / ${uploadProgress.total} images…`
-                    : 'Preparing upload…'}
+                    ? t('admin.form.uploading').replace('{done}', String(uploadProgress.done)).replace('{total}', String(uploadProgress.total))
+                    : t('admin.form.preparingUpload')}
                 </p>
                 {uploadProgress && (
                   <div className="admin-progress">
@@ -607,12 +610,12 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                     />
                   </div>
                 )}
-                <p className="admin-dropzone__hint">Images are auto-compressed &amp; converted to WebP</p>
+                <p className="admin-dropzone__hint">{t('admin.form.compressionHint')}</p>
               </>
             ) : (
               <>
-                <p style={{ margin: 0 }}>Drag &amp; drop images here, or click to select</p>
-                <p className="admin-dropzone__hint">Auto-compressed to WebP · Multiple files supported</p>
+                <p style={{ margin: 0 }}>{t('admin.form.imagesHint')}</p>
+                <p className="admin-dropzone__hint">{t('admin.form.imagesHint2')}</p>
               </>
             )}
             <input
@@ -629,7 +632,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       </div>
 
       <div className="admin-form__section" data-open={openSections.technical}>
-        {renderSectionHeader('technical', SECTIONS[2].label)}
+        {renderSectionHeader('technical')}
         <div className="admin-form__section-body" id="section-technical">
           <div className="admin-tech-cols-header" aria-hidden="true">
             <div>Property</div>
@@ -656,7 +659,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                         type="text"
                         value={item.value?.[lang] || ''}
                         onChange={(e) => handleTechDataChange(idx, lang, e.target.value)}
-                        placeholder={`${lang.toUpperCase()} value`}
+                        placeholder={t('admin.form.valuePlaceholder').replace('{lang}', lang.toUpperCase())}
                         className="admin-input"
                         style={{ fontSize: '0.85rem' }}
                       />
@@ -670,7 +673,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       </div>
 
       <div className="admin-form__section" data-open={openSections.features}>
-        {renderSectionHeader('features', SECTIONS[3].label)}
+        {renderSectionHeader('features')}
         <div className="admin-form__section-body" id="section-features">
           {formData.features?.map((feature, idx) => (
             <div key={idx} className="admin-feature-row">
@@ -682,7 +685,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                     value={(feature as MultiLingualString)?.[lang] || ''}
                     onChange={(e) => handleFeatureChange(idx, lang, e.target.value)}
                     className="admin-input"
-                    placeholder={`Feature in ${lang.toUpperCase()}`}
+                    placeholder={t('admin.form.featurePlaceholder').replace('{lang}', lang.toUpperCase())}
                   />
                 ))}
               </div>
@@ -697,24 +700,24 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
             </div>
           ))}
           <button type="button" className="admin-add-btn" onClick={addFeature}>
-            + Add Feature
+            {t('admin.form.addFeature')}
           </button>
         </div>
       </div>
 
       <div className="admin-form__section" data-open={openSections.description}>
-        {renderSectionHeader('description', SECTIONS[4].label)}
+        {renderSectionHeader('description')}
         <div className="admin-form__section-body" id="section-description">
-          {renderMultilingualField('Detailed Description', 'description', true)}
+          {renderMultilingualField(t('admin.form.detailedDescription'), 'description', true)}
         </div>
       </div>
 
       <div className="admin-form__footer">
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={loading || uploading}>
-          Cancel
+          {t('admin.form.cancel')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={loading || uploading}>
-          {loading ? 'Saving...' : 'Save Car'}
+          {loading ? t('admin.form.saving') : t('admin.form.save')}
         </button>
       </div>
     </form>

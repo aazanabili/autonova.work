@@ -6,10 +6,12 @@ import { Car } from '@/types';
 import CarForm from './CarForm';
 import PasswordChangeForm from './PasswordChangeForm';
 import BackToTopButton from './BackButton';
+import { useLanguage } from '@/hooks/useLanguage';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faSignOutAlt, faShieldAlt, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
 export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) {
+  const { t, language } = useLanguage();
   const [cars, setCars] = useState<Car[]>(initialCars);
   const [editingCar, setEditingCar] = useState<Car | null>(null);
   const [isAdding, setIsAdding] = useState(false);
@@ -59,7 +61,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
     <div className="container admin-page">
       <div className="glass-panel admin-header">
         <h1 className="admin-header__title">
-          Admin <span className="text-gradient">Dashboard</span>
+          <span className="text-gradient">{t('admin.dashboard')}</span>
         </h1>
         <div className="admin-header__actions">
           <button
@@ -67,19 +69,19 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
             onClick={() => setIsChangingPassword(!isChangingPassword)}
             aria-pressed={isChangingPassword}
           >
-            <FontAwesomeIcon icon={faShieldAlt} /> Security
+            <FontAwesomeIcon icon={faShieldAlt} /> {t('admin.security')}
           </button>
           <button
             className="btn btn-primary"
             onClick={() => { setIsAdding(true); setIsChangingPassword(false); }}
           >
-            <FontAwesomeIcon icon={faPlus} /> Add Car
+            <FontAwesomeIcon icon={faPlus} /> {t('admin.addCar')}
           </button>
           <button
             className="btn btn-secondary"
             onClick={handleLogout}
           >
-            <FontAwesomeIcon icon={faSignOutAlt} /> Logout
+            <FontAwesomeIcon icon={faSignOutAlt} /> {t('admin.logout')}
           </button>
         </div>
       </div>
@@ -96,7 +98,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
             className="admin-back-btn"
           >
             <FontAwesomeIcon icon={faArrowLeft} />
-            Back to Dashboard
+            {t('admin.backToDashboard')}
           </button>
           <CarForm
             car={editingCar}
@@ -108,18 +110,20 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
       ) : (
         <div className="glass-panel" style={{ padding: '1.5rem' }}>
           <h2 className="admin-section-title">
-            Manage Your Fleet
+            {t('admin.manageFleet')}
             <span className="admin-section-title__hint">
-              {cars.length} {cars.length === 1 ? 'car' : 'cars'}
+              {cars.length === 1
+                ? t('admin.carsCount').split('|')[0].replace('{count}', String(cars.length)).trim()
+                : t('admin.carsCount').split('|')[1].replace('{count}', String(cars.length)).trim()}
             </span>
           </h2>
 
           <div className="admin-fleet-grid">
             {cars.map(car => {
-              const title = typeof car.title === 'string' ? car.title : (car.title?.en || 'Unnamed Car');
+              const title = typeof car.title === 'string' ? car.title : (car.title?.[language] || car.title?.en || 'Unnamed Car');
               const badgeText = typeof car.badge === 'string'
                 ? car.badge
-                : car.badge?.en;
+                : car.badge?.[language] || car.badge?.en;
 
               return (
                 <article key={car.id} className="admin-fleet-card">
@@ -142,7 +146,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
                         className="btn btn-secondary"
                         onClick={() => setEditingCar(car)}
                       >
-                        Edit
+                        {t('admin.form.edit')}
                       </button>
                       <button
                         type="button"
@@ -150,7 +154,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
                         onClick={() => handleDelete(car.id)}
                         style={{ borderColor: 'rgba(255, 77, 77, 0.6)', color: '#ff4d4d' }}
                       >
-                        Delete
+                        {t('admin.form.delete')}
                       </button>
                     </div>
                   </div>
@@ -161,7 +165,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
 
           {cars.length === 0 && (
             <div className="admin-empty">
-              <p style={{ margin: 0 }}>No cars found. Click &ldquo;Add Car&rdquo; to get started.</p>
+              <p style={{ margin: 0 }}>{t('admin.emptyState')}</p>
             </div>
           )}
         </div>

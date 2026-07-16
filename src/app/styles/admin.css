@@ -59,6 +59,11 @@
     margin: 0;
     letter-spacing: 1px;
     line-height: 1;
+    color: var(--text-white);
+}
+
+[data-theme="light"] .admin-header__title {
+    color: #0d1e33;
 }
 
 .admin-header__actions {
@@ -82,6 +87,11 @@
     align-items: center;
     gap: 0.75rem;
     flex-wrap: wrap;
+    color: var(--text-white);
+}
+
+[data-theme="light"] .admin-section-title {
+    color: #0d1e33;
 }
 
 .admin-section-title__hint {
@@ -277,10 +287,23 @@
     gap: 1rem;
     background: rgba(66, 165, 245, 0.04);
     transition: background 0.25s ease;
+    color: var(--text-white);
+    border: none;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+}
+
+[dir="rtl"] .admin-form__section-header {
+    text-align: right;
 }
 
 .admin-form__section-header:hover {
     background: rgba(66, 165, 245, 0.08);
+}
+
+[data-theme="light"] .admin-form__section-header {
+    color: #0d1e33;
 }
 
 .admin-form__section-title {
@@ -292,6 +315,7 @@
     gap: 0.6rem;
     flex: 1;
     min-width: 0;
+    color: inherit;
 }
 
 .admin-form__section-title .fa-icon,
@@ -313,6 +337,7 @@
     border-radius: 8px;
     transition: transform 0.25s ease, background 0.25s ease;
     flex-shrink: 0;
+    cursor: pointer;
 }
 
 .admin-form__section-toggle:hover {
@@ -441,6 +466,11 @@
     gap: 0.5rem;
     cursor: pointer;
     font-size: 0.9rem;
+    color: var(--text-white);
+}
+
+[data-theme="light"] .admin-checkbox {
+    color: #0d1e33;
 }
 
 .admin-checkbox input {
@@ -587,6 +617,11 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    color: var(--text-white);
+}
+
+[data-theme="light"] .admin-tech-cols-header {
+    color: #0d1e33;
 }
 
 /* ── Features (Ausstattung) list ──────────────────────────── */
@@ -688,6 +723,11 @@
     align-items: center;
     gap: 0.75rem;
     flex-wrap: wrap;
+    color: var(--text-white);
+}
+
+[data-theme="light"] .password-change__intro h2 {
+    color: #0d1e33;
 }
 
 .password-change__intro p {
