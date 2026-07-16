@@ -395,13 +395,6 @@
     box-sizing: border-box;
 }
 
-/* Arabic text in any textarea is right-aligned and uses the Arabic font */
-.admin-textarea:lang(ar),
-.admin-textarea[dir="rtl"] {
-    text-align: right;
-    font-family: 'Noto Sans Arabic', var(--font-manrope), sans-serif;
-}
-
 [data-theme="light"] .admin-input,
 [data-theme="light"] .admin-textarea {
     background: rgba(255, 255, 255, 0.7);
@@ -649,24 +642,12 @@
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--accent-blue);
-    text-align: end;
-}
-
-/* In RTL, push the property label to the right edge of its cell */
-[dir="rtl"] .admin-tech-row__label {
-    flex-direction: row-reverse;
-    justify-content: flex-end;
 }
 
 .admin-tech-row__values {
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.5rem;
-    min-width: 0;
-}
-
-.admin-tech-row__values > * {
-    min-width: 0;
 }
 
 .admin-tech-cols-header {
@@ -681,18 +662,10 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: var(--text-white);
-    text-align: end;
 }
 
 [data-theme="light"] .admin-tech-cols-header {
     color: #0d1e33;
-}
-
-/* In RTL, the Arabic column header is the first one (visually rightmost
-   is still "PROPERTY"). Headers inherit the grid's auto-reverse in RTL,
-   but each header text should align to the end of its cell. */
-[dir="rtl"] .admin-tech-cols-header > div {
-    text-align: end;
 }
 
 /* ── Features (Ausstattung) list ──────────────────────────── */
@@ -898,10 +871,6 @@
     .admin-tech-row__values {
         grid-template-columns: 1fr 1fr 1fr;
         gap: 0.75rem;
-        /* Span the 3 value columns (2, 3, 4) of the parent tech-row grid
-           so the subgrid below aligns perfectly with the
-           ENGLISH / DEUTSCH / العربية header columns above. */
-        grid-column: 2 / -1;
     }
 
     .admin-feature-row {
