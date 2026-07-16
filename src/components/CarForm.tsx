@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/types';
-import { useLanguage } from '@/hooks/useLanguage';
 import { translations } from '@/lib/translations';
 
 interface CarFormProps {
@@ -47,7 +46,6 @@ const DEFAULT_SPECS = ICON_SPEC_KEYS.map(key => {
   };
 });
 
-// Helper for resolving data values (handles keys, strings, or objects)
 const resolveValue = (item: any): MultiLingualString => {
   if (!item) return { ...DEFAULT_MULTILINGUAL };
   if (item.valueKey) {
@@ -57,7 +55,6 @@ const resolveValue = (item: any): MultiLingualString => {
       ar: (translations.ar as any)[item.valueKey] || item.valueKey
     };
   }
-  // If it's a key that looks like a translation key but is stored in 'value' field
   if (typeof item.value === 'string' && item.value.includes('.')) {
     const key = item.value;
     const resolved = {
@@ -65,23 +62,20 @@ const resolveValue = (item: any): MultiLingualString => {
       de: (translations.de as any)[key] || key,
       ar: (translations.ar as any)[key] || key
     };
-    // Only return if it actually resolved to something else (sanity check)
     if (resolved.en !== key) return resolved;
   }
   if (typeof item.value === 'string') {
     return { en: item.value, de: item.value, ar: item.value };
   }
-  // If item is already an object but might be missing languages
   if (typeof item === 'object' && (item.en || item.de || item.ar)) {
     return { ...DEFAULT_MULTILINGUAL, ...item };
   }
   return { ...DEFAULT_MULTILINGUAL, ...(item.value || {}) };
 };
 
-// Custom component for auto-expanding textarea (DECLARED OUTSIDE TO PREVENT RE-MOUNTING)
 const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style }: any) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  
+
   const adjustHeight = () => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -97,9 +91,7 @@ const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style 
     <textarea
       ref={textareaRef}
       value={value}
-      onChange={(e) => {
-        onChange(e.target.value);
-      }}
+      onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       className={className}
       rows={3}
@@ -108,27 +100,52 @@ const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style 
   );
 };
 
+const SECTIONS = [
+  { id: 'general', label: 'General Details' },
+  { id: 'images', label: 'Images' },
+  { id: 'technical', label: 'Technical Specifications' },
+  { id: 'features', label: 'Equipment / Features' },
+  { id: 'description', label: 'Description' },
+] as const;
+
+type SectionId = (typeof SECTIONS)[number]['id'];
+
 export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
-  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
+  const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>(() => {
+    const initial: Record<SectionId, boolean> = {
+      general: true,
+      images: true,
+      technical: true,
+      features: false,
+      description: false,
+    };
+    if (car) {
+      initial.general = true;
+      initial.images = true;
+      initial.technical = false;
+      initial.features = false;
+      initial.description = false;
+    }
+    return initial;
+  });
 
   const [formData, setFormData] = useState<Car>(() => {
     if (car) {
       const existingSpecs = car.specs || [];
       const existingTech = car.technicalData || [];
 
-      // Improved lookup helper
       const findItem = (list: any[], key: string) => {
         const altKey1 = key.replace('cars.tech.', 'cars.specs.').replace('cars.', 'cars.specs.');
         const altKey2 = key.startsWith('cars.tech.') ? key.replace('cars.tech.', 'cars.') : key.replace('cars.', 'cars.tech.');
         const lastPart = key.split('.').pop();
 
-        return list.find(it => 
-          it.labelKey === key || 
-          it.labelKey === altKey1 || 
+        return list.find(it =>
+          it.labelKey === key ||
+          it.labelKey === altKey1 ||
           it.labelKey === altKey2 ||
           (it.labelKey && it.labelKey.endsWith('.' + lastPart))
         );
@@ -139,7 +156,6 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         return found ? { ...ds, value: resolveValue(found) } : ds;
       });
 
-      // Existing features handling
       let processedFeatures: MultiLingualString[] = [];
       if (car.features) {
         processedFeatures = car.features.map(f => {
@@ -147,23 +163,23 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
           return { ...DEFAULT_MULTILINGUAL, ...f };
         });
       } else if (car.featuresKeys && car.featuresKeys.length > 0) {
-        processedFeatures = car.featuresKeys.map(k => ({ 
+        processedFeatures = car.featuresKeys.map(k => ({
           en: (translations.en as Record<string, string>)[k] || k,
           de: (translations.de as Record<string, string>)[k] || k,
           ar: (translations.ar as Record<string, string>)[k] || k
         }));
       }
 
-      const resolvedTitle = car.titleKey 
-        ? resolveValue({ valueKey: car.titleKey }) 
+      const resolvedTitle = car.titleKey
+        ? resolveValue({ valueKey: car.titleKey })
         : resolveValue({ value: car.title });
 
-      const resolvedDescription = car.descriptionKey 
-        ? resolveValue({ valueKey: car.descriptionKey }) 
+      const resolvedDescription = car.descriptionKey
+        ? resolveValue({ valueKey: car.descriptionKey })
         : resolveValue({ value: car.description });
 
-      const resolvedBadge = car.badgeKey 
-        ? resolveValue({ valueKey: car.badgeKey }) 
+      const resolvedBadge = car.badgeKey
+        ? resolveValue({ valueKey: car.badgeKey })
         : resolveValue({ value: car.badge });
 
       return {
@@ -177,7 +193,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         technicalData: STANDARD_TECH_PROPS.map(prop => {
           const foundInTech = findItem(existingTech, prop.key);
           const foundInSpecs = findItem(existingSpecs, prop.key);
-          
+
           return {
             labelKey: prop.key,
             label: {
@@ -190,7 +206,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         }),
       };
     }
-    
+
     return {
       id: crypto.randomUUID(),
       title: { ...DEFAULT_MULTILINGUAL },
@@ -218,6 +234,10 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     } as unknown as Car;
   });
 
+  const toggleSection = (id: SectionId) => {
+    setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
     // @ts-ignore
@@ -235,15 +255,6 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         ...prev,
         [field]: { ...DEFAULT_MULTILINGUAL, ...current, [lang]: value }
       };
-    });
-  };
-
-  const handleSpecChange = (idx: number, lang: Language, value: string) => {
-    setFormData(prev => {
-      const newSpecs = [...prev.specs];
-      const currentVal = newSpecs[idx].value as MultiLingualString;
-      newSpecs[idx] = { ...newSpecs[idx], value: { ...currentVal, [lang]: value } };
-      return { ...prev, specs: newSpecs };
     });
   };
 
@@ -268,42 +279,25 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     });
   };
 
-  const addTechDataItem = () => {
-    setFormData(prev => ({
-      ...prev,
-      technicalData: [...(prev.technicalData || []), { label: { ...DEFAULT_MULTILINGUAL }, value: { ...DEFAULT_MULTILINGUAL } }]
-    }));
-  };
-
-  const removeTechDataItem = (idx: number) => {
-    setFormData(prev => {
-      const next = [...(prev.technicalData || [])];
-      next.splice(idx, 1);
-      return { ...prev, technicalData: next };
-    });
-  };
-
-  const handleTechDataChange = (idx: number, part: 'label' | 'value', lang: Language, value: string) => {
+  const handleTechDataChange = (idx: number, lang: Language, value: string) => {
     setFormData(prev => {
       const next = [...(prev.technicalData || [])];
       // @ts-ignore
-      const currentPart = next[idx][part] as MultiLingualString;
-      next[idx] = { ...next[idx], [part]: { ...currentPart, [lang]: value } };
+      const currentVal = next[idx].value as MultiLingualString;
+      next[idx] = { ...next[idx], value: { ...currentVal, [lang]: value } };
       return { ...prev, technicalData: next };
     });
   };
 
-  // ── Client-side compression before upload ──────────────────────────────────
   const compressImageClient = (file: File): Promise<Blob> => {
     return new Promise((resolve) => {
-      // Skip compression for small files < 300KB — not worth the CPU cost
       if (file.size < 300 * 1024) { resolve(file); return; }
 
       const img = new Image();
       const url = URL.createObjectURL(file);
       img.onload = () => {
         URL.revokeObjectURL(url);
-        const MAX = 1800; // cap before sending to server
+        const MAX = 1800;
         let { width, height } = img;
         if (width > MAX) { height = Math.round(height * MAX / width); width = MAX; }
         if (height > MAX) { width = Math.round(width * MAX / height); height = MAX; }
@@ -317,7 +311,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         canvas.toBlob(
           (blob) => resolve(blob || file),
           'image/jpeg',
-          0.82   // ~82% JPEG quality — sharp will re-encode to WebP server-side
+          0.82
         );
       };
       img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
@@ -325,7 +319,6 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     });
   };
 
-  // ── Single file upload (compressed first) ─────────────────────────────────
   const uploadFile = async (file: File): Promise<string | null> => {
     const carId = formData.id;
     if (!carId) {
@@ -359,17 +352,15 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     }
   };
 
-  // ── Parallel batch upload with progress tracking ───────────────────────────
   const uploadFiles = async (files: File[]) => {
     if (!files.length) return;
     setUploading(true);
     setUploadProgress({ done: 0, total: files.length });
 
-    const CONCURRENCY = 3; // upload up to 3 at once
+    const CONCURRENCY = 3;
     const results: (string | null)[] = new Array(files.length).fill(null);
     let done = 0;
 
-    // Process in batches of CONCURRENCY
     for (let i = 0; i < files.length; i += CONCURRENCY) {
       const batch = files.slice(i, i + CONCURRENCY);
       const batchResults = await Promise.all(
@@ -435,8 +426,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
 
     try {
       const isEditing = !!car;
-      
-      // Sync specs from technicalData before saving
+
       const updatedSpecs = DEFAULT_SPECS.map(spec => {
         const found = formData.technicalData?.find((it: any) => it.labelKey === spec.labelKey || (it.label?.en && it.label.en === (translations.en as any)[spec.labelKey]));
         return {
@@ -445,7 +435,6 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
         };
       });
 
-      // Also sync top-level year and mileage if they changed in the table
       const yearSpec = updatedSpecs.find(s => s.labelKey === 'cars.registration');
       const mileageSpec = updatedSpecs.find(s => s.labelKey === 'cars.mileage');
 
@@ -477,21 +466,21 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       setLoading(false);
     }
   };
-  
-  // Helper bindings
-  const renderMultiLingualInput = (label: string, field: keyof Car, isTextArea = false) => (
-    <div style={{ marginBottom: '1.5rem' }}>
-      <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>{label}</label>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+
+  const renderMultilingualField = (label: string, field: keyof Car, isTextArea = false) => (
+    <div className="admin-field">
+      <span className="admin-field__label">{label}</span>
+      <div className="admin-multilingual">
         {LANGUAGES.map(lang => (
-          <div key={`${field}-${lang}`}>
-            <div style={{ fontSize: '0.8rem', color: 'var(--primary-color)', marginBottom: '0.2rem', textTransform: 'uppercase' }}>{lang}</div>
+          <div key={`${field}-${lang}`} className="admin-multilingual__lang">
+            <span className="admin-multilingual__tag">{lang}</span>
             {isTextArea ? (
               <AutoExpandingTextarea
                 value={(formData[field] as MultiLingualString)?.[lang] || ''}
                 onChange={(val: string) => handleMultilingualChange(field, lang, val)}
-                className="admin-input"
-                style={{ width: '100%', resize: 'none' }}
+                className="admin-textarea"
+                style={{ width: '100%' }}
+                placeholder={`${label} (${lang.toUpperCase()})`}
               />
             ) : (
               <input
@@ -499,7 +488,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                 value={(formData[field] as MultiLingualString)?.[lang] || ''}
                 onChange={(e) => handleMultilingualChange(field, lang, e.target.value)}
                 className="admin-input"
-                style={{ width: '100%' }}
+                placeholder={`${label} (${lang.toUpperCase()})`}
               />
             )}
           </div>
@@ -508,220 +497,219 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     </div>
   );
 
-  return (
-    <form onSubmit={handleSubmit} className="car-form" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      
-      <style>{`
-        .admin-input {
-          padding: 0.75rem 1rem;
-          border-radius: 8px;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          background: rgba(0, 0, 0, 0.2);
-          color: var(--text-light);
-          outline: none;
-          font-family: inherit;
-        }
-        .admin-input:focus {
-          border-color: var(--primary-color);
-        }
-        .dropzone {
-          border: 2px dashed rgba(255, 255, 255, 0.2);
-          border-radius: 12px;
-          padding: 3rem 1rem;
-          text-align: center;
-          cursor: pointer;
-          transition: all 0.3s ease;
-          background: rgba(0, 0, 0, 0.2);
-        }
-        .dropzone.drag-active, .dropzone:hover {
-          border-color: var(--primary-color);
-          background: rgba(var(--primary-color-rgb, 14, 165, 233), 0.1);
-        }
-      `}</style>
-      
-      <div className="form-section">
-        <h3 style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>General Details</h3>
-        
-        {renderMultiLingualInput('Car Title', 'title')}
-        
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', paddingBottom: '1rem' }}>
-          <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Price (€)</label>
-            <input type="text" name="price" value={formData.price} onChange={handleChange} className="admin-input" style={{ width: '100%' }} required placeholder="e.g. 15.900" />
-          </div>
-          <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', paddingTop: '1.5rem' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-              <input type="checkbox" name="negotiable" checked={formData.negotiable} onChange={handleChange} style={{ width: '1.2rem', height: '1.2rem' }} />
-              Negotiable
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-              <input type="checkbox" name="featured" checked={formData.featured} onChange={handleChange} style={{ width: '1.2rem', height: '1.2rem' }} />
-              Featured (Homepage)
-            </label>
-          </div>
-        </div>
+  const renderSectionHeader = (id: SectionId, label: string) => (
+    <button
+      type="button"
+      className="admin-form__section-header"
+      onClick={() => toggleSection(id)}
+      aria-expanded={openSections[id]}
+      aria-controls={`section-${id}`}
+    >
+      <h3 className="admin-form__section-title">{label}</h3>
+      <span className="admin-form__section-toggle" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </span>
+    </button>
+  );
 
-        {renderMultiLingualInput('Badge (e.g. SOLD, NEW)', 'badge')}
+  return (
+    <form onSubmit={handleSubmit} className="admin-form">
+      <div className="admin-form__section" data-open={openSections.general}>
+        {renderSectionHeader('general', SECTIONS[0].label)}
+        <div className="admin-form__section-body" id="section-general">
+          {renderMultilingualField('Car Title', 'title')}
+
+          <div className="admin-row">
+            <div className="admin-field">
+              <label className="admin-field__label" htmlFor="car-price">Price (€)</label>
+              <input
+                id="car-price"
+                type="text"
+                name="price"
+                value={formData.price}
+                onChange={handleChange}
+                className="admin-input"
+                required
+                placeholder="e.g. 15.900"
+              />
+            </div>
+            <div className="admin-field">
+              <span className="admin-field__label">Options</span>
+              <div className="admin-checkbox-row">
+                <label className="admin-checkbox">
+                  <input
+                    type="checkbox"
+                    name="negotiable"
+                    checked={formData.negotiable}
+                    onChange={handleChange}
+                  />
+                  Negotiable
+                </label>
+                <label className="admin-checkbox">
+                  <input
+                    type="checkbox"
+                    name="featured"
+                    checked={formData.featured}
+                    onChange={handleChange}
+                  />
+                  Featured
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {renderMultilingualField('Badge (e.g. SOLD, NEW)', 'badge')}
+        </div>
       </div>
 
-      {/* DRAG & DROP IMAGES */}
-      <div className="form-section">
-        <h3 style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>Images</h3>
-        
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-          {formData.images?.map((img, idx) => (
-            <div key={idx} style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden', background: '#111', aspectRatio: '16/9' }}>
-              <img src={img} alt={`Img ${idx}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      <div className="admin-form__section" data-open={openSections.images}>
+        {renderSectionHeader('images', SECTIONS[1].label)}
+        <div className="admin-form__section-body" id="section-images">
+          <div className="admin-image-grid">
+            {formData.images?.map((img, idx) => (
+              <div key={idx} className="admin-image-thumb">
+                <img src={img} alt={`Image ${idx + 1}`} />
+                <button
+                  type="button"
+                  className="admin-image-thumb__remove"
+                  onClick={() => removeImage(idx)}
+                  aria-label={`Remove image ${idx + 1}`}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div
+            className={`admin-dropzone ${dragActive ? 'drag-active' : ''}`}
+            onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setDragActive(true); }}
+            onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setDragActive(false); }}
+            onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+            onDrop={handleDrop}
+            onClick={() => !uploading && document.getElementById('fileUpload')?.click()}
+            style={{ cursor: uploading ? 'not-allowed' : 'pointer' }}
+          >
+            {uploading ? (
+              <>
+                <p style={{ margin: 0 }}>
+                  {uploadProgress
+                    ? `Uploading ${uploadProgress.done} / ${uploadProgress.total} images…`
+                    : 'Preparing upload…'}
+                </p>
+                {uploadProgress && (
+                  <div className="admin-progress">
+                    <div
+                      className="admin-progress__bar"
+                      style={{ width: `${(uploadProgress.done / uploadProgress.total) * 100}%` }}
+                    />
+                  </div>
+                )}
+                <p className="admin-dropzone__hint">Images are auto-compressed &amp; converted to WebP</p>
+              </>
+            ) : (
+              <>
+                <p style={{ margin: 0 }}>Drag &amp; drop images here, or click to select</p>
+                <p className="admin-dropzone__hint">Auto-compressed to WebP · Multiple files supported</p>
+              </>
+            )}
+            <input
+              type="file"
+              id="fileUpload"
+              multiple
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={handleFileInput}
+              disabled={uploading}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="admin-form__section" data-open={openSections.technical}>
+        {renderSectionHeader('technical', SECTIONS[2].label)}
+        <div className="admin-form__section-body" id="section-technical">
+          <div className="admin-tech-cols-header" aria-hidden="true">
+            <div>Property</div>
+            <div>English</div>
+            <div>Deutsch</div>
+            <div>العربية</div>
+          </div>
+
+          <div className="admin-tech-table">
+            {(formData.technicalData || []).map((item: any, idx) => {
+              const standardProp = STANDARD_TECH_PROPS.find(p => p.key === item.labelKey);
+
+              return (
+                <div key={idx} className="admin-tech-row">
+                  <div className="admin-tech-row__label">
+                    <i className={`fas ${standardProp?.icon}`} aria-hidden="true"></i>
+                    <span>{item.label?.en}</span>
+                  </div>
+
+                  <div className="admin-tech-row__values">
+                    {LANGUAGES.map(lang => (
+                      <input
+                        key={lang}
+                        type="text"
+                        value={item.value?.[lang] || ''}
+                        onChange={(e) => handleTechDataChange(idx, lang, e.target.value)}
+                        placeholder={`${lang.toUpperCase()} value`}
+                        className="admin-input"
+                        style={{ fontSize: '0.85rem' }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="admin-form__section" data-open={openSections.features}>
+        {renderSectionHeader('features', SECTIONS[3].label)}
+        <div className="admin-form__section-body" id="section-features">
+          {formData.features?.map((feature, idx) => (
+            <div key={idx} className="admin-feature-row">
+              <div className="admin-feature-row__inputs">
+                {LANGUAGES.map(lang => (
+                  <input
+                    key={lang}
+                    type="text"
+                    value={(feature as MultiLingualString)?.[lang] || ''}
+                    onChange={(e) => handleFeatureChange(idx, lang, e.target.value)}
+                    className="admin-input"
+                    placeholder={`Feature in ${lang.toUpperCase()}`}
+                  />
+                ))}
+              </div>
               <button
                 type="button"
-                onClick={() => removeImage(idx)}
-                style={{ position: 'absolute', top: '5px', right: '5px', background: 'rgba(255,0,0,0.8)', color: 'white', border: 'none', borderRadius: '50%', width: '25px', height: '25px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '12px' }}
+                className="admin-feature-row__remove"
+                onClick={() => removeFeature(idx)}
+                aria-label={`Remove feature ${idx + 1}`}
               >
                 ✕
               </button>
             </div>
           ))}
-        </div>
-
-        <div
-          className={`dropzone ${dragActive ? 'drag-active' : ''}`}
-          onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setDragActive(true); }}
-          onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setDragActive(false); }}
-          onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
-          onDrop={handleDrop}
-          onClick={() => !uploading && document.getElementById('fileUpload')?.click()}
-          style={{ cursor: uploading ? 'not-allowed' : 'pointer' }}
-        >
-          {uploading ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
-              <p style={{ margin: 0 }}>
-                {uploadProgress
-                  ? `Uploading ${uploadProgress.done} / ${uploadProgress.total} images…`
-                  : 'Preparing upload…'}
-              </p>
-              {uploadProgress && (
-                <div style={{ width: '80%', maxWidth: '300px', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
-                  <div style={{
-                    height: '100%',
-                    width: `${(uploadProgress.done / uploadProgress.total) * 100}%`,
-                    background: 'var(--primary-color)',
-                    borderRadius: '3px',
-                    transition: 'width 0.3s ease',
-                  }} />
-                </div>
-              )}
-              <p style={{ margin: 0, fontSize: '0.8rem', opacity: 0.6 }}>Images are auto-compressed &amp; converted to WebP</p>
-            </div>
-          ) : (
-            <>
-              <p style={{ margin: 0 }}>Drag &amp; drop images here, or click to select</p>
-              <p style={{ margin: '0.4rem 0 0', fontSize: '0.8rem', opacity: 0.5 }}>Auto-compressed to WebP · Multiple files supported</p>
-            </>
-          )}
-          <input
-            type="file"
-            id="fileUpload"
-            multiple
-            accept="image/*"
-            style={{ display: 'none' }}
-            onChange={handleFileInput}
-            disabled={uploading}
-          />
+          <button type="button" className="admin-add-btn" onClick={addFeature}>
+            + Add Feature
+          </button>
         </div>
       </div>
 
-      {/* TECHNICAL SPECS (ICONS) REMOVED - NOW DERIVED FROM TABLE */}
-
-      {/* DETAILED TECHNICAL DATA - REDESIGNED FOR SIMPLICITY */}
-      <div className="form-section">
-        <h3 style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem', marginBottom: '1.5rem' }}>
-          Technical Specifications
-        </h3>
-
-        {/* Header for the grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr 1fr 1fr 40px', gap: '1rem', marginBottom: '0.5rem', padding: '0 0.5rem', opacity: 0.6, fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase' }}>
-          <div>Property</div>
-          <div>English</div>
-          <div>Deutsch</div>
-          <div>العربية</div>
-          <div></div>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          {(formData.technicalData || []).map((item: any, idx) => {
-            const standardProp = STANDARD_TECH_PROPS.find(p => p.key === item.labelKey);
-
-            return (
-              <div 
-                key={idx} 
-                className="tech-data-row"
-                style={{ 
-                  display: 'grid', 
-                  gridTemplateColumns: '170px 1fr 1fr 1fr', 
-                  gap: '1rem', 
-                  alignItems: 'center',
-                  background: 'rgba(var(--primary-color-rgb), 0.03)',
-                  padding: '0.5rem',
-                  borderBottom: '1px solid rgba(255,255,255,0.05)'
-                }}
-              >
-                {/* Property Label */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <i className={`fas ${standardProp?.icon}`} style={{ color: 'var(--primary-color)', width: '1.2rem' }}></i>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>{item.label?.en}</span>
-                </div>
-
-                {/* Multilingual Values */}
-                {LANGUAGES.map(lang => (
-                  <input 
-                    key={lang}
-                    type="text" 
-                    value={item.value?.[lang] || ''} 
-                    onChange={(e) => handleTechDataChange(idx, 'value', lang, e.target.value)}
-                    placeholder={`${lang.toUpperCase()} Value...`}
-                    className="admin-input"
-                    style={{ width: '100%', fontSize: '0.85rem', padding: '0.4rem' }}
-                  />
-                ))}
-              </div>
-            );
-          })}
+      <div className="admin-form__section" data-open={openSections.description}>
+        {renderSectionHeader('description', SECTIONS[4].label)}
+        <div className="admin-form__section-body" id="section-description">
+          {renderMultilingualField('Detailed Description', 'description', true)}
         </div>
       </div>
 
-      {/* EQUIPMENT (FEATURES) */}
-      <div className="form-section">
-        <h3 style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>Equipment / Ausstattung</h3>
-        {formData.features?.map((feature, idx) => (
-          <div key={idx} style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', alignItems: 'flex-start' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', flex: 1 }}>
-              {LANGUAGES.map(lang => (
-                <div key={lang}>
-                  <input
-                    type="text"
-                    value={(feature as MultiLingualString)?.[lang] || ''}
-                    onChange={(e) => handleFeatureChange(idx, lang, e.target.value)}
-                    className="admin-input"
-                    style={{ width: '100%' }}
-                    placeholder={`Feature in ${lang}`}
-                  />
-                </div>
-              ))}
-            </div>
-            <button type="button" className="btn btn-secondary" style={{ padding: '0.75rem', borderColor: '#ff4d4d', color: '#ff4d4d' }} onClick={() => removeFeature(idx)}>
-              ✕
-            </button>
-          </div>
-        ))}
-        <button type="button" className="btn btn-secondary" style={{ marginTop: '0.5rem' }} onClick={addFeature}>+ Add Feature</button>
-      </div>
-
-      <div className="form-section">
-        <h3 style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>Description</h3>
-        {renderMultiLingualInput('Detailed Description', 'description', true)}
-      </div>
-
-      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '2rem' }}>
+      <div className="admin-form__footer">
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={loading || uploading}>
           Cancel
         </button>

@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { Car } from '@/types';
 import CarForm from './CarForm';
 import PasswordChangeForm from './PasswordChangeForm';
+import BackToTopButton from './BackButton';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faSignOutAlt, faShieldAlt } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faSignOutAlt, faShieldAlt, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
 export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) {
   const [cars, setCars] = useState<Car[]>(initialCars);
@@ -17,12 +18,12 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
 
   const handleLogout = async () => {
     await fetch('/api/admin/logout', { method: 'POST' });
-    router.refresh(); // This will trigger layout to redirect
+    router.refresh();
   };
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this car?')) return;
-    
+
     try {
       const res = await fetch(`/api/admin/cars?id=${id}`, { method: 'DELETE' });
       if (res.ok) {
@@ -49,109 +50,118 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
     setIsAdding(false);
   };
 
+  const exitForm = () => {
+    setIsAdding(false);
+    setEditingCar(null);
+  };
+
   return (
-    <div className="container" style={{ position: 'relative', zIndex: 10 }}>
-      {/* Dashboard Header */}
-      <div className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem', marginBottom: '2rem' }}>
-        <h1 style={{ fontFamily: 'var(--font-bebas)', fontSize: '2.5rem', margin: 0 }}>
+    <div className="container admin-page">
+      <div className="glass-panel admin-header">
+        <h1 className="admin-header__title">
           Admin <span className="text-gradient">Dashboard</span>
         </h1>
-        <div style={{ display: 'flex', gap: '1rem' }}>
-          <button className="btn btn-secondary" onClick={() => setIsChangingPassword(!isChangingPassword)}>
+        <div className="admin-header__actions">
+          <button
+            className="btn btn-secondary"
+            onClick={() => setIsChangingPassword(!isChangingPassword)}
+            aria-pressed={isChangingPassword}
+          >
             <FontAwesomeIcon icon={faShieldAlt} /> Security
           </button>
-          <button className="btn btn-primary" onClick={() => { setIsAdding(true); setIsChangingPassword(false); }}>
+          <button
+            className="btn btn-primary"
+            onClick={() => { setIsAdding(true); setIsChangingPassword(false); }}
+          >
             <FontAwesomeIcon icon={faPlus} /> Add Car
           </button>
-          <button className="btn btn-secondary" onClick={handleLogout} style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
+          <button
+            className="btn btn-secondary"
+            onClick={handleLogout}
+          >
             <FontAwesomeIcon icon={faSignOutAlt} /> Logout
           </button>
         </div>
       </div>
 
-      {/* Main Content Area */}
       {isChangingPassword ? (
-        <div className="glass-panel" style={{ padding: '2rem' }}>
+        <div className="glass-panel" style={{ padding: '1.5rem' }}>
           <PasswordChangeForm onCancel={() => setIsChangingPassword(false)} />
         </div>
       ) : isAdding || editingCar ? (
-        <div className="glass-panel" style={{ padding: '2rem' }}>
-          <button 
-            onClick={() => { setIsAdding(false); setEditingCar(null); }}
-            className="btn btn-secondary"
-            style={{ 
-              marginBottom: '2rem', 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '0.5rem',
-              padding: '0.75rem 1.5rem',
-              fontSize: '1rem'
-            }}
+        <div className="glass-panel" style={{ padding: '1.25rem' }}>
+          <button
+            type="button"
+            onClick={exitForm}
+            className="admin-back-btn"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 12H5"></path>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
+            <FontAwesomeIcon icon={faArrowLeft} />
             Back to Dashboard
           </button>
-          <CarForm 
-            car={editingCar} 
-            onSave={handleSave} 
-            onCancel={() => { setIsAdding(false); setEditingCar(null); }} 
+          <CarForm
+            car={editingCar}
+            onSave={handleSave}
+            onCancel={exitForm}
           />
+          <BackToTopButton />
         </div>
       ) : (
-        <div className="glass-panel" style={{ padding: '2rem' }}>
-          <h2 style={{ marginBottom: '2rem' }}>Manage Your Fleet</h2>
-          
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
+        <div className="glass-panel" style={{ padding: '1.5rem' }}>
+          <h2 className="admin-section-title">
+            Manage Your Fleet
+            <span className="admin-section-title__hint">
+              {cars.length} {cars.length === 1 ? 'car' : 'cars'}
+            </span>
+          </h2>
+
+          <div className="admin-fleet-grid">
             {cars.map(car => {
               const title = typeof car.title === 'string' ? car.title : (car.title?.en || 'Unnamed Car');
-              
+              const badgeText = typeof car.badge === 'string'
+                ? car.badge
+                : car.badge?.en;
+
               return (
-                <div key={car.id} style={{ 
-                  background: 'rgba(255, 255, 255, 0.05)', 
-                  border: '1px solid rgba(255,255,255,0.1)', 
-                  borderRadius: '12px', 
-                  overflow: 'hidden' 
-                }}>
-                  <div style={{ height: '180px', background: '#1a1a1a', position: 'relative' }}>
-                    <img 
-                      src={car.images?.[0] || car.image || '/placeholder.jpg'} 
-                      alt={title} 
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                <article key={car.id} className="admin-fleet-card">
+                  <div className="admin-fleet-card__image">
+                    {badgeText && <span className="admin-fleet-card__badge">{badgeText}</span>}
+                    <img
+                      src={car.images?.[0] || car.image || '/placeholder.jpg'}
+                      alt={title}
+                      loading="lazy"
                     />
                   </div>
-                  <div style={{ padding: '1.5rem' }}>
-                    <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem', fontWeight: 600 }}>{title}</h3>
-                    <p style={{ color: 'rgba(255,255,255,0.6)', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
+                  <div className="admin-fleet-card__body">
+                    <h3 className="admin-fleet-card__title">{title}</h3>
+                    <p className="admin-fleet-card__meta">
                       {car.year} • {car.mileage} • {car.price}
                     </p>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <button 
-                        className="btn btn-secondary" 
-                        style={{ flex: 1, padding: '0.5rem' }} 
+                    <div className="admin-fleet-card__actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
                         onClick={() => setEditingCar(car)}
                       >
                         Edit
                       </button>
-                      <button 
-                        className="btn btn-secondary" 
-                        style={{ flex: 1, padding: '0.5rem', borderColor: '#ff4d4d', color: '#ff4d4d' }}
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
                         onClick={() => handleDelete(car.id)}
+                        style={{ borderColor: 'rgba(255, 77, 77, 0.6)', color: '#ff4d4d' }}
                       >
                         Delete
                       </button>
                     </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
-          
+
           {cars.length === 0 && (
-            <div style={{ textAlign: 'center', padding: '3rem', color: 'rgba(255,255,255,0.5)' }}>
-              No cars found. Click "Add New Car" to get started.
+            <div className="admin-empty">
+              <p style={{ margin: 0 }}>No cars found. Click &ldquo;Add Car&rdquo; to get started.</p>
             </div>
           )}
         </div>

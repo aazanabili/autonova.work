@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLock, faShieldAlt, faCheckCircle, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
+import { faLock, faShieldAlt, faCheckCircle, faExclamationTriangle, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 
 export default function PasswordChangeForm({ onCancel }: { onCancel: () => void }) {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -49,114 +49,94 @@ export default function PasswordChangeForm({ onCancel }: { onCancel: () => void 
   };
 
   return (
-    <div className="password-change-container">
-      <div style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1.8rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+    <div className="password-change">
+      <button type="button" className="admin-back-btn" onClick={onCancel}>
+        <FontAwesomeIcon icon={faArrowLeft} />
+        Back to Dashboard
+      </button>
+
+      <div className="password-change__intro">
+        <h2>
           <FontAwesomeIcon icon={faShieldAlt} className="text-gradient" />
           تغيير كلمة <span className="text-gradient">المرور</span>
         </h2>
-        <p style={{ color: 'rgba(255,255,255,0.6)' }}>قم بتحديث بيانات الدخول الخاصة بك بانتظام للحفاظ على أمان الموقع.</p>
+        <p>قم بتحديث بيانات الدخول الخاصة بك بانتظام للحفاظ على أمان الموقع.</p>
       </div>
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <form onSubmit={handleSubmit} className="password-change__form">
         {status.type && (
-          <div style={{ 
-            padding: '1rem', 
-            borderRadius: '8px', 
-            backgroundColor: status.type === 'success' ? 'rgba(46, 213, 115, 0.1)' : 'rgba(255, 71, 87, 0.1)',
-            border: `1px solid ${status.type === 'success' ? '#2ed573' : '#ff4757'}`,
-            color: status.type === 'success' ? '#2ed573' : '#ff4757',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem'
-          }}>
+          <div
+            className={`password-change__status password-change__status--${status.type}`}
+            role={status.type === 'error' ? 'alert' : 'status'}
+          >
             <FontAwesomeIcon icon={status.type === 'success' ? faCheckCircle : faExclamationTriangle} />
-            {status.message}
+            <span>{status.message}</span>
           </div>
         )}
 
-        <div className="form-group">
-          <label style={{ display: 'block', marginBottom: '0.5rem', color: 'rgba(255,255,255,0.8)' }}>كلمة المرور الحالية</label>
-          <div style={{ position: 'relative' }}>
+        <div className="admin-field">
+          <label className="admin-field__label" htmlFor="current-password">كلمة المرور الحالية</label>
+          <div className="password-change__input-wrap">
             <input
+              id="current-password"
               type="password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               required
-              className="form-input"
-              style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem' }}
+              className="admin-input"
               placeholder="أدخل كلمة المرور الحالية"
             />
-            <FontAwesomeIcon icon={faLock} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', opacity: 0.5 }} />
+            <FontAwesomeIcon icon={faLock} className="password-change__input-icon" />
           </div>
-          <small style={{ display: 'block', marginTop: '0.4rem', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>
+          <small className="password-change__hint">
             ملاحظة: إذا نسيت كلمة السر، استخدم المفتاح المتفق عليه.
           </small>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-          <div className="form-group">
-            <label style={{ display: 'block', marginBottom: '0.5rem', color: 'rgba(255,255,255,0.8)' }}>كلمة المرور الجديدة</label>
+        <div className="admin-row admin-row--3">
+          <div className="admin-field">
+            <label className="admin-field__label" htmlFor="new-password">كلمة المرور الجديدة</label>
             <input
+              id="new-password"
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
-              className="form-input"
-              style={{ width: '100%' }}
+              className="admin-input"
               placeholder="كلمة مرور جديدة"
             />
           </div>
-          <div className="form-group">
-            <label style={{ display: 'block', marginBottom: '0.5rem', color: 'rgba(255,255,255,0.8)' }}>تأكيد كلمة المرور</label>
+          <div className="admin-field">
+            <label className="admin-field__label" htmlFor="confirm-password">تأكيد كلمة المرور</label>
             <input
+              id="confirm-password"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
-              className="form-input"
-              style={{ width: '100%' }}
+              className="admin-input"
               placeholder="تأكيد الكلمة الجديدة"
             />
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-          <button 
-            type="submit" 
-            className="btn btn-primary" 
+        <div className="password-change__actions">
+          <button
+            type="submit"
+            className="btn btn-primary"
             disabled={loading}
-            style={{ flex: 1 }}
           >
             {loading ? 'جاري التحديث...' : 'تحديث كلمة المرور'}
           </button>
-          <button 
-            type="button" 
-            className="btn btn-secondary" 
+          <button
+            type="button"
+            className="btn btn-secondary"
             onClick={onCancel}
-            style={{ padding: '0.75rem 2rem' }}
           >
             إلغاء
           </button>
         </div>
       </form>
-
-      <style jsx>{`
-        .form-input {
-          background: rgba(255, 255, 255, 0.05);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 8px;
-          color: white;
-          padding: 0.75rem 1rem;
-          transition: all 0.3s ease;
-        }
-        .form-input:focus {
-          outline: none;
-          border-color: var(--accent-color, #00d2ff);
-          background: rgba(255, 255, 255, 0.1);
-          box-shadow: 0 0 15px rgba(0, 210, 255, 0.2);
-        }
-      `}</style>
     </div>
   );
 }

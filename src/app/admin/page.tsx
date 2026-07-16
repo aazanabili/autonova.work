@@ -19,7 +19,7 @@ export default async function AdminPage() {
     <>
       <ParticleCanvas />
       <Navbar />
-      <div style={{ paddingTop: '100px', minHeight: '100vh', paddingBottom: '50px' }}>
+      <div className="admin-shell">
         <AdminDashboard initialCars={cars} />
       </div>
     </>
