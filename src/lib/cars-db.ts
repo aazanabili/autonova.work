@@ -101,6 +101,37 @@ export function deleteCar(id: string): boolean {
   return false;
 }
 
+/**
+ * Rename a car directory from `from` to `to`. Used when a draft car (with a
+ * UUID as id) is saved and the directory needs to be moved to the slug-based
+ * id. No-op if the source directory does not exist or the destination
+ * already exists. Returns true when a directory was actually moved.
+ */
+export function renameCarDirectory(from: string, to: string): boolean {
+  if (from === to) return false;
+  const fromDir = path.join(UPLOADS_DIR, from);
+  const toDir = path.join(UPLOADS_DIR, to);
+  if (!fs.existsSync(fromDir)) return false;
+  if (fs.existsSync(toDir)) return false;
+  fs.mkdirSync(path.dirname(toDir), { recursive: true });
+  fs.renameSync(fromDir, toDir);
+  return true;
+}
+
+/**
+ * Delete a draft car directory (one without a saved car.json). Returns true
+ * when a draft was discarded, false if the id is a saved car or doesn't
+ * exist. Used to clean up uploaded images when the admin cancels a new
+ * car.
+ */
+export function discardCarDraft(id: string): boolean {
+  const carDir = path.join(UPLOADS_DIR, id);
+  if (!fs.existsSync(carDir)) return false;
+  if (fs.existsSync(path.join(carDir, 'car.json'))) return false;
+  fs.rmSync(carDir, { recursive: true, force: true });
+  return true;
+}
+
 function seedCars(): void {
   ensureCarsDir();
   for (const car of initialCars as Car[]) {

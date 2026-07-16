@@ -1,10 +1,18 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { isAuthenticated } from '@/lib/auth';
-import { getCars, saveCar, deleteCar } from '@/lib/cars-db';
-import { Car } from '@/types';
+import { getCars, saveCar, deleteCar, renameCarDirectory } from '@/lib/cars-db';
+import { Car, MultiLingualString } from '@/types';
 import { promises as fs } from 'fs';
 import path from 'path';
+
+const CAR_ID_REGEX = /^[a-z0-9]+(-[a-z0-9]+)*$/i;
+
+function resolveCarTitle(car: Car): string {
+  if (typeof car.title === 'string') return car.title.trim();
+  const ml = car.title as MultiLingualString | undefined;
+  return (ml?.en || ml?.de || ml?.ar || '').trim();
+}
 
 async function rmDir(dirPath: string, baseDir: string): Promise<void> {
   const resolved = path.resolve(dirPath);
@@ -28,10 +36,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    const car: Car = await request.json();
+    const body = await request.json();
+    const { previousId, ...carFields } = body as { previousId?: string } & Car;
+    const car: Car = carFields;
 
-    if (!car.id || !car.title || !car.price) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    if (!car.id || !CAR_ID_REGEX.test(car.id)) {
+      return NextResponse.json({ error: 'Invalid car ID' }, { status: 400 });
+    }
+    if (!resolveCarTitle(car)) {
+      return NextResponse.json({ error: 'Title is required' }, { status: 400 });
+    }
+    if (!car.price) {
+      return NextResponse.json({ error: 'Price is required' }, { status: 400 });
+    }
+
+    if (previousId && previousId !== car.id && CAR_ID_REGEX.test(previousId)) {
+      renameCarDirectory(previousId, car.id);
     }
 
     const success = saveCar(car);
@@ -56,8 +76,11 @@ export async function PUT(request: Request) {
   try {
     const updatedCar: Car = await request.json();
 
-    if (!updatedCar.id) {
-      return NextResponse.json({ error: 'Missing car ID' }, { status: 400 });
+    if (!updatedCar.id || !CAR_ID_REGEX.test(updatedCar.id)) {
+      return NextResponse.json({ error: 'Invalid car ID' }, { status: 400 });
+    }
+    if (!resolveCarTitle(updatedCar)) {
+      return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
 
     const success = saveCar(updatedCar);

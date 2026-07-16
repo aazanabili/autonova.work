@@ -102,6 +102,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
           </button>
           <CarForm
             car={editingCar}
+            existingIds={cars.map(c => c.id)}
             onSave={handleSave}
             onCancel={exitForm}
           />

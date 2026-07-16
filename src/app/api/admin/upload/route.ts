@@ -4,8 +4,9 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { processImage, validateImage } from '@/lib/image-processing';
 
-// Only accept well-formed UUIDs as car IDs to prevent path injection
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Accept UUIDs or kebab-case slugs (e.g. "ford-fiesta-ecoboost") to prevent
+// path injection while allowing human-readable car IDs.
+const CAR_ID_REGEX = /^[a-z0-9]+(-[a-z0-9]+)*$/i;
 
 export async function POST(request: Request) {
   if (!(await isAuthenticated())) {
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
     }
 
-    if (!carId || !UUID_REGEX.test(carId)) {
+    if (!carId || !CAR_ID_REGEX.test(carId)) {
       return NextResponse.json({ error: 'Invalid car ID' }, { status: 400 });
     }
 
@@ -116,7 +117,7 @@ export async function DELETE(request: Request) {
 // Note: Next.js App Router only handles standard HTTP methods.
 // DELETE_FOLDER is NOT an exported route — it is a named helper.
 export async function deleteCarFolder(carId: string): Promise<void> {
-  if (!UUID_REGEX.test(carId)) {
+  if (!CAR_ID_REGEX.test(carId)) {
     throw new Error('Invalid car ID format');
   }
 

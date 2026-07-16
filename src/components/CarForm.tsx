@@ -4,9 +4,11 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/types';
 import { translations } from '@/lib/translations';
 import { useLanguage } from '@/hooks/useLanguage';
+import { slugify, ensureUniqueSlug } from '@/lib/slug';
 
 interface CarFormProps {
   car: Car | null;
+  existingIds: string[];
   onSave: (car: Car) => void;
   onCancel: () => void;
 }
@@ -136,10 +138,12 @@ const SECTION_KEYS: Record<SectionId, string> = {
   description: 'admin.form.section.description',
 };
 
-export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
+export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormProps) {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>(() => {
@@ -159,6 +163,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     }
     return initial;
   });
+
+  const formDataRef = useRef<Car | null>(null);
 
   const [formData, setFormData] = useState<Car>(() => {
     if (car) {
@@ -349,7 +355,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
   const uploadFile = async (file: File): Promise<string | null> => {
     const carId = formData.id;
     if (!carId) {
-      alert('Please save the car first before uploading images.');
+      alert('Car ID is missing. Please refresh the form.');
       return null;
     }
 
@@ -447,12 +453,46 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     });
   };
 
+  useEffect(() => {
+    formDataRef.current = formData;
+  }, [formData]);
+
+  // Best-effort cleanup of any uploaded draft images when the form unmounts
+  // without being saved (e.g. user clicks the "back" button). Skipped when
+  // the form has just successfully saved — the directory now belongs to a
+  // persisted car and must not be removed.
+  useEffect(() => {
+    return () => {
+      if (saved || car) return;
+      const draftId = formDataRef.current?.id;
+      if (!draftId) return;
+      fetch('/api/admin/cars/discard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ carId: draftId }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
       const isEditing = !!car;
+
+      const titleField = formData.title;
+      const titleText =
+        typeof titleField === 'string'
+          ? titleField
+          : (titleField?.en || titleField?.de || titleField?.ar || '');
+      if (!titleText.trim()) {
+        alert('Please add a title before saving.');
+        setLoading(false);
+        return;
+      }
 
       const updatedSpecs = DEFAULT_SPECS.map(spec => {
         const found = formData.technicalData?.find((it: any) => it.labelKey === spec.labelKey || (it.label?.en && it.label.en === (translations.en as any)[spec.labelKey]));
@@ -465,8 +505,19 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       const yearSpec = updatedSpecs.find(s => s.labelKey === 'cars.registration');
       const mileageSpec = updatedSpecs.find(s => s.labelKey === 'cars.mileage');
 
+      let nextId = formData.id;
+      let previousId: string | undefined;
+      if (!isEditing) {
+        const baseSlug = slugify(titleText);
+        nextId = ensureUniqueSlug(baseSlug, existingIds);
+        if (nextId !== formData.id) {
+          previousId = formData.id;
+        }
+      }
+
       const payload = {
         ...formData,
+        id: nextId,
         year: yearSpec?.value && typeof yearSpec.value !== 'string' ? yearSpec.value.en : formData.year,
         mileage: mileageSpec?.value && typeof mileageSpec.value !== 'string' ? mileageSpec.value.en : formData.mileage,
         images: formData.images?.filter((url): url is string => typeof url === 'string' && url.trim() !== '') || [],
@@ -477,11 +528,12 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       const res = await fetch('/api/admin/cars', {
         method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(isEditing ? payload : { ...payload, previousId })
       });
 
       if (res.ok) {
         const data = await res.json();
+        setSaved(true);
         onSave(data.car);
       } else {
         const error = await res.json();
@@ -494,9 +546,29 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
     }
   };
 
-  const renderMultilingualField = (label: string, field: keyof Car, isTextArea = false) => (
+  const handleCancel = async () => {
+    if (!car && formData.id) {
+      setDiscarding(true);
+      try {
+        await fetch('/api/admin/cars/discard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ carId: formData.id })
+        });
+      } catch {
+        // Best-effort cleanup; orphaned files are not security-critical.
+      }
+      setDiscarding(false);
+    }
+    onCancel();
+  };
+
+  const renderMultilingualField = (label: string, field: keyof Car, isTextArea = false, required = false) => (
     <div className="admin-field">
-      <span className="admin-field__label">{label}</span>
+      <span className="admin-field__label">
+        {label}
+        {required && <span aria-hidden="true" style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
+      </span>
       <div className="admin-multilingual">
         {LANGUAGES.map(lang => (
           <div key={`${field}-${lang}`} className="admin-multilingual__lang">
@@ -517,6 +589,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
                 onChange={(e) => handleMultilingualChange(field, lang, e.target.value)}
                 className="admin-input"
                 placeholder={`${label} (${lang.toUpperCase()})`}
+                required={required && lang === 'en'}
               />
             )}
           </div>
@@ -547,7 +620,7 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       <div className="admin-form__section" data-open={openSections.general}>
         {renderSectionHeader('general')}
         <div className="admin-form__section-body" id="section-general">
-          {renderMultilingualField(t('admin.form.title'), 'title')}
+          {renderMultilingualField(t('admin.form.title'), 'title', false, true)}
 
           <div className="admin-row">
             <div className="admin-field">
@@ -737,8 +810,8 @@ export default function CarForm({ car, onSave, onCancel }: CarFormProps) {
       </div>
 
       <div className="admin-form__footer">
-        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={loading || uploading}>
-          {t('admin.form.cancel')}
+        <button type="button" className="btn btn-secondary" onClick={handleCancel} disabled={loading || uploading || discarding}>
+          {discarding ? t('admin.form.saving') : t('admin.form.cancel')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={loading || uploading}>
           {loading ? t('admin.form.saving') : t('admin.form.save')}
