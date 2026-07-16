@@ -119,6 +119,28 @@ export function renameCarDirectory(from: string, to: string): boolean {
 }
 
 /**
+ * Rewrite the image URLs on a car so they point at the new car directory.
+ * Upload returns URLs like `/uploads/cars/{draftUuid}/...`; after the draft
+ * directory is renamed to the slug-based id those URLs are stale and would
+ * 404 in the browser. Only URLs that live under `/uploads/cars/{fromId}/` are
+ * rewritten — anything else (e.g. seed data under `/cars/auto2/...`) is left
+ * alone. Mutates the car in place.
+ */
+export function rewriteCarImageUrls(car: Car, fromId: string, toId: string): void {
+  if (fromId === toId) return;
+  const fromPrefix = `/uploads/cars/${fromId}/`;
+  const toPrefix = `/uploads/cars/${toId}/`;
+  const rewrite = (url: string): string =>
+    url.startsWith(fromPrefix) ? toPrefix + url.slice(fromPrefix.length) : url;
+  if (typeof car.image === 'string' && car.image.startsWith(fromPrefix)) {
+    car.image = rewrite(car.image);
+  }
+  if (Array.isArray(car.images)) {
+    car.images = car.images.map((url) => (typeof url === 'string' ? rewrite(url) : url));
+  }
+}
+
+/**
  * Delete a draft car directory (one without a saved car.json). Returns true
  * when a draft was discarded, false if the id is a saved car or doesn't
  * exist. Used to clean up uploaded images when the admin cancels a new

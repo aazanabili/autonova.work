@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { isAuthenticated } from '@/lib/auth';
-import { getCars, saveCar, deleteCar, renameCarDirectory } from '@/lib/cars-db';
+import { getCars, saveCar, deleteCar, renameCarDirectory, rewriteCarImageUrls } from '@/lib/cars-db';
 import { Car, MultiLingualString } from '@/types';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -51,7 +51,9 @@ export async function POST(request: Request) {
     }
 
     if (previousId && previousId !== car.id && CAR_ID_REGEX.test(previousId)) {
-      renameCarDirectory(previousId, car.id);
+      if (renameCarDirectory(previousId, car.id)) {
+        rewriteCarImageUrls(car, previousId, car.id);
+      }
     }
 
     const success = saveCar(car);
