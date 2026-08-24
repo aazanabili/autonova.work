@@ -167,5 +167,7 @@
     "feature.usb",
     "feature.central-locking"
   ],
-  "descriptionKey": "cars.ford-fiesta.description"
+  "descriptionKey": "cars.ford-fiesta.description",
+  "createdAt": "2026-08-24T23:48:12.668Z",
+  "updatedAt": "2026-08-24T23:48:12.668Z"
 }

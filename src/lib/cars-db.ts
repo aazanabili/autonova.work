@@ -4,6 +4,7 @@ import fs from 'fs';
 import { cars as initialCars } from './cars';
 
 const UPLOADS_DIR = path.join(process.cwd(), 'public', 'uploads', 'cars');
+const SEED_MARKER = path.join(UPLOADS_DIR, '.seeded');
 
 function ensureCarsDir(): void {
   if (!fs.existsSync(UPLOADS_DIR)) {
@@ -41,8 +42,17 @@ function readAllCarsFromDisk(): Car[] {
 
 export function getCars(): Car[] {
   const cars = readAllCarsFromDisk();
-  if (cars.length === 0) {
+  // Seed only on the very first boot. Once the `.seeded` marker exists,
+  // an empty disk means the user has intentionally emptied their
+  // inventory — never re-add the seed cars or they will appear to
+  // resurrect after every refresh / delete-all.
+  if (cars.length === 0 && !fs.existsSync(SEED_MARKER)) {
     seedCars();
+    try {
+      fs.writeFileSync(SEED_MARKER, new Date().toISOString());
+    } catch {
+      // Marker write failure is non-fatal — worst case we re-seed once.
+    }
     return initialCars as Car[];
   }
   return cars;

@@ -1,11 +1,7 @@
 {
   "id": "ford-focus-ecoboost",
-  "title": {
-    "en": "Ford Focus 1.0 EcoBoost",
-    "de": "Ford Focus 1.0 EcoBoost",
-    "ar": "Ford Focus 1.0 EcoBoost"
-  },
-  "year": "10/2017",
+  "title": "Ford Focus 1.0 EcoBoost",
+  "year": "2017",
   "mileage": "97,000 km",
   "image": "/cars/auto1/1.avif",
   "images": [
@@ -27,307 +23,112 @@
   "specs": [
     {
       "icon": "fa-gas-pump",
-      "labelKey": "cars.fuel",
-      "value": {
-        "en": "Petrol",
-        "de": "Benzin",
-        "ar": "بنزين"
-      }
+      "valueKey": "cars.value.gasoline",
+      "labelKey": "cars.fuel"
     },
     {
       "icon": "fa-cogs",
-      "labelKey": "cars.transmission",
-      "value": {
-        "en": "Manual",
-        "de": "Schaltgetriebe",
-        "ar": "ناقل حركة يدوي"
-      }
+      "valueKey": "cars.value.manual",
+      "labelKey": "cars.transmission"
     },
     {
       "icon": "fa-horse",
-      "labelKey": "cars.tech.power",
-      "value": {
-        "en": "74 kW (101 PS)",
-        "de": "74 kW (101 PS)",
-        "ar": "74 kW (101 PS)"
-      }
+      "value": "74 kW (101 HP)",
+      "labelKey": "cars.power"
     },
     {
       "icon": "fa-road",
-      "labelKey": "cars.tech.mileage",
-      "value": {
-        "en": "97,000 km",
-        "de": "97,000 km",
-        "ar": "97,000 km"
-      }
+      "value": "97,000 km",
+      "labelKey": "cars.mileage"
     },
     {
-      "icon": "fa-calendar-check",
-      "labelKey": "cars.registration",
-      "value": {
-        "en": "10/2017",
-        "de": "10/2017",
-        "ar": "10/2017"
-      }
+      "icon": "fa-calendar",
+      "value": "10/2017",
+      "labelKey": "cars.registration"
     },
     {
-      "icon": "fa-users",
-      "labelKey": "cars.owners",
-      "value": {
-        "en": "1",
-        "de": "1",
-        "ar": "1"
-      }
+      "icon": "fa-user",
+      "value": "1",
+      "labelKey": "cars.owners"
     }
   ],
   "price": "€7,499",
   "technicalData": [
     {
       "labelKey": "cars.tech.condition",
-      "label": {
-        "en": "Condition",
-        "de": "Fahrzeugzustand",
-        "ar": "حالة المركبة"
-      },
-      "value": {
-        "en": "Used, Repaired Accident Damage",
-        "de": "Gebrauchtfahrzeug, Reparierter Unfallschaden",
-        "ar": "مركبة مستعملة، تم إصلاح أضرار الحادث"
-      }
+      "valueKey": "cars.tech.used_repaired"
     },
     {
       "labelKey": "cars.tech.category",
-      "label": {
-        "en": "Category",
-        "de": "Kategorie",
-        "ar": "الفئة"
-      },
-      "value": {
-        "en": "Hatchback / Saloon",
-        "de": "Limousine",
-        "ar": "سيدان"
-      }
+      "valueKey": "cars.tech.sedan"
     },
     {
       "labelKey": "cars.tech.mileage",
-      "label": {
-        "en": "Mileage",
-        "de": "Kilometerstand",
-        "ar": "الكيلومترات"
-      },
-      "value": {
-        "en": "97,000 km",
-        "de": "97,000 km",
-        "ar": "97,000 km"
-      }
+      "value": "97,000 km"
     },
     {
       "labelKey": "cars.tech.engine",
-      "label": {
-        "en": "Engine Displacement",
-        "de": "Hubraum",
-        "ar": "سعة المحرك"
-      },
-      "value": {
-        "en": "999 cm³",
-        "de": "999 cm³",
-        "ar": "999 cm³"
-      }
+      "value": "999 cm³"
     },
     {
       "labelKey": "cars.tech.power",
-      "label": {
-        "en": "Power",
-        "de": "Leistung",
-        "ar": "القوة"
-      },
-      "value": {
-        "en": "74 kW (101 PS)",
-        "de": "74 kW (101 PS)",
-        "ar": "74 kW (101 PS)"
-      }
+      "value": "74 kW (101 PS)"
     },
     {
       "labelKey": "cars.tech.drive",
-      "label": {
-        "en": "Engine Type",
-        "de": "Antriebsart",
-        "ar": "نوع الدفع"
-      },
-      "value": {
-        "en": "Internal Combustion Engine",
-        "de": "Verbrennungsmotor",
-        "ar": "محرك احتراق داخلي"
-      }
+      "valueKey": "cars.tech.drive_unit"
     },
     {
       "labelKey": "cars.fuel",
-      "label": {
-        "en": "Fuel",
-        "de": "Kraftstoffart",
-        "ar": "الوقود"
-      },
-      "value": {
-        "en": "Petrol",
-        "de": "Benzin",
-        "ar": "بنزين"
-      }
+      "valueKey": "cars.value.gasoline"
     },
     {
       "labelKey": "cars.tech.seats",
-      "label": {
-        "en": "Seats",
-        "de": "Anzahl Sitzplätze",
-        "ar": "عدد المقاعد"
-      },
-      "value": {
-        "en": "5",
-        "de": "5",
-        "ar": "5"
-      }
+      "value": "5"
     },
     {
       "labelKey": "cars.tech.doors",
-      "label": {
-        "en": "Doors",
-        "de": "Anzahl der Türen",
-        "ar": "عدد الأبواب"
-      },
-      "value": {
-        "en": "4/5",
-        "de": "4/5",
-        "ar": "4/5"
-      }
+      "value": "4/5"
     },
     {
       "labelKey": "cars.transmission",
-      "label": {
-        "en": "Transmission",
-        "de": "Getriebe",
-        "ar": "ناقل الحركة"
-      },
-      "value": {
-        "en": "Manual",
-        "de": "Schaltgetriebe",
-        "ar": "ناقل حركة يدوي"
-      }
+      "valueKey": "cars.value.manual"
     },
     {
       "labelKey": "cars.tech.emission",
-      "label": {
-        "en": "Emissions Class",
-        "de": "Schadstoffklasse",
-        "ar": "فئة الانبعاثات"
-      },
-      "value": {
-        "en": "Euro 6",
-        "de": "Euro 6",
-        "ar": "Euro 6"
-      }
+      "value": "Euro 6"
     },
     {
       "labelKey": "cars.registration",
-      "label": {
-        "en": "First Reg.",
-        "de": "Erstzul.",
-        "ar": "التسجيل الأول"
-      },
-      "value": {
-        "en": "10/2017",
-        "de": "10/2017",
-        "ar": "10/2017"
-      }
+      "value": "10/2017"
     },
     {
       "labelKey": "cars.owners",
-      "label": {
-        "en": "Owners",
-        "de": "Halter",
-        "ar": "المالكين"
-      },
-      "value": {
-        "en": "1",
-        "de": "1",
-        "ar": "1"
-      }
+      "value": "1"
     },
     {
       "labelKey": "cars.tech.inspection",
-      "label": {
-        "en": "MOT / TÜV",
-        "de": "HU",
-        "ar": "الفحص الفني"
-      },
-      "value": {
-        "en": "04/2028",
-        "de": "04/2028",
-        "ar": "04/2028"
-      }
+      "value": "04/2028"
     },
     {
       "labelKey": "cars.tech.ac",
-      "label": {
-        "en": "Climate Control",
-        "de": "Klimatisierung",
-        "ar": "تكييف الهواء"
-      },
-      "value": {
-        "en": "Automatic Climate Control",
-        "de": "Klimaautomatik",
-        "ar": "تكييف أوتوماتيكي"
-      }
+      "valueKey": "cars.tech.ac_auto"
     },
     {
       "labelKey": "cars.tech.parking",
-      "label": {
-        "en": "Parking Sensors",
-        "de": "Einparkhilfe",
-        "ar": "حساسات الركن"
-      },
-      "value": {
-        "en": "Rear",
-        "de": "Hinten",
-        "ar": "خلفي"
-      }
+      "valueKey": "cars.tech.rear"
     },
     {
       "labelKey": "cars.tech.airbags",
-      "label": {
-        "en": "Airbags",
-        "de": "Airbags",
-        "ar": "الوسائد الهوائية"
-      },
-      "value": {
-        "en": "Front, Side, and Additional Airbags",
-        "de": "Front-, Seiten- und weitere Airbags",
-        "ar": "وسائد هوائية أمامية وجانبية وغيرها"
-      }
+      "valueKey": "cars.tech.airbags_all"
     },
     {
       "labelKey": "cars.tech.color",
-      "label": {
-        "en": "Exterior Color",
-        "de": "Farbe",
-        "ar": "اللون"
-      },
-      "value": {
-        "en": "Silver Metallic",
-        "de": "Silber Metallic",
-        "ar": "فضي معدني"
-      }
+      "valueKey": "cars.tech.silver_metallic"
     },
     {
       "labelKey": "cars.tech.interior",
-      "label": {
-        "en": "Interior",
-        "de": "Innenausstattung",
-        "ar": "التجهيزات الداخلية"
-      },
-      "value": {
-        "en": "Fabric, Black",
-        "de": "Stoff, Schwarz",
-        "ar": "قماش، أسود"
-      }
+      "valueKey": "cars.tech.fabric_black"
     }
   ],
   "featuresKeys": [
@@ -375,228 +176,6 @@
     "feature.central-locking"
   ],
   "descriptionKey": "cars.ford-focus.description",
-  "description": {
-    "en": "For Sale: Ford Focus 1.0 EcoBoost 2017 – Top Offer!\n\nVehicle Data: First Registration: 2017 | Mileage: 97,000 km | Motor: 1.0 EcoBoost | Fuel: Petrol | Emissions Standard: Euro 6 | Color: Silver | Body Type: Hatchback\n\nEquipment Highlights: Start/Stop System, Alloy Wheels + All-Season Tires, Navigation System, Android System + Apple CarPlay, Bluetooth + Radio + USB Port, Cruise Control, Rear Parking Sensors, Air Conditioning, Front Electric Windows, Central Locking, 2 Vehicle Keys, Non-Smoker Vehicle.\n\nCondition & Service: TÜV (Technical Inspection): NEW (valid for 2 years), Timing Belt: NEW, Oil + Oil Filter + Air Filter: NEW. Very economical and reliable.\n\nImportant Note: A slight engine noise is present.\n\nSold by Dealer: Autonova Fahrzeughandel & Fahrzeugservice, Leerer Landstraße 105, 26605 Aurich. (Mon–Fri: 08:00 – 17:00, Sat: by appointment). Contact us if interested – viewing and test drive possible at any time!",
-    "de": "Zu verkaufen: Ford Focus 1.0 EcoBoost 2017 – Top Angebot!\n\nFahrzeugdaten:\nErstzulassung: 2017\nKilometerstand: 97.000 km\nMotor: 1.0 EcoBoost\nKraftstoff: Benzin\nAbgasnorm: Euro 6\nFarbe: Silber\nFahrzeugtyp: Schräghecklimousine\n\nAusstattung:\nStart/Stop-Automatik\nLeichtmetallfelgen + Allwetterreifen\nNavigationssystem\nAndroid System + Apple CarPlay\nBluetooth + Radio\nUSB-Anschluss\nTempomat\nEinparkhilfe hinten\nKlimaanlage\nElektrische Fensterheber vorne\nZentralverriegelung\n2 Fahrzeugschlüssel\nNichtraucherfahrzeug\n\nZustand & Service:\nTÜV neu (2 Jahre)\nZahnriemen neu\nÖl + Ölfilter + Luftfilter neu\nSehr sparsam und zuverlässig\n\nHinweis: Leichtes Motorgeräusch vorhanden\n\nVerkauf durch Händler: Autonova Fahrzeughandel & Fahrzeugservice, Leerer Landstraße 105, 26605 Aurich. (Mo–Fr: 08:00 – 17:00, Sa: nach Vereinbarung). Melden Sie sich bei Interesse – Besichtigung und Probefahrt jederzeit möglich!",
-    "ar": "للبيع: فورد فوكس 1.0 EcoBoost موديل 2017 – عرض ممتاز!\n\nبيانات المركبة:\nالتسجيل الأول: 2017\nالمسافة المقطوعة: 97,000 كم\nالمحرك: 1.0 EcoBoost\nالوقود: بنزين\nمعيار الانبعاثات: Euro 6\nاللون: فضي\nنوع المركبة: سيدان هاتشباك\n\nالتجهيزات:\nنظام توفير الوقود Start/Stop\nجنوط ألومنيوم + إطارات لجميع الفصول\nنظام ملاحة\nنظام Android + Apple CarPlay\nبلوتوث + راديو\nمنفذ USB\nمثبت سرعة\nحساسات ركن خلفية\nتكييف هواء\nنوافذ كهربائية أمامية\nقفل مركزي (سنتر لوك)\nمفتاحان للمركبة\nمركبة لغير المدخنين\n\nالحالة والخدمة:\nفحص فني جديد (سنتان)\nقشاط التايمن جديد\nزيت + فلتر زيت + فلتر هواء جديد\nاقتصادية جداً وموثوقة\n\nملاحظة: يوجد صوت محرك خفيف\n\nالبيع من خلال المعرض: Autonova Fahrzeughandel & Fahrzeugservice، Leerer Landstraße 105, 26605 Aurich. (من الاثنين إلى الجمعة: 08:00 – 17:00، السبت: حسب الموعد). اتصل بنا إذا كنت مهتماً – المعاينة وتجربة القيادة ممكنة في أي وقت!"
-  },
-  "badge": {
-    "en": "",
-    "de": "",
-    "ar": ""
-  },
-  "features": [
-    {
-      "en": "ABS",
-      "de": "ABS",
-      "ar": "ABS"
-    },
-    {
-      "en": "All-season tires",
-      "de": "Allwetterreifen",
-      "ar": "إطارات لجميع الفصول"
-    },
-    {
-      "en": "Android Auto",
-      "de": "Android Auto",
-      "ar": "Android Auto"
-    },
-    {
-      "en": "Apple CarPlay",
-      "de": "Apple CarPlay",
-      "ar": "Apple CarPlay"
-    },
-    {
-      "en": "Armrest",
-      "de": "Armlehne",
-      "ar": "مسند ذراع"
-    },
-    {
-      "en": "Hill-start assist",
-      "de": "Berganfahrassistent",
-      "ar": "مساعد صعود المرتفعات"
-    },
-    {
-      "en": "Bluetooth",
-      "de": "Bluetooth",
-      "ar": "Bluetooth"
-    },
-    {
-      "en": "Trip computer",
-      "de": "Bordcomputer",
-      "ar": "كمبيوتر رحلات"
-    },
-    {
-      "en": "CD player",
-      "de": "CD-Spieler",
-      "ar": "مشغل أقراص CD"
-    },
-    {
-      "en": "Power windows",
-      "de": "Elektr. Fensterheber",
-      "ar": "نوافذ كهربائية"
-    },
-    {
-      "en": "Power side mirrors",
-      "de": "Elektr. Seitenspiegel",
-      "ar": "مرايا جانبية كهربائية"
-    },
-    {
-      "en": "Electric immobilizer",
-      "de": "Elektr. Wegfahrsperre",
-      "ar": "مانع تشغيل إلكتروني"
-    },
-    {
-      "en": "ESP",
-      "de": "ESP",
-      "ar": "ESP"
-    },
-    {
-      "en": "Hands-free system",
-      "de": "Freisprecheinrichtung",
-      "ar": "نظام التحدث الحر"
-    },
-    {
-      "en": "Warranty",
-      "de": "Garantie",
-      "ar": "ضمان"
-    },
-    {
-      "en": "Wireless smartphone charging",
-      "de": "Induktionsladen für Smartphones",
-      "ar": "شحن لاسلكي للهواتف الذكية"
-    },
-    {
-      "en": "Isofix",
-      "de": "Isofix",
-      "ar": "Isofix"
-    },
-    {
-      "en": "Leather steering wheel",
-      "de": "Lederlenkrad",
-      "ar": "عجلة قيادة جلدية"
-    },
-    {
-      "en": "LED daytime running lights",
-      "de": "LED-Tagfahrlicht",
-      "ar": "أضواء نهارية LED"
-    },
-    {
-      "en": "Alloy wheels",
-      "de": "Leichtmetallfelgen",
-      "ar": "جنوط ألومنيوم"
-    },
-    {
-      "en": "Lumbar support",
-      "de": "Lordosenstütze",
-      "ar": "دعم أسفل الظهر"
-    },
-    {
-      "en": "Air suspension",
-      "de": "Luftfederung",
-      "ar": "نظام تعليق هوائي"
-    },
-    {
-      "en": "Fatigue warning system",
-      "de": "Müdigkeitswarner",
-      "ar": "نظام تنبيه السائق"
-    },
-    {
-      "en": "Multifunction steering wheel",
-      "de": "Multifunktionslenkrad",
-      "ar": "عجلة قيادة متعددة الوظائف"
-    },
-    {
-      "en": "Integrated music streaming",
-      "de": "Musikstreaming integriert",
-      "ar": "بث موسيقى مدمج"
-    },
-    {
-      "en": "Navigation system",
-      "de": "Navigationssystem",
-      "ar": "نظام ملاحة"
-    },
-    {
-      "en": "Fog lights",
-      "de": "Nebelscheinwerfer",
-      "ar": "أضواء ضباب"
-    },
-    {
-      "en": "Emergency call system",
-      "de": "Notrufsystem",
-      "ar": "نظام مكالمات الطوارئ"
-    },
-    {
-      "en": "Breakdown kit",
-      "de": "Pannenkit",
-      "ar": "طقم إصلاح الأعطال"
-    },
-    {
-      "en": "DAB radio",
-      "de": "Radio DAB",
-      "ar": "Radio DAB"
-    },
-    {
-      "en": "Rain sensor",
-      "de": "Regensensor",
-      "ar": "حساس مطر"
-    },
-    {
-      "en": "Tire pressure monitoring",
-      "de": "Reifendruckkontrolle",
-      "ar": "نظام مراقبة ضغط الإطارات"
-    },
-    {
-      "en": "Power steering",
-      "de": "Servolenkung",
-      "ar": "باور ستيرنج"
-    },
-    {
-      "en": "Voice control",
-      "de": "Sprachsteuerung",
-      "ar": "تحكم صوتي"
-    },
-    {
-      "en": "Start/stop system",
-      "de": "Start/Stopp-Automatik",
-      "ar": "نظام توفير الوقود (Start/Stop)"
-    },
-    {
-      "en": "Cruise control",
-      "de": "Tempomat",
-      "ar": "مثبت سرعة"
-    },
-    {
-      "en": "Touchscreen",
-      "de": "Touchscreen",
-      "ar": "شاشة لمس"
-    },
-    {
-      "en": "Traction control",
-      "de": "Traktionskontrolle",
-      "ar": "نظام التحكم في الجر"
-    },
-    {
-      "en": "Tuner/Radio",
-      "de": "Tuner/Radio",
-      "ar": "Tuner/Radio"
-    },
-    {
-      "en": "USB",
-      "de": "USB",
-      "ar": "USB"
-    },
-    {
-      "en": "WLAN / Wifi Hotspot",
-      "de": "WLAN / Wifi Hotspot",
-      "ar": "WLAN / Wifi Hotspot"
-    },
-    {
-      "en": "Central locking",
-      "de": "Zentralverriegelung",
-      "ar": "سنتر لوك"
-    }
-  ],
-  "createdAt": "2026-07-16T11:38:42.460Z",
-  "updatedAt": "2026-07-16T11:38:42.460Z"
+  "createdAt": "2026-08-24T23:48:00.490Z",
+  "updatedAt": "2026-08-24T23:48:00.490Z"
 }
