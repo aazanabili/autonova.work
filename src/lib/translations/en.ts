@@ -276,4 +276,17 @@ Viewing & Trade-in: Viewing & Test Drive available by appointment. We are happy 
   'admin.form.valuePlaceholder': '{lang} value',
   'admin.form.edit': 'Edit',
   'admin.form.delete': 'Delete',
+
+  // Kleinanzeigen import
+  'admin.import.button': 'Import from URL',
+  'admin.import.modalLabel': 'Paste a kleinanzeigen.de listing URL',
+  'admin.import.inlineLabel': 'Re-sync from kleinanzeigen URL',
+  'admin.import.placeholder': 'https://www.kleinanzeigen.de/s-anzeige/...',
+  'admin.import.fetch': 'Fetch listing',
+  'admin.import.fetching': 'Extracting… (10–30s)',
+  'admin.import.close': 'Close',
+  'admin.import.success': 'Listing imported. Review and save.',
+  'admin.import.error.invalidUrl': 'Please paste a kleinanzeigen.de URL.',
+  'admin.import.error.network': 'Could not reach the OpenCode service. Please try again.',
+  'admin.import.help': 'The page is fetched server-side, summarized with the OpenCode Zen deepseek-v4-flash model, and translated to English, German, and Arabic. Photos are re-hosted on this server.',
 };

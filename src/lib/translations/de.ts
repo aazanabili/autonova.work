@@ -335,4 +335,17 @@ Besichtigung und Probefahrt sind nach Terminvereinbarung möglich.`,
   'admin.form.valuePlaceholder': '{lang}-Wert',
   'admin.form.edit': 'Bearbeiten',
   'admin.form.delete': 'Löschen',
+
+  // Kleinanzeigen-Import
+  'admin.import.button': 'Aus URL importieren',
+  'admin.import.modalLabel': 'kleinanzeigen.de-Anzeigen-URL einfügen',
+  'admin.import.inlineLabel': 'Aus kleinanzeigen-URL neu laden',
+  'admin.import.placeholder': 'https://www.kleinanzeigen.de/s-anzeige/...',
+  'admin.import.fetch': 'Anzeige laden',
+  'admin.import.fetching': 'Wird extrahiert… (10–30s)',
+  'admin.import.close': 'Schließen',
+  'admin.import.success': 'Anzeige importiert. Bitte prüfen und speichern.',
+  'admin.import.error.invalidUrl': 'Bitte eine kleinanzeigen.de-URL einfügen.',
+  'admin.import.error.network': 'OpenCode-Service nicht erreichbar. Bitte erneut versuchen.',
+  'admin.import.help': 'Die Seite wird serverseitig abgerufen, mit dem OpenCode-Zen-Modell deepseek-v4-flash zusammengefasst und in Englisch, Deutsch und Arabisch übersetzt. Fotos werden auf diesem Server gespeichert.',
 };

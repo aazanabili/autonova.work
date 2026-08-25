@@ -5,9 +5,12 @@ import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/
 import { translations } from '@/lib/translations';
 import { useLanguage } from '@/hooks/useLanguage';
 import { slugify, ensureUniqueSlug } from '@/lib/slug';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faDownload, faSpinner, faCircleCheck, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 
 interface CarFormProps {
   car: Car | null;
+  importedDraft?: Car | null;
   existingIds: string[];
   onSave: (car: Car, previousId?: string) => void;
   onCancel: () => void;
@@ -136,7 +139,7 @@ const SECTION_KEYS: Record<SectionId, string> = {
   description: 'admin.form.section.description',
 };
 
-export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormProps) {
+export default function CarForm({ car, importedDraft, existingIds, onSave, onCancel }: CarFormProps) {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -144,6 +147,9 @@ export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormP
   const [saved, setSaved] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
+  const [resyncUrl, setResyncUrl] = useState('');
+  const [resyncBusy, setResyncBusy] = useState(false);
+  const [resyncStatus, setResyncStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>(() => {
     const initial: Record<SectionId, boolean> = {
       general: true,
@@ -165,9 +171,10 @@ export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormP
   const formDataRef = useRef<Car | null>(null);
 
   const [formData, setFormData] = useState<Car>(() => {
-    if (car) {
-      const existingSpecs = car.specs || [];
-      const existingTech = car.technicalData || [];
+    const seed = car ?? importedDraft;
+    if (seed) {
+      const existingSpecs = seed.specs || [];
+      const existingTech = seed.technicalData || [];
 
       const findItem = (list: any[], key: string) => {
         const altKey1 = key.replace('cars.tech.', 'cars.specs.').replace('cars.', 'cars.specs.');
@@ -188,37 +195,37 @@ export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormP
       });
 
       let processedFeatures: MultiLingualString[] = [];
-      if (car.features) {
-        processedFeatures = car.features.map(f => {
+      if (seed.features) {
+        processedFeatures = seed.features.map(f => {
           if (typeof f === 'string') return { ...DEFAULT_MULTILINGUAL, en: f };
           return { ...DEFAULT_MULTILINGUAL, ...f };
         });
-      } else if (car.featuresKeys && car.featuresKeys.length > 0) {
-        processedFeatures = car.featuresKeys.map(k => ({
+      } else if (seed.featuresKeys && seed.featuresKeys.length > 0) {
+        processedFeatures = seed.featuresKeys.map(k => ({
           en: (translations.en as Record<string, string>)[k] || k,
           de: (translations.de as Record<string, string>)[k] || k,
           ar: (translations.ar as Record<string, string>)[k] || k
         }));
       }
 
-      const resolvedTitle = car.titleKey
-        ? resolveValue({ valueKey: car.titleKey })
-        : resolveValue({ value: car.title });
+      const resolvedTitle = seed.titleKey
+        ? resolveValue({ valueKey: seed.titleKey })
+        : resolveValue({ value: seed.title });
 
-      const resolvedDescription = car.descriptionKey
-        ? resolveValue({ valueKey: car.descriptionKey })
-        : resolveValue({ value: car.description });
+      const resolvedDescription = seed.descriptionKey
+        ? resolveValue({ valueKey: seed.descriptionKey })
+        : resolveValue({ value: seed.description });
 
-      const resolvedBadge = car.badgeKey
-        ? resolveValue({ valueKey: car.badgeKey })
-        : resolveValue({ value: car.badge });
+      const resolvedBadge = seed.badgeKey
+        ? resolveValue({ valueKey: seed.badgeKey })
+        : resolveValue({ value: seed.badge });
 
       return {
-        ...car,
+        ...seed,
         title: resolvedTitle,
         description: resolvedDescription,
         badge: resolvedBadge,
-        images: car.images && car.images.length > 0 ? car.images : (car.image ? [car.image] : []),
+        images: seed.images && seed.images.length > 0 ? seed.images : (seed.image ? [seed.image] : []),
         specs: mergedSpecs,
         features: processedFeatures,
         technicalData: STANDARD_TECH_PROPS.map(prop => {
@@ -560,6 +567,51 @@ export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormP
     onCancel();
   };
 
+  const handleResync = async () => {
+    if (!car) return;
+    const url = resyncUrl.trim();
+    if (!url) {
+      setResyncStatus({ type: 'error', message: t('admin.import.error.invalidUrl') });
+      return;
+    }
+    setResyncBusy(true);
+    setResyncStatus(null);
+    try {
+      const res = await fetch('/api/admin/cars/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, previousId: car.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setResyncStatus({ type: 'error', message: data?.error || t('admin.import.error.network') });
+        return;
+      }
+      const draft = data.draft as Partial<Car> | undefined;
+      if (!draft) {
+        setResyncStatus({ type: 'error', message: t('admin.import.error.network') });
+        return;
+      }
+      // Merge into existing formData — keep the existing car.id and any
+      // unspecified fields. The imported draft contains everything the
+      // AI extracted, but we want the form to remain editable so we don't
+      // blow away `negotiable` / `featured` unless the import set them.
+      setFormData(prev => ({
+        ...prev,
+        ...draft,
+        id: prev.id,
+        negotiable: prev.negotiable ?? false,
+        featured: prev.featured ?? false,
+      }));
+      setResyncStatus({ type: 'success', message: t('admin.import.success') });
+      setResyncUrl('');
+    } catch (err) {
+      setResyncStatus({ type: 'error', message: t('admin.import.error.network') });
+    } finally {
+      setResyncBusy(false);
+    }
+  };
+
   const renderMultilingualField = (label: string, field: keyof Car, isTextArea = false, required = false) => (
     <div className="admin-field">
       <span className="admin-field__label">
@@ -616,6 +668,62 @@ export default function CarForm({ car, existingIds, onSave, onCancel }: CarFormP
       <div className="admin-form__section" data-open={openSections.general}>
         {renderSectionHeader('general')}
         <div className="admin-form__section-body" id="section-general">
+          {car && (
+            <div className="admin-import admin-import--inline">
+              <span className="admin-import__icon" aria-hidden="true">
+                <FontAwesomeIcon icon={faDownload} />
+              </span>
+              <div className="admin-import__body">
+                <label className="admin-import__label" htmlFor="car-resync-url">
+                  {t('admin.import.inlineLabel')}
+                </label>
+                <div className="admin-import__row">
+                  <input
+                    id="car-resync-url"
+                    type="url"
+                    value={resyncUrl}
+                    onChange={(e) => setResyncUrl(e.target.value)}
+                    placeholder={t('admin.import.placeholder')}
+                    className="admin-input"
+                    disabled={resyncBusy}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (!resyncBusy) handleResync();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary admin-import__btn"
+                    onClick={handleResync}
+                    disabled={resyncBusy || !resyncUrl.trim()}
+                  >
+                    {resyncBusy ? (
+                      <>
+                        <FontAwesomeIcon icon={faSpinner} spin /> {t('admin.import.fetching')}
+                      </>
+                    ) : (
+                      <>{t('admin.import.fetch')}</>
+                    )}
+                  </button>
+                </div>
+                {resyncStatus && (
+                  <p
+                    className={`admin-import__status ${resyncStatus.type === 'success' ? 'admin-import__status--success' : 'admin-import__status--error'}`}
+                    role={resyncStatus.type === 'error' ? 'alert' : 'status'}
+                  >
+                    <FontAwesomeIcon
+                      icon={resyncStatus.type === 'success' ? faCircleCheck : faTriangleExclamation}
+                    />
+                    {resyncStatus.message}
+                  </p>
+                )}
+                <p className="admin-import__hint">{t('admin.import.help')}</p>
+              </div>
+            </div>
+          )}
+
           {renderMultilingualField(t('admin.form.title'), 'title', false, true)}
 
           <div className="admin-row">

@@ -8,7 +8,17 @@ import PasswordChangeForm from './PasswordChangeForm';
 import BackToTopButton from './BackButton';
 import { useLanguage } from '@/hooks/useLanguage';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faSignOutAlt, faShieldAlt, faArrowLeft } from '@fortawesome/free-solid-svg-icons';
+import {
+  faPlus,
+  faSignOutAlt,
+  faShieldAlt,
+  faArrowLeft,
+  faDownload,
+  faSpinner,
+  faCircleCheck,
+  faTriangleExclamation,
+  faXmark,
+} from '@fortawesome/free-solid-svg-icons';
 
 export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) {
   const { t, language } = useLanguage();
@@ -16,6 +26,11 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
   const [editingCar, setEditingCar] = useState<Car | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [importedDraft, setImportedDraft] = useState<Car | null>(null);
+  const [showImportPanel, setShowImportPanel] = useState(false);
+  const [importUrl, setImportUrl] = useState('');
+  const [importBusy, setImportBusy] = useState(false);
+  const [importStatus, setImportStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -59,6 +74,58 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
   const exitForm = () => {
     setIsAdding(false);
     setEditingCar(null);
+    setImportedDraft(null);
+  };
+
+  const openImportPanel = () => {
+    setShowImportPanel(true);
+    setImportStatus(null);
+    setImportUrl('');
+  };
+
+  const closeImportPanel = () => {
+    if (importBusy) return;
+    setShowImportPanel(false);
+    setImportStatus(null);
+    setImportUrl('');
+  };
+
+  const handleImport = async () => {
+    const url = importUrl.trim();
+    if (!url) {
+      setImportStatus({ type: 'error', message: t('admin.import.error.invalidUrl') });
+      return;
+    }
+    setImportBusy(true);
+    setImportStatus(null);
+    try {
+      const res = await fetch('/api/admin/cars/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setImportStatus({ type: 'error', message: data?.error || t('admin.import.error.network') });
+        return;
+      }
+      const draft = data.draft as Car | undefined;
+      if (!draft || !draft.id) {
+        setImportStatus({ type: 'error', message: t('admin.import.error.network') });
+        return;
+      }
+      setImportedDraft(draft);
+      setIsAdding(true);
+      setIsChangingPassword(false);
+      setEditingCar(null);
+      setShowImportPanel(false);
+      setImportStatus({ type: 'success', message: t('admin.import.success') });
+      setImportUrl('');
+    } catch (err) {
+      setImportStatus({ type: 'error', message: t('admin.import.error.network') });
+    } finally {
+      setImportBusy(false);
+    }
   };
 
   return (
@@ -76,8 +143,14 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
             <FontAwesomeIcon icon={faShieldAlt} /> {t('admin.security')}
           </button>
           <button
+            className="btn btn-secondary"
+            onClick={openImportPanel}
+          >
+            <FontAwesomeIcon icon={faDownload} /> {t('admin.import.button')}
+          </button>
+          <button
             className="btn btn-primary"
-            onClick={() => { setIsAdding(true); setIsChangingPassword(false); }}
+            onClick={() => { setIsAdding(true); setImportedDraft(null); setIsChangingPassword(false); }}
           >
             <FontAwesomeIcon icon={faPlus} /> {t('admin.addCar')}
           </button>
@@ -94,7 +167,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
         <div className="glass-panel" style={{ padding: '1.5rem' }}>
           <PasswordChangeForm onCancel={() => setIsChangingPassword(false)} />
         </div>
-      ) : isAdding || editingCar ? (
+      ) : isAdding || editingCar || importedDraft ? (
         <div className="glass-panel" style={{ padding: '1.25rem' }}>
           <button
             type="button"
@@ -106,6 +179,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
           </button>
           <CarForm
             car={editingCar}
+            importedDraft={importedDraft}
             existingIds={cars.map(c => c.id)}
             onSave={handleSave}
             onCancel={exitForm}
@@ -173,6 +247,87 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
               <p style={{ margin: 0 }}>{t('admin.emptyState')}</p>
             </div>
           )}
+        </div>
+      )}
+
+      {showImportPanel && (
+        <div
+          className="admin-import-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-import-modal-title"
+          onClick={(e) => { if (e.target === e.currentTarget) closeImportPanel(); }}
+        >
+          <div className="admin-import-modal__panel glass-panel">
+            <div className="admin-import-modal__header">
+              <h2 id="admin-import-modal-title" className="admin-import-modal__title">
+                <FontAwesomeIcon icon={faDownload} />
+                {t('admin.import.button')}
+              </h2>
+              <button
+                type="button"
+                className="admin-import-modal__close"
+                onClick={closeImportPanel}
+                aria-label={t('admin.import.close')}
+                disabled={importBusy}
+              >
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
+            </div>
+
+            <label className="admin-field__label" htmlFor="admin-import-url">
+              {t('admin.import.modalLabel')}
+            </label>
+            <div className="admin-import__row">
+              <input
+                id="admin-import-url"
+                type="url"
+                value={importUrl}
+                onChange={(e) => setImportUrl(e.target.value)}
+                placeholder={t('admin.import.placeholder')}
+                className="admin-input"
+                disabled={importBusy}
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!importBusy) handleImport();
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeImportPanel();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-primary admin-import__btn"
+                onClick={handleImport}
+                disabled={importBusy || !importUrl.trim()}
+              >
+                {importBusy ? (
+                  <>
+                    <FontAwesomeIcon icon={faSpinner} spin /> {t('admin.import.fetching')}
+                  </>
+                ) : (
+                  <>{t('admin.import.fetch')}</>
+                )}
+              </button>
+            </div>
+
+            {importStatus && (
+              <p
+                className={`admin-import__status ${importStatus.type === 'success' ? 'admin-import__status--success' : 'admin-import__status--error'}`}
+                role={importStatus.type === 'error' ? 'alert' : 'status'}
+              >
+                <FontAwesomeIcon
+                  icon={importStatus.type === 'success' ? faCircleCheck : faTriangleExclamation}
+                />
+                {importStatus.message}
+              </p>
+            )}
+
+            <p className="admin-import__hint">{t('admin.import.help')}</p>
+          </div>
         </div>
       )}
     </div>

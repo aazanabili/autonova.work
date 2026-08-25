@@ -335,4 +335,17 @@ ABS / ESP
   'admin.form.valuePlaceholder': 'قيمة {lang}',
   'admin.form.edit': 'تعديل',
   'admin.form.delete': 'حذف',
+
+  // استيراد من kleinanzeigen
+  'admin.import.button': 'استيراد من رابط',
+  'admin.import.modalLabel': 'الصق رابط إعلان من kleinanzeigen.de',
+  'admin.import.inlineLabel': 'إعادة المزامنة من رابط kleinanzeigen',
+  'admin.import.placeholder': 'https://www.kleinanzeigen.de/s-anzeige/...',
+  'admin.import.fetch': 'تحميل الإعلان',
+  'admin.import.fetching': 'جارٍ الاستخراج… (10–30 ثانية)',
+  'admin.import.close': 'إغلاق',
+  'admin.import.success': 'تم استيراد الإعلان. يرجى المراجعة والحفظ.',
+  'admin.import.error.invalidUrl': 'يرجى إدخال رابط kleinanzeigen.de صالح.',
+  'admin.import.error.network': 'تعذر الوصول إلى خدمة OpenCode. يرجى المحاولة مرة أخرى.',
+  'admin.import.help': 'يتم جلب الصفحة من الخادم، وتلخيصها باستخدام نموذج OpenCode Zen deepseek-v4-flash، وترجمتها إلى الإنجليزية والألمانية والعربية. يتم حفظ الصور على هذا الخادم.',
 };
