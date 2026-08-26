@@ -6,7 +6,7 @@ import { isAuthenticated } from '@/lib/auth';
 import { processImage } from '@/lib/image-processing';
 import { translateFields, GermanOnlyFields } from '@/lib/opencode';
 import { parseKleinanzeigenListing, parsedListingToFields, ParsedListing } from '@/lib/kleinanzeigen-parser';
-import { Car } from '@/types';
+import { Car, MultiLingualString } from '@/types';
 
 const CAR_ID_REGEX = /^[a-z0-9]+(-[a-z0-9]+)*$/i;
 const UUID_REGEX = /^[0-9a-f-]{36}$/i;
@@ -14,6 +14,33 @@ const KLEINANZEIGEN_HOSTS = new Set(['www.kleinanzeigen.de', 'kleinanzeigen.de']
 
 const TMP_ROOT = path.join(process.cwd(), 'data', 'import-tmp');
 const UPLOADS_DIR = path.join(process.cwd(), 'public', 'uploads', 'cars');
+
+function mirrorMl(ml: MultiLingualString): MultiLingualString {
+  return {
+    de: ml.de,
+    en: ml.en || ml.de,
+    ar: ml.ar || ml.de,
+  };
+}
+
+function normalizeGermanFields(fields: GermanOnlyFields): GermanOnlyFields {
+  return {
+    ...fields,
+    title: mirrorMl(fields.title),
+    description: mirrorMl(fields.description),
+    specs: fields.specs.map(s => ({
+      ...s,
+      label: s.label ? mirrorMl(s.label) : s.label,
+      value: s.value && typeof s.value === 'object' ? mirrorMl(s.value as MultiLingualString) : s.value,
+    })),
+    technicalData: fields.technicalData.map(td => ({
+      ...td,
+      label: td.label ? mirrorMl(td.label) : td.label,
+      value: td.value && typeof td.value === 'object' ? mirrorMl(td.value as MultiLingualString) : td.value,
+    })),
+    features: fields.features.map(f => mirrorMl(f)),
+  };
+}
 
 const BROWSER_USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
@@ -272,7 +299,7 @@ export async function POST(request: Request) {
       console.warn(`[import ${importId}] translation failed: ${translationError} — keeping German-only values`);
     }
 
-    const finalFields: GermanOnlyFields = translated ?? baseFields;
+    const finalFields: GermanOnlyFields = normalizeGermanFields(translated ?? baseFields);
 
     const resultFile: ImportResultFile = {
       parsed,

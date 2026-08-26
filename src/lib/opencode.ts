@@ -487,18 +487,6 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: numbe
 function mergeTranslation(fields: GermanOnlyFields, parsed: unknown): GermanOnlyFields {
   const obj = (parsed ?? {}) as Record<string, unknown>;
 
-  // The AI may answer with a plain string for title/description — treat that
-  // as the English translation and keep the German original.
-  const mergeMlValue = (existing: MultiLingualString, raw: unknown): MultiLingualString => {
-    if (typeof raw === 'string' && raw.trim()) {
-      return { ...existing, en: raw.trim() };
-    }
-    return mergeMl(existing, raw);
-  };
-
-  const title = mergeMlValue(fields.title, obj.title);
-  const description = mergeMlValue(fields.description, obj.description);
-
   const mergeMl = (existing: MultiLingualString, raw: unknown): MultiLingualString => {
     if (raw && typeof raw === 'object') {
       const r = raw as Record<string, unknown>;
@@ -510,6 +498,16 @@ function mergeTranslation(fields: GermanOnlyFields, parsed: unknown): GermanOnly
     }
     return existing;
   };
+
+  const mergeMlValue = (existing: MultiLingualString, raw: unknown): MultiLingualString => {
+    if (typeof raw === 'string' && raw.trim()) {
+      return { ...existing, en: raw.trim() };
+    }
+    return mergeMl(existing, raw);
+  };
+
+  const title = mergeMlValue(fields.title, obj.title);
+  const description = mergeMlValue(fields.description, obj.description);
 
   const specs: CarSpec[] = fields.specs.map(spec => {
     if (!Array.isArray(obj.specs)) return spec;
@@ -535,15 +533,33 @@ function mergeTranslation(fields: GermanOnlyFields, parsed: unknown): GermanOnly
     return mergeMl(feature, match);
   });
 
+  const mirrorMl = (ml: MultiLingualString): MultiLingualString => ({
+    de: ml.de,
+    en: ml.en || ml.de,
+    ar: ml.ar || ml.de,
+  });
+
+  const mirrorSpecs = specs.map(s => ({
+    ...s,
+    label: s.label ? mirrorMl(s.label) : s.label,
+    value: s.value ? mirrorMl(s.value as MultiLingualString) : s.value,
+  }));
+
+  const mirrorTechnicalData = technicalData.map(td => ({
+    ...td,
+    label: td.label ? mirrorMl(td.label) : td.label,
+    value: td.value ? mirrorMl(td.value as MultiLingualString) : td.value,
+  }));
+
   return {
-    title,
-    description,
+    title: mirrorMl(title),
+    description: mirrorMl(description),
     price: fields.price,
     year: fields.year,
     mileage: fields.mileage,
-    specs,
-    technicalData,
-    features,
+    specs: mirrorSpecs,
+    technicalData: mirrorTechnicalData,
+    features: features.map(f => mirrorMl(f)),
     images: fields.images,
   };
 }
