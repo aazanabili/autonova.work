@@ -206,10 +206,12 @@ function buildPrompt(input: ExtractInput): ChatMessage[] {
     'Field guidance:',
     '- `specs` mirrors the visible icon strip on the listing (typically Marke/Modell, Kilometerstand, Erstzulassung, Kraftstoff, Getriebe, Leistung, Fahrzeugtyp). Use `labelKey` from: cars.fuel, cars.transmission, cars.tech.power, cars.tech.mileage, cars.registration, cars.owners. Choose the matching FA icon (fa-gas-pump, fa-cogs, fa-horse, fa-road, fa-calendar-check, fa-users).',
     '- `technicalData` mirrors the right-hand technical block. Use only labelKeys from the allowed set. If a category has no value on the listing, omit it.',
-    '- `features` mirrors the bulleted "Ausstattung" list. Include up to ~20 most-relevant items. Skip duplicates.',
+    '- `features` mirrors the bulleted "Ausstattung" list. Include up to ~25 most-relevant items. Skip duplicates and skip entries that are just the category heading (e.g. "Sonderausstattung", "Weitere Ausstattung"). Each item should be a short phrase (3-10 words).',
     '- `price` is digits-only (e.g. "23990"). The UI adds the € suffix.',
-    '- `mileage` keeps its thousands separator in the source form ("98.210 km") — just translate the "km" suffix to Arabic "كم" if you know it, otherwise leave German " km".',
-    '- `description` is the long "Beschreibung" block — keep it as-is in `de`, summarize/translate to `en` and `ar`.',
+    '- `mileage` keeps its thousands separator in the source form ("98.210 km") — translate the unit: `en` = "98,210 mi" / use the source value, `de` = "98.210 km", `ar` = "98,210 كم".',
+    '- `title` should be the listing title verbatim in `de`, fully translated (not transliterated) in `en` and `ar`. Preserve brand / model / numeric codes verbatim.',
+    '- `description` MUST contain the COMPLETE original German text in `de`, the COMPLETE English translation in `en`, and the COMPLETE Arabic translation in `ar`. Do NOT summarise, truncate, or omit any sentence. If the source has 5 paragraphs, your output must have 5 paragraphs in each language. Translate proper nouns only when there is a widely-accepted localised form (e.g. "Panoramadach" → "panoramic sunroof" / "سقف بانورامي").',
+    '- `badge` is optional — use it only if the listing shows a clear "Top Angebot", "Premium", "Neu", or similar short marketing tag.',
     '',
     'Return ONLY the JSON object. No preamble. No code fences.',
   ].join('\n');
@@ -219,11 +221,11 @@ function buildPrompt(input: ExtractInput): ChatMessage[] {
     '',
     'Candidate image URLs scraped from the page (pick the relevant car photos):',
     input.imageCandidates.length > 0
-      ? input.imageCandidates.slice(0, 40).join('\n')
+      ? input.imageCandidates.slice(0, 30).join('\n')
       : '(none found)',
     '',
-    'Listing plain-text content:',
-    input.listingText.slice(0, 30000),
+    'Listing plain-text content (the description block may be long — translate ALL of it into `en` and `ar`, do not summarise or truncate):',
+    input.listingText.slice(0, 25000),
   ].join('\n');
 
   return [
@@ -235,14 +237,83 @@ function buildPrompt(input: ExtractInput): ChatMessage[] {
 export async function extractCarFromListing(input: ExtractInput): Promise<ExtractedCarFields> {
   const baseUrl = envOrThrow('OPENCODE_ZEN_BASE_URL').replace(/\/$/, '');
   const apiKey = envOrThrow('OPENCODE_ZEN_API_KEY');
-  const model = process.env.OPENCODE_ZEN_MODEL?.trim() || 'deepseek-v4-flash';
+  // Model selection. The user has chosen `deepseek-v4-flash` as the primary
+  // model, but it is geo-restricted to China hosting on the OpenCode Zen
+  // gateway unless the workspace owner opts in at
+  // https://opencode.ai/workspace/<workspace_id>/go. We try it first and
+  // transparently fall back to a working model when the gateway returns a
+  // RegionError, 401, or 404. Each attempt has a 45-second hard cap so a
+  // slow model cannot hang the import — if the primary model hasn't
+  // responded by then we move to the next candidate.
+  //
+  // `deepseek-v4-flash-vision-exp` is intentionally NOT in the chain: it
+  // spends 60+ seconds on reasoning tokens per request and is rarely
+  // useful for this task. Set `OPENCODE_ZEN_MODEL=deepseek-v4-flash-vision-exp`
+  // in `.env` to opt in to it explicitly.
+  const requestedModel = process.env.OPENCODE_ZEN_MODEL?.trim() || 'deepseek-v4-flash';
+  const FALLBACK_MODELS = [
+    'deepseek-v4-flash',
+    'mimo-v2.5',
+    'mimo-v2.5-pro',
+    'ox-alpha-free',
+  ];
 
+  // We don't know up-front which models the key is authorized for, so we
+  // collect them in `modelsToTry` — start with the requested one, then add
+  // the fallback chain, deduped, with the requested one first.
+  const modelsToTry: string[] = [];
+  if (!modelsToTry.includes(requestedModel)) modelsToTry.push(requestedModel);
+  for (const m of FALLBACK_MODELS) {
+    if (!modelsToTry.includes(m)) modelsToTry.push(m);
+  }
+
+  let lastError: Error | null = null;
+  for (const candidate of modelsToTry) {
+    console.log(`[opencode] trying model "${candidate}" via ${baseUrl}/chat/completions`);
+    try {
+      const result = await callOpenCode(baseUrl, apiKey, candidate, input, 45_000);
+      if (candidate !== requestedModel) {
+        console.warn(
+          `[opencode] primary model "${requestedModel}" failed; "${candidate}" succeeded as fallback`,
+        );
+      }
+      return result;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      lastError = err instanceof Error ? err : new Error(msg);
+      const isRegionError = /RegionError|china|opt in/i.test(msg);
+      const isAuthError = /401|unauthor/i.test(msg);
+      const isMissing = /404|not found/i.test(msg);
+      const isTimeout = /timed out|aborted|timeout/i.test(msg);
+      console.warn(`[opencode] model "${candidate}" failed: ${msg}`);
+      // Only retry when the failure looks like auth / availability / region
+      // / timeout. A malformed-payload or 5xx model error should bubble up
+      // immediately so the user sees a real error.
+      if (!isRegionError && !isAuthError && !isMissing && !isTimeout) {
+        throw err;
+      }
+    }
+  }
+  throw lastError ?? new Error('No OpenCode Zen model succeeded');
+}
+
+async function callOpenCode(
+  baseUrl: string,
+  apiKey: string,
+  model: string,
+  input: ExtractInput,
+  timeoutMs: number,
+): Promise<ExtractedCarFields> {
   const messages = buildPrompt(input);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,
@@ -255,9 +326,14 @@ export async function extractCarFromListing(input: ExtractInput): Promise<Extrac
       }),
     });
   } catch (err) {
+    clearTimeout(timeout);
     const msg = err instanceof Error ? err.message : String(err);
+    if (/aborted|abort/i.test(msg)) {
+      throw new Error(`OpenCode Zen request timed out after ${Math.round(timeoutMs / 1000)}s`);
+    }
     throw new Error(`OpenCode Zen request failed: ${msg}`);
   }
+  clearTimeout(timeout);
 
   const rawText = await response.text();
   if (!response.ok) {
@@ -293,6 +369,183 @@ export async function extractCarFromListing(input: ExtractInput): Promise<Extrac
   }
 
   return normalizeExtracted(parsed as Record<string, unknown>, input.imageCandidates);
+}
+
+export interface GermanOnlyFields {
+  title: MultiLingualString;
+  description: MultiLingualString;
+  price: string;
+  year: string;
+  mileage: string;
+  specs: CarSpec[];
+  technicalData: CarTechnicalData[];
+  features: MultiLingualString[];
+  images: string[];
+}
+
+/**
+ * Translate an already-parsed (German) listing into the full multi-lingual
+ * shape. Used as a best-effort second step after the deterministic parser —
+ * if every model on the gateway fails or times out, the caller falls back to
+ * using the German values verbatim.
+ */
+export async function translateFields(fields: GermanOnlyFields): Promise<GermanOnlyFields> {
+  // Build a compact prompt with just the German strings, asking for the
+  // matching JSON with `en` and `ar` populated.
+  const system = [
+    'You are a senior automotive translator. The user gives you a structured',
+    'listing whose multilingual fields have only `de` filled in. Output the',
+    'SAME JSON shape, keeping every `de` value EXACTLY as given, and fill in',
+    '`en` and `ar` with complete translations. Translate the FULL description',
+    '— do not summarise or truncate. Numeric values, brand names, and model',
+    'codes stay verbatim (digits unchanged).',
+    'Return ONLY the JSON, no preamble, no markdown.',
+  ].join(' ');
+
+  const user = JSON.stringify({
+    title: fields.title,
+    description: fields.description,
+    specs: fields.specs,
+    technicalData: fields.technicalData,
+    features: fields.features,
+  });
+
+  const baseUrl = envOrThrow('OPENCODE_ZEN_BASE_URL').replace(/\/$/, '');
+  const apiKey = envOrThrow('OPENCODE_ZEN_API_KEY');
+  const requestedModel = process.env.OPENCODE_ZEN_MODEL?.trim() || 'deepseek-v4-flash';
+  const FALLBACK_MODELS = [
+    'deepseek-v4-flash',
+    'mimo-v2.5',
+    'mimo-v2.5-pro',
+    'ox-alpha-free',
+  ];
+  const modelsToTry: string[] = [];
+  if (!modelsToTry.includes(requestedModel)) modelsToTry.push(requestedModel);
+  for (const m of FALLBACK_MODELS) if (!modelsToTry.includes(m)) modelsToTry.push(m);
+
+  let lastError: Error | null = null;
+  for (const candidate of modelsToTry) {
+    console.log(`[opencode:translate] trying model "${candidate}"`);
+    try {
+      const response = await fetchWithTimeout(
+        `${baseUrl}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: candidate,
+            messages: [
+              { role: 'system', content: system },
+              { role: 'user', content: user },
+            ],
+            response_format: { type: 'json_object' },
+            temperature: 0.1,
+          }),
+        },
+        // Full-description translation into two languages is a long generation:
+        // probes showed ox-alpha-free needs ~50s and mimo-v2.5 >30s for large
+        // payloads. 150s per model keeps the import bounded while giving each
+        // candidate a realistic chance to finish.
+        150_000,
+      );
+
+      const rawText = await response.text();
+      if (!response.ok) {
+        throw new Error(`OpenCode Zen returned ${response.status}: ${rawText.slice(0, 200)}`);
+      }
+      const body: ChatResponse = JSON.parse(rawText);
+      const errorMessage = extractErrorMessage(body);
+      if (errorMessage) throw new Error(`OpenCode Zen: ${errorMessage}`);
+      const jsonText = extractJsonContent(body);
+      if (!jsonText) throw new Error('OpenCode Zen response did not include any message content');
+      const parsed = JSON.parse(jsonText);
+      return mergeTranslation(fields, parsed);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      lastError = err instanceof Error ? err : new Error(msg);
+      const retryable = /RegionError|china|opt in|401|unauthor|404|not found|timed out|aborted|timeout/i.test(msg);
+      console.warn(`[opencode:translate] model "${candidate}" failed: ${msg}`);
+      if (!retryable) throw err;
+    }
+  }
+  throw lastError ?? new Error('No OpenCode Zen model succeeded for translation');
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function mergeTranslation(fields: GermanOnlyFields, parsed: unknown): GermanOnlyFields {
+  const obj = (parsed ?? {}) as Record<string, unknown>;
+
+  // The AI may answer with a plain string for title/description — treat that
+  // as the English translation and keep the German original.
+  const mergeMlValue = (existing: MultiLingualString, raw: unknown): MultiLingualString => {
+    if (typeof raw === 'string' && raw.trim()) {
+      return { ...existing, en: raw.trim() };
+    }
+    return mergeMl(existing, raw);
+  };
+
+  const title = mergeMlValue(fields.title, obj.title);
+  const description = mergeMlValue(fields.description, obj.description);
+
+  const mergeMl = (existing: MultiLingualString, raw: unknown): MultiLingualString => {
+    if (raw && typeof raw === 'object') {
+      const r = raw as Record<string, unknown>;
+      return {
+        de: typeof r.de === 'string' && r.de.trim() ? r.de : existing.de,
+        en: typeof r.en === 'string' ? r.en : existing.en,
+        ar: typeof r.ar === 'string' ? r.ar : existing.ar,
+      };
+    }
+    return existing;
+  };
+
+  const specs: CarSpec[] = fields.specs.map(spec => {
+    if (!Array.isArray(obj.specs)) return spec;
+    const match = (obj.specs as unknown[]).find((it: unknown) => {
+      if (!it || typeof it !== 'object') return false;
+      return (it as Record<string, unknown>).labelKey === spec.labelKey;
+    });
+    return { ...spec, value: mergeMl(spec.value as MultiLingualString, (match as Record<string, unknown>)?.value) };
+  });
+
+  const technicalData: CarTechnicalData[] = fields.technicalData.map(td => {
+    if (!Array.isArray(obj.technicalData)) return td;
+    const match = (obj.technicalData as unknown[]).find((it: unknown) => {
+      if (!it || typeof it !== 'object') return false;
+      return (it as Record<string, unknown>).labelKey === td.labelKey;
+    });
+    return { ...td, value: mergeMl(td.value as MultiLingualString, (match as Record<string, unknown>)?.value) };
+  });
+
+  const features: MultiLingualString[] = fields.features.map((feature, idx) => {
+    if (!Array.isArray(obj.features)) return feature;
+    const match = (obj.features as unknown[])[idx];
+    return mergeMl(feature, match);
+  });
+
+  return {
+    title,
+    description,
+    price: fields.price,
+    year: fields.year,
+    mileage: fields.mileage,
+    specs,
+    technicalData,
+    features,
+    images: fields.images,
+  };
 }
 
 function extractErrorMessage(body: ChatResponse): string | null {

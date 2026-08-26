@@ -6,6 +6,12 @@ import { Car, MultiLingualString } from '@/types';
 import { promises as fs } from 'fs';
 import path from 'path';
 
+const TMP_ROOT = path.join(process.cwd(), 'data', 'import-tmp');
+
+async function rmImportTmp(importId: string): Promise<void> {
+  await fs.rm(path.join(TMP_ROOT, importId), { recursive: true, force: true });
+}
+
 const CAR_ID_REGEX = /^[a-z0-9]+(-[a-z0-9]+)*$/i;
 
 function resolveCarTitle(car: Car): string {
@@ -40,7 +46,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { previousId, ...carFields } = body as { previousId?: string } & Car;
+    const { previousId, importId, ...carFields } = body as { previousId?: string; importId?: string } & Car;
     const car: Car = carFields;
 
     if (!car.id || !CAR_ID_REGEX.test(car.id)) {
@@ -59,6 +65,10 @@ export async function POST(request: Request) {
 
     const success = saveCar(car);
     if (success) {
+      // Best-effort: clean up the import temp dir if one was passed in.
+      if (importId && /^[0-9a-f-]{36}$/i.test(importId)) {
+        rmImportTmp(importId).catch(() => {});
+      }
       revalidatePath('/cars');
       revalidatePath(`/cars/${car.id}`);
       if (previousId && previousId !== car.id) {

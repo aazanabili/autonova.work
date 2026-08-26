@@ -44,5 +44,6 @@ next-env.d.ts
 # data store
 /data/sessions.json
 /data/admin.json
+/data/import-tmp/
 /public/uploads/cars/*/car.json
 !/data/.gitkeep

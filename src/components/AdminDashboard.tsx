@@ -27,6 +27,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
   const [isAdding, setIsAdding] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [importedDraft, setImportedDraft] = useState<Car | null>(null);
+  const [importId, setImportId] = useState<string | null>(null);
   const [showImportPanel, setShowImportPanel] = useState(false);
   const [importUrl, setImportUrl] = useState('');
   const [importBusy, setImportBusy] = useState(false);
@@ -69,12 +70,17 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
     });
     setEditingCar(null);
     setIsAdding(false);
+    // Clear the imported draft so the form unmounts and the discard
+    // cleanup sees `savedRef.current === true` (no leftover draft dir
+    // to delete on the next render).
+    setImportedDraft(null);
   };
 
   const exitForm = () => {
     setIsAdding(false);
     setEditingCar(null);
     setImportedDraft(null);
+    setImportId(null);
   };
 
   const openImportPanel = () => {
@@ -115,6 +121,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
         return;
       }
       setImportedDraft(draft);
+      if (data.importId) setImportId(data.importId);
       setIsAdding(true);
       setIsChangingPassword(false);
       setEditingCar(null);
@@ -180,6 +187,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
           <CarForm
             car={editingCar}
             importedDraft={importedDraft}
+            importId={importId}
             existingIds={cars.map(c => c.id)}
             onSave={handleSave}
             onCancel={exitForm}

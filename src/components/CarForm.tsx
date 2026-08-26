@@ -11,6 +11,7 @@ import { faDownload, faSpinner, faCircleCheck, faTriangleExclamation } from '@fo
 interface CarFormProps {
   car: Car | null;
   importedDraft?: Car | null;
+  importId?: string | null;
   existingIds: string[];
   onSave: (car: Car, previousId?: string) => void;
   onCancel: () => void;
@@ -139,12 +140,13 @@ const SECTION_KEYS: Record<SectionId, string> = {
   description: 'admin.form.section.description',
 };
 
-export default function CarForm({ car, importedDraft, existingIds, onSave, onCancel }: CarFormProps) {
+export default function CarForm({ car, importedDraft, importId, existingIds, onSave, onCancel }: CarFormProps) {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [saved, setSaved] = useState(false);
+  const savedRef = useRef(false);
   const [dragActive, setDragActive] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [resyncUrl, setResyncUrl] = useState('');
@@ -465,10 +467,15 @@ export default function CarForm({ car, importedDraft, existingIds, onSave, onCan
   // Best-effort cleanup of any uploaded draft images when the form unmounts
   // without being saved (e.g. user clicks the "back" button). Skipped when
   // the form has just successfully saved — the directory now belongs to a
-  // persisted car and must not be removed.
+  // persisted car and must not be removed. Skipped in import mode — the
+  // `handleCancel` already fires the discard explicitly, and firing it
+  // again on every unmount would delete freshly-downloaded images before
+  // the rename-to-slug on the save endpoint runs (and would also fire on
+  // React Strict Mode's double-mount in dev, which unmounts immediately
+  // after the import completes).
   useEffect(() => {
     return () => {
-      if (saved || car) return;
+      if (savedRef.current || car || importedDraft) return;
       const draftId = formDataRef.current?.id;
       if (!draftId) return;
       fetch('/api/admin/cars/discard', {
@@ -532,11 +539,15 @@ export default function CarForm({ car, importedDraft, existingIds, onSave, onCan
       const res = await fetch('/api/admin/cars', {
         method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, previousId })
+        body: JSON.stringify({ ...payload, previousId, ...(importId ? { importId } : {}) })
       });
 
       if (res.ok) {
         const data = await res.json();
+        // Set the ref synchronously so the unmount cleanup (which closes
+        // over the original `saved` state value of `false`) can correctly
+        // skip the discard after a successful save.
+        savedRef.current = true;
         setSaved(true);
         onSave(data.car, previousId);
       } else {
