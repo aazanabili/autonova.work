@@ -352,4 +352,11 @@ ABS / ESP
   'admin.import.error.invalidUrl': 'يرجى إدخال رابط kleinanzeigen.de صالح.',
   'admin.import.error.network': 'تعذر الوصول إلى خدمة OpenCode. يرجى المحاولة مرة أخرى.',
   'admin.import.help': 'يتم جلب الصفحة من الخادم، وتلخيصها وترجمتها إلى الإنجليزية والألمانية والعربية باستخدام OpenCode Zen. يتم حفظ الصور على هذا الخادم.',
+  'admin.import.progress.fetch': 'جاري تحميل الإعلان…',
+  'admin.import.progress.parse': 'جاري استخراج البيانات…',
+  'admin.import.progress.images': 'جاري تحميل الصور…',
+  'admin.import.progress.translate': 'جاري الترجمة…',
+  'admin.import.progress.populate': 'جاري تعبئة الحقول…',
+  'admin.import.cancel': 'إلغاء',
+  'admin.import.cancelled': 'تم إلغاء الاستيراد.',
 };

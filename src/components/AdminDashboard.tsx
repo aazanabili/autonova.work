@@ -7,6 +7,7 @@ import CarForm from './CarForm';
 import PasswordChangeForm from './PasswordChangeForm';
 import BackToTopButton from './BackButton';
 import { useLanguage } from '@/hooks/useLanguage';
+import { streamImport, type ImportStreamEvent } from '@/lib/import-stream';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faPlus,
@@ -18,6 +19,7 @@ import {
   faCircleCheck,
   faTriangleExclamation,
   faXmark,
+  faBan,
 } from '@fortawesome/free-solid-svg-icons';
 
 export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) {
@@ -32,6 +34,10 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
   const [importUrl, setImportUrl] = useState('');
   const [importBusy, setImportBusy] = useState(false);
   const [importStatus, setImportStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [importProgress, setImportProgress] = useState(0);
+  const [importStep, setImportStep] = useState<string | null>(null);
+  const [importDetail, setImportDetail] = useState<string | null>(null);
+  const [importAbort, setImportAbort] = useState<AbortController | null>(null);
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -87,6 +93,9 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
     setShowImportPanel(true);
     setImportStatus(null);
     setImportUrl('');
+    setImportProgress(0);
+    setImportStep(null);
+    setImportDetail(null);
   };
 
   const closeImportPanel = () => {
@@ -94,6 +103,9 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
     setShowImportPanel(false);
     setImportStatus(null);
     setImportUrl('');
+    setImportProgress(0);
+    setImportStep(null);
+    setImportDetail(null);
   };
 
   const handleImport = async () => {
@@ -104,35 +116,55 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
     }
     setImportBusy(true);
     setImportStatus(null);
-    try {
-      const res = await fetch('/api/admin/cars/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setImportStatus({ type: 'error', message: data?.error || t('admin.import.error.network') });
-        return;
+    setImportProgress(0);
+    setImportStep(null);
+    setImportDetail(null);
+
+    const abort = new AbortController();
+    setImportAbort(abort);
+
+    await streamImport({ url }, abort.signal, (event: ImportStreamEvent) => {
+      switch (event.type) {
+        case 'progress':
+          if (typeof event.progress === 'number') setImportProgress(event.progress);
+          setImportStep(typeof event.message === 'string' ? event.message : null);
+          setImportDetail(typeof event.detail === 'string' ? event.detail : null);
+          break;
+        case 'done': {
+          const draft = event.draft as Car | undefined;
+          if (draft?.id) {
+            setImportedDraft(draft);
+            if (event.importId) setImportId(event.importId as string);
+            setIsAdding(true);
+            setIsChangingPassword(false);
+            setEditingCar(null);
+            setShowImportPanel(false);
+            setImportUrl('');
+            setImportStatus({ type: 'success', message: t('admin.import.success') });
+          } else {
+            setImportStatus({ type: 'error', message: t('admin.import.error.network') });
+          }
+          break;
+        }
+        case 'error':
+          setImportStatus({ type: 'error', message: (event.message as string) || t('admin.import.error.network') });
+          break;
+        case 'cancelled':
+          setImportStatus({ type: 'error', message: t('admin.import.cancelled') });
+          break;
+        default:
+          break;
       }
-      const draft = data.draft as Car | undefined;
-      if (!draft || !draft.id) {
-        setImportStatus({ type: 'error', message: t('admin.import.error.network') });
-        return;
-      }
-      setImportedDraft(draft);
-      if (data.importId) setImportId(data.importId);
-      setIsAdding(true);
-      setIsChangingPassword(false);
-      setEditingCar(null);
-      setShowImportPanel(false);
-      setImportStatus({ type: 'success', message: t('admin.import.success') });
-      setImportUrl('');
-    } catch (err) {
-      setImportStatus({ type: 'error', message: t('admin.import.error.network') });
-    } finally {
-      setImportBusy(false);
-    }
+    });
+
+    setImportBusy(false);
+    setImportStep(null);
+    setImportDetail(null);
+    setImportAbort(null);
+  };
+
+  const handleImportCancel = () => {
+    importAbort?.abort();
   };
 
   return (
@@ -286,41 +318,63 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
             <label className="admin-field__label" htmlFor="admin-import-url">
               {t('admin.import.modalLabel')}
             </label>
-            <div className="admin-import__row">
-              <input
-                id="admin-import-url"
-                type="url"
-                value={importUrl}
-                onChange={(e) => setImportUrl(e.target.value)}
-                placeholder={t('admin.import.placeholder')}
-                className="admin-input"
-                disabled={importBusy}
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    if (!importBusy) handleImport();
-                  } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    closeImportPanel();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="btn btn-primary admin-import__btn"
-                onClick={handleImport}
-                disabled={importBusy || !importUrl.trim()}
-              >
-                {importBusy ? (
-                  <>
-                    <FontAwesomeIcon icon={faSpinner} spin /> {t('admin.import.fetching')}
-                  </>
-                ) : (
+            {importBusy ? (
+              <div className="admin-import-progress">
+                <div
+                  className="admin-import-progress__bar"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={importProgress}
+                >
+                  <div className="admin-import-progress__fill" style={{ width: `${importProgress}%` }} />
+                </div>
+                <div className="admin-import-progress__row">
+                  <span className="admin-import-progress__status">
+                    <FontAwesomeIcon icon={faSpinner} spin />
+                    <span>{importStep ? t(importStep) : t('admin.import.fetching')}</span>
+                    {importDetail && <span className="admin-import-progress__detail">{importDetail}</span>}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary admin-import-progress__cancel"
+                    onClick={handleImportCancel}
+                  >
+                    <FontAwesomeIcon icon={faBan} /> {t('admin.import.cancel')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="admin-import__row">
+                <input
+                  id="admin-import-url"
+                  type="url"
+                  value={importUrl}
+                  onChange={(e) => setImportUrl(e.target.value)}
+                  placeholder={t('admin.import.placeholder')}
+                  className="admin-input"
+                  disabled={importBusy}
+                  autoFocus
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (!importBusy) handleImport();
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault();
+                      closeImportPanel();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary admin-import__btn"
+                  onClick={handleImport}
+                  disabled={importBusy || !importUrl.trim()}
+                >
                   <>{t('admin.import.fetch')}</>
-                )}
-              </button>
-            </div>
+                </button>
+              </div>
+            )}
 
             {importStatus && (
               <p

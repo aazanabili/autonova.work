@@ -3,6 +3,7 @@ import path from 'path';
 import { promises as fs } from 'fs';
 import crypto from 'crypto';
 import { isAuthenticated } from '@/lib/auth';
+import { discardCarDraft } from '@/lib/cars-db';
 import { processImage } from '@/lib/image-processing';
 import { translateFields, GermanOnlyFields } from '@/lib/opencode';
 import { parseKleinanzeigenListing, parsedListingToFields, ParsedListing } from '@/lib/kleinanzeigen-parser';
@@ -50,12 +51,6 @@ const BROWSER_USER_AGENTS = [
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
 ];
 
-const CDN_HOSTS = new Set([
-  'img.kleinanzeigen.de',
-  'kleinanzeigen.de',
-  'www.kleinanzeigen.de',
-]);
-
 interface ImportResultFile {
   parsed: ParsedListing;
   fields: GermanOnlyFields;
@@ -65,10 +60,28 @@ interface ImportResultFile {
   importedAt: string;
 }
 
-async function fetchListing(url: string): Promise<string> {
+/**
+ * Wire an external cancel signal into an AbortController so a client abort
+ * (or server-side cancel) also aborts the in-flight fetch. Returns an unlink
+ * cleanup function.
+ */
+function linkSignal(controller: AbortController, source?: AbortSignal): () => void {
+  if (!source) return () => {};
+  const onAbort = () => controller.abort();
+  if (source.aborted) {
+    controller.abort();
+    return () => {};
+  }
+  source.addEventListener('abort', onAbort, { once: true });
+  return () => source.removeEventListener('abort', onAbort);
+}
+
+async function fetchListing(url: string, externalSignal?: AbortSignal): Promise<string> {
   let lastError: unknown = null;
   for (const ua of BROWSER_USER_AGENTS) {
+    if (externalSignal?.aborted) throw new Error('cancelled');
     const controller = new AbortController();
+    const unlink = linkSignal(controller, externalSignal);
     const timeout = setTimeout(() => controller.abort(), 20_000);
     try {
       const res = await fetch(url, {
@@ -105,9 +118,11 @@ async function fetchListing(url: string): Promise<string> {
       }
       return html;
     } catch (err) {
+      if (externalSignal?.aborted) throw new Error('cancelled');
       lastError = err;
     } finally {
       clearTimeout(timeout);
+      unlink();
     }
   }
   throw new Error(
@@ -115,36 +130,16 @@ async function fetchListing(url: string): Promise<string> {
   );
 }
 
-function extractImageCandidates(html: string): string[] {
-  const out = new Set<string>();
-  const attrRegex = /\b(?:src|srcset|data-src|data-original)=("([^"]+)"|'([^']+)')/gi;
-  let match: RegExpExecArray | null;
-  while ((match = attrRegex.exec(html)) !== null) {
-    const value = (match[2] ?? match[3] ?? '').trim();
-    if (!value) continue;
-    for (const part of value.split(',')) {
-      const url = part.trim().split(/\s+/)[0];
-      if (!url) continue;
-      try {
-        const parsed = new URL(url, 'https://www.kleinanzeigen.de');
-        if (CDN_HOSTS.has(parsed.hostname)) {
-          out.add(parsed.toString());
-        }
-      } catch {
-        // skip
-      }
-    }
-  }
-  return Array.from(out).slice(0, 40);
-}
-
 async function downloadImage(
   url: string,
   outputDir: string,
   index: number,
+  externalSignal?: AbortSignal,
 ): Promise<string | null> {
   try {
+    if (externalSignal?.aborted) throw new Error('cancelled');
     const controller = new AbortController();
+    const unlink = linkSignal(controller, externalSignal);
     const timer = setTimeout(() => controller.abort(), 15_000);
     let res: Response;
     try {
@@ -159,6 +154,7 @@ async function downloadImage(
       });
     } finally {
       clearTimeout(timer);
+      unlink();
     }
     if (!res.ok) return null;
     const contentType = res.headers.get('content-type') || '';
@@ -176,6 +172,7 @@ async function downloadImage(
     );
     return processed.url;
   } catch (err) {
+    if (externalSignal?.aborted) throw new Error('cancelled');
     console.warn(`[import] image ${index + 1} failed:`, err instanceof Error ? err.message : err);
     return null;
   }
@@ -201,6 +198,148 @@ async function ensureTmpDir(importId: string): Promise<string> {
 async function rmTmp(importId: string): Promise<void> {
   const dir = path.join(TMP_ROOT, importId);
   await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+}
+
+interface ImportRunResult {
+  draft: Car;
+  translationStatus: 'success' | 'failed';
+  translationError?: string;
+}
+
+async function runImport(opts: {
+  importId: string;
+  parsedUrl: URL;
+  tmpDir: string;
+  draftId: string;
+  draftUploadsDir: string;
+  emit: (event: Record<string, unknown>) => void;
+  signal: AbortSignal;
+}): Promise<ImportRunResult> {
+  const { importId, parsedUrl, tmpDir, draftId, draftUploadsDir, emit, signal } = opts;
+
+  // ─── Step 1: fetch the listing HTML ───
+  console.log(`[import ${importId}] step 1: fetch + save source.html`);
+  emit({ type: 'progress', step: 'fetch', progress: 6, message: 'admin.import.progress.fetch' });
+  const html = await fetchListing(parsedUrl.toString(), signal);
+  await fs.writeFile(path.join(tmpDir, 'source.html'), html, 'utf-8');
+
+  // ─── Step 2: deterministic HTML parser ───
+  if (signal.aborted) throw new Error('cancelled');
+  console.log(`[import ${importId}] step 2: deterministic parse → extracted.json`);
+  emit({ type: 'progress', step: 'parse', progress: 30, message: 'admin.import.progress.parse' });
+  const parsed = parseKleinanzeigenListing(html, parsedUrl.toString());
+  const baseFields = parsedListingToFields(parsed);
+  if (!baseFields.title || !baseFields.title.de) {
+    throw new Error('The HTML did not contain a recognisable title — the page structure may have changed.');
+  }
+  await fs.writeFile(
+    path.join(tmpDir, 'extracted.json'),
+    JSON.stringify(baseFields, null, 2),
+    'utf-8',
+  );
+
+  // ─── Step 3: download images (sequential so progress can be reported) ───
+  console.log(`[import ${importId}] step 3: download up to 6 images → uploads`);
+  const sourceImages = (baseFields.images ?? []).slice(0, 6);
+  emit({
+    type: 'progress',
+    step: 'images',
+    progress: 35,
+    message: 'admin.import.progress.images',
+    done: 0,
+    total: sourceImages.length,
+  });
+  const hostedTempPaths: string[] = [];
+  for (let i = 0; i < sourceImages.length; i++) {
+    if (signal.aborted) throw new Error('cancelled');
+    const hosted = await downloadImage(sourceImages[i], draftUploadsDir, i, signal);
+    if (hosted) hostedTempPaths.push(hosted);
+    emit({
+      type: 'progress',
+      step: 'images',
+      progress: 35 + Math.round(((i + 1) / Math.max(sourceImages.length, 1)) * 20),
+      message: 'admin.import.progress.images',
+      done: i + 1,
+      total: sourceImages.length,
+    });
+  }
+  await fs.writeFile(
+    path.join(tmpDir, 'images.json'),
+    JSON.stringify({ hosted: hostedTempPaths, source: sourceImages }, null, 2),
+    'utf-8',
+  );
+
+  // ─── Step 4: AI translation (best-effort) ───
+  if (signal.aborted) throw new Error('cancelled');
+  console.log(`[import ${importId}] step 4: AI translation → result.json (best-effort)`);
+  emit({ type: 'progress', step: 'translate', progress: 58, message: 'admin.import.progress.translate' });
+  let translated: GermanOnlyFields = baseFields;
+  let translationStatus: 'success' | 'failed' = 'failed';
+  let translationError: string | undefined;
+  try {
+    translated = await translateFields(baseFields, {
+      signal,
+      onStatus: (status) => {
+        if (!signal.aborted) {
+          emit({ type: 'progress', step: 'translate', progress: 58, message: 'admin.import.progress.translate', detail: status });
+        }
+      },
+    });
+    translationStatus = 'success';
+  } catch (err) {
+    if (signal.aborted) throw new Error('cancelled');
+    translationError = err instanceof Error ? err.message : 'translation failed';
+    console.warn(`[import ${importId}] translation failed: ${translationError} — keeping German-only values`);
+  }
+
+  // ─── Step 5: populate the form fields + persist the result artifact ───
+  if (signal.aborted) throw new Error('cancelled');
+  emit({ type: 'progress', step: 'populate', progress: 92, message: 'admin.import.progress.populate' });
+  const finalFields: GermanOnlyFields = normalizeGermanFields(translated ?? baseFields);
+
+  const resultFile: ImportResultFile = {
+    parsed,
+    fields: finalFields,
+    translationStatus,
+    translationError,
+    sourceUrl: parsedUrl.toString(),
+    importedAt: new Date().toISOString(),
+  };
+  await fs.writeFile(
+    path.join(tmpDir, 'result.json'),
+    JSON.stringify(resultFile, null, 2),
+    'utf-8',
+  );
+
+  const finalImage = hostedTempPaths[0] ?? '';
+  const finalImages = hostedTempPaths;
+
+  if (!UUID_REGEX.test(draftId) && !CAR_ID_REGEX.test(draftId)) {
+    throw new Error('Internal error: invalid draft id');
+  }
+
+  const draft: Car = {
+    id: draftId,
+    brand: finalFields.brand,
+    model: finalFields.model,
+    title: finalFields.title,
+    description: finalFields.description,
+    badge: undefined,
+    price: finalFields.price,
+    year: finalFields.year,
+    mileage: finalFields.mileage,
+    image: finalImage,
+    images: finalImages,
+    specs: finalFields.specs,
+    technicalData: finalFields.technicalData,
+    features: finalFields.features,
+    negotiable: false,
+    featured: false,
+  };
+
+  console.log(`[import ${importId}] step 6: temp file is at ${tmpDir}/result.json (kept until save)`);
+
+  return { draft, translationStatus, translationError };
 }
 
 export async function POST(request: Request) {
@@ -234,137 +373,79 @@ export async function POST(request: Request) {
 
   const importId = crypto.randomUUID();
   const tmpDir = await ensureTmpDir(importId);
+  const draftId = previousId ?? importId;
+  const draftUploadsDir = path.join(UPLOADS_DIR, draftId);
 
-  try {
-    // ─── Step 1: fetch the listing HTML and save it to the temp file ───
-    console.log(`[import ${importId}] step 1: fetch + save source.html`);
-    let html: string;
-    try {
-      html = await fetchListing(parsedUrl.toString());
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not fetch the listing';
-      return NextResponse.json({ error: msg }, { status: 502 });
-    }
-    await fs.writeFile(path.join(tmpDir, 'source.html'), html, 'utf-8');
+  // Cancellation: the client aborts its fetch, which aborts request.signal.
+  // We bridge that into a dedicated controller so every in-flight sub-request
+  // (HTML fetch, image downloads, translation) can be interrupted too.
+  const abortController = new AbortController();
+  const cancel = () => abortController.abort();
+  if (request.signal.aborted) cancel();
+  else request.signal.addEventListener('abort', cancel, { once: true });
 
-    // ─── Step 2: deterministic HTML parser → save extracted.json ───
-    console.log(`[import ${importId}] step 2: deterministic parse → extracted.json`);
-    const parsed = parseKleinanzeigenListing(html, parsedUrl.toString());
-    const baseFields = parsedListingToFields(parsed);
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const emit = (event: Record<string, unknown>) => {
+        try {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+        } catch {
+          // Consumer disconnected; nothing to do.
+        }
+      };
 
-    if (!baseFields.title) {
-      return NextResponse.json(
-        { error: 'The HTML did not contain a recognisable title — the page structure may have changed.' },
-        { status: 502 },
-      );
-    }
+      let success = false;
+      try {
+        emit({ type: 'start', importId, previousId });
+        const result = await runImport({ importId, parsedUrl, tmpDir, draftId, draftUploadsDir, emit, signal: abortController.signal });
+        success = true;
+        emit({
+          type: 'done',
+          progress: 100,
+          draft: result.draft,
+          importId,
+          previousId,
+          translationStatus: result.translationStatus,
+          translationError: result.translationError,
+        });
+      } catch (err) {
+        if (abortController.signal.aborted) {
+          emit({ type: 'cancelled' });
+          console.log(`[import ${importId}] cancelled by client`);
+        } else {
+          const message = err instanceof Error ? err.message : 'Unexpected error';
+          console.error(`[import ${importId}] unexpected error:`, err);
+          emit({ type: 'error', message });
+        }
+      } finally {
+        // Only clean up on failure/cancel. On success the temp dir is kept
+        // until the save endpoint removes it (kept for debugging + it holds
+        // the source HTML / extracted JSON the save step may reference).
+        if (!success) {
+          await rmTmp(importId);
+          // Delete freshly downloaded draft images. discardCarDraft is a no-op
+          // when the dir belongs to an already-saved car (re-sync case), so we
+          // never destroy an existing car's assets on cancel.
+          discardCarDraft(draftId);
+        }
+        request.signal.removeEventListener('abort', cancel);
+        try { controller.close(); } catch { /* already closed */ }
+      }
+    },
+    cancel() {
+      cancel();
+    },
+  });
 
-    await fs.writeFile(
-      path.join(tmpDir, 'extracted.json'),
-      JSON.stringify(baseFields, null, 2),
-      'utf-8',
-    );
-
-    // ─── Step 3: download images (parallel) into the draft's uploads dir ───
-    // The images must live under public/uploads/cars/{draftId}/ because
-    // processImage builds URLs of the form /uploads/cars/{dirName}/file.webp
-    // and only that location is served statically. They are cleaned up by
-    // /api/admin/cars/discard when the import is cancelled, and renamed to
-    // the final slug by finalizeCarDirectory on save.
-    console.log(`[import ${importId}] step 3: download up to 6 images → uploads`);
-    const sourceImages = (baseFields.images ?? []).slice(0, 6);
-    const draftId = previousId ?? importId;
-    const draftUploadsDir = path.join(UPLOADS_DIR, draftId);
-    const imageDownloads = await Promise.all(
-      sourceImages.map((url, i) => downloadImage(url, draftUploadsDir, i)),
-    );
-    const hostedTempPaths = imageDownloads.filter((u): u is string => !!u);
-
-    // Save the (still-remote) image URL list alongside the locally-hosted
-    // paths so the client can decide what to render in the form preview.
-    await fs.writeFile(
-      path.join(tmpDir, 'images.json'),
-      JSON.stringify({ hosted: hostedTempPaths, source: sourceImages }, null, 2),
-      'utf-8',
-    );
-
-    // ─── Step 4: AI translation (best-effort) → save result.json ───
-    console.log(`[import ${importId}] step 4: AI translation → result.json (best-effort)`);
-    let translated: GermanOnlyFields = baseFields;
-    let translationStatus: 'success' | 'failed' = 'failed';
-    let translationError: string | undefined;
-    try {
-      translated = await translateFields(baseFields);
-      translationStatus = 'success';
-    } catch (err) {
-      translationError = err instanceof Error ? err.message : 'translation failed';
-      console.warn(`[import ${importId}] translation failed: ${translationError} — keeping German-only values`);
-    }
-
-    const finalFields: GermanOnlyFields = normalizeGermanFields(translated ?? baseFields);
-
-    const resultFile: ImportResultFile = {
-      parsed,
-      fields: finalFields,
-      translationStatus,
-      translationError,
-      sourceUrl: parsedUrl.toString(),
-      importedAt: new Date().toISOString(),
-    };
-    await fs.writeFile(
-      path.join(tmpDir, 'result.json'),
-      JSON.stringify(resultFile, null, 2),
-      'utf-8',
-    );
-
-    // ─── Step 5: build the response. Images are already in the draft's
-    //    uploads directory (step 3); the temp dir keeps only the JSON/HTML
-    //    artifacts and is deleted after a successful save.
-    const finalImage = hostedTempPaths[0] ?? '';
-    const finalImages = hostedTempPaths;
-
-    if (!UUID_REGEX.test(draftId) && !CAR_ID_REGEX.test(draftId)) {
-      return NextResponse.json({ error: 'Internal error: invalid draft id' }, { status: 500 });
-    }
-
-    const draft: Car = {
-      id: draftId,
-      brand: finalFields.brand,
-      model: finalFields.model,
-      title: finalFields.title,
-      description: finalFields.description,
-      badge: undefined,
-      price: finalFields.price,
-      year: finalFields.year,
-      mileage: finalFields.mileage,
-      image: finalImage,
-      images: finalImages,
-      specs: finalFields.specs,
-      technicalData: finalFields.technicalData,
-      features: finalFields.features,
-      negotiable: false,
-      featured: false,
-    };
-
-    console.log(`[import ${importId}] step 6: temp file is at ${tmpDir}/result.json (kept until save)`);
-
-    return NextResponse.json({
-      ok: true,
-      draft,
-      previousId,
-      importId,
-      tempPath: tmpDir,
-      translationStatus,
-      translationError,
-    });
-  } catch (err) {
-    // Bubble up any unhandled error after the temp dir was created.
-    console.error(`[import ${importId}] unexpected error:`, err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unexpected error' },
-      { status: 500 },
-    );
-  }
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  });
 }
 
 /**

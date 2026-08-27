@@ -392,7 +392,13 @@ export interface GermanOnlyFields {
  * if every model on the gateway fails or times out, the caller falls back to
  * using the German values verbatim.
  */
-export async function translateFields(fields: GermanOnlyFields): Promise<GermanOnlyFields> {
+export interface TranslateOptions {
+  signal?: AbortSignal;
+  onStatus?: (message: string) => void;
+}
+
+export async function translateFields(fields: GermanOnlyFields, options: TranslateOptions = {}): Promise<GermanOnlyFields> {
+  const { signal, onStatus } = options;
   // Build a compact prompt with just the German strings, asking for the
   // matching JSON with `en` and `ar` populated.
   const system = [
@@ -428,7 +434,9 @@ export async function translateFields(fields: GermanOnlyFields): Promise<GermanO
 
   let lastError: Error | null = null;
   for (const candidate of modelsToTry) {
+    if (signal?.aborted) throw new Error('cancelled');
     console.log(`[opencode:translate] trying model "${candidate}"`);
+    onStatus?.(`trying model "${candidate}"`);
     try {
       const response = await fetchWithTimeout(
         `${baseUrl}/chat/completions`,
@@ -454,6 +462,7 @@ export async function translateFields(fields: GermanOnlyFields): Promise<GermanO
         // payloads. 150s per model keeps the import bounded while giving each
         // candidate a realistic chance to finish.
         150_000,
+        signal,
       );
 
       const rawText = await response.text();
@@ -468,6 +477,7 @@ export async function translateFields(fields: GermanOnlyFields): Promise<GermanO
       const parsed = JSON.parse(jsonText);
       return mergeTranslation(fields, parsed);
     } catch (err) {
+      if (signal?.aborted) throw new Error('cancelled');
       const msg = err instanceof Error ? err.message : String(err);
       lastError = err instanceof Error ? err : new Error(msg);
       const retryable = /RegionError|china|opt in|401|unauthor|404|not found|timed out|aborted|timeout/i.test(msg);
@@ -478,13 +488,19 @@ export async function translateFields(fields: GermanOnlyFields): Promise<GermanO
   throw lastError ?? new Error('No OpenCode Zen model succeeded for translation');
 }
 
-async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number, externalSignal?: AbortSignal): Promise<Response> {
   const controller = new AbortController();
+  const onAbort = () => controller.abort();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener('abort', onAbort, { once: true });
+  }
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } finally {
     clearTimeout(timer);
+    if (externalSignal) externalSignal.removeEventListener('abort', onAbort);
   }
 }
 

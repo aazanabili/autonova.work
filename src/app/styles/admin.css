@@ -935,6 +935,59 @@
     text-align: right;
 }
 
+/* Import progress (streamed) */
+.admin-import-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.admin-import-progress__bar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.admin-import-progress__fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent-blue), #2ed573);
+    transition: width 0.35s ease;
+}
+
+.admin-import-progress__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.admin-import-progress__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-white);
+    flex-wrap: wrap;
+}
+
+[data-theme="light"] .admin-import-progress__status {
+    color: #0d1e33;
+}
+
+.admin-import-progress__detail {
+    flex-basis: 100%;
+    font-size: 0.74rem;
+    opacity: 0.55;
+    word-break: break-word;
+}
+
+.admin-import-progress__cancel {
+    flex: 0 0 auto;
+}
+
 /* Modal overlay */
 .admin-import-modal {
     position: fixed;

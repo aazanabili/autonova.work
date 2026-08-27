@@ -5,8 +5,9 @@ import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/
 import { translations } from '@/lib/translations';
 import { useLanguage } from '@/hooks/useLanguage';
 import { slugify, ensureUniqueSlug } from '@/lib/slug';
+import { streamImport, type ImportStreamEvent } from '@/lib/import-stream';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faDownload, faSpinner, faCircleCheck, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { faDownload, faSpinner, faCircleCheck, faTriangleExclamation, faBan } from '@fortawesome/free-solid-svg-icons';
 
 interface CarFormProps {
   car: Car | null;
@@ -155,6 +156,10 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
   const [resyncUrl, setResyncUrl] = useState('');
   const [resyncBusy, setResyncBusy] = useState(false);
   const [resyncStatus, setResyncStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [resyncProgress, setResyncProgress] = useState(0);
+  const [resyncStep, setResyncStep] = useState<string | null>(null);
+  const [resyncDetail, setResyncDetail] = useState<string | null>(null);
+  const [resyncAbort, setResyncAbort] = useState<AbortController | null>(null);
   const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>(() => {
     const initial: Record<SectionId, boolean> = {
       general: true,
@@ -603,40 +608,60 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
     }
     setResyncBusy(true);
     setResyncStatus(null);
-    try {
-      const res = await fetch('/api/admin/cars/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, previousId: car.id }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setResyncStatus({ type: 'error', message: data?.error || t('admin.import.error.network') });
-        return;
+    setResyncProgress(0);
+    setResyncStep(null);
+    setResyncDetail(null);
+
+    const abort = new AbortController();
+    setResyncAbort(abort);
+
+    await streamImport({ url, previousId: car.id }, abort.signal, (event: ImportStreamEvent) => {
+      switch (event.type) {
+        case 'progress':
+          if (typeof event.progress === 'number') setResyncProgress(event.progress);
+          setResyncStep(typeof event.message === 'string' ? event.message : null);
+          setResyncDetail(typeof event.detail === 'string' ? event.detail : null);
+          break;
+        case 'done': {
+          const draft = event.draft as Partial<Car> | undefined;
+          if (draft?.title) {
+            // Merge into existing formData — keep the existing car.id and any
+            // unspecified fields. The imported draft contains everything the
+            // AI extracted, but we want the form to remain editable so we don't
+            // blow away `negotiable` / `featured` unless the import set them.
+            setFormData(prev => ({
+              ...prev,
+              ...draft,
+              id: prev.id,
+              negotiable: prev.negotiable ?? false,
+              featured: prev.featured ?? false,
+            }));
+            setResyncStatus({ type: 'success', message: t('admin.import.success') });
+            setResyncUrl('');
+          } else {
+            setResyncStatus({ type: 'error', message: t('admin.import.error.network') });
+          }
+          break;
+        }
+        case 'error':
+          setResyncStatus({ type: 'error', message: (event.message as string) || t('admin.import.error.network') });
+          break;
+        case 'cancelled':
+          setResyncStatus({ type: 'error', message: t('admin.import.cancelled') });
+          break;
+        default:
+          break;
       }
-      const draft = data.draft as Partial<Car> | undefined;
-      if (!draft) {
-        setResyncStatus({ type: 'error', message: t('admin.import.error.network') });
-        return;
-      }
-      // Merge into existing formData — keep the existing car.id and any
-      // unspecified fields. The imported draft contains everything the
-      // AI extracted, but we want the form to remain editable so we don't
-      // blow away `negotiable` / `featured` unless the import set them.
-      setFormData(prev => ({
-        ...prev,
-        ...draft,
-        id: prev.id,
-        negotiable: prev.negotiable ?? false,
-        featured: prev.featured ?? false,
-      }));
-      setResyncStatus({ type: 'success', message: t('admin.import.success') });
-      setResyncUrl('');
-    } catch (err) {
-      setResyncStatus({ type: 'error', message: t('admin.import.error.network') });
-    } finally {
-      setResyncBusy(false);
-    }
+    });
+
+    setResyncBusy(false);
+    setResyncStep(null);
+    setResyncDetail(null);
+    setResyncAbort(null);
+  };
+
+  const handleResyncCancel = () => {
+    resyncAbort?.abort();
   };
 
   const renderMultilingualField = (label: string, field: keyof Car, isTextArea = false, required = false) => (
@@ -704,37 +729,59 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
                 <label className="admin-import__label" htmlFor="car-resync-url">
                   {t('admin.import.inlineLabel')}
                 </label>
-                <div className="admin-import__row">
-                  <input
-                    id="car-resync-url"
-                    type="url"
-                    value={resyncUrl}
-                    onChange={(e) => setResyncUrl(e.target.value)}
-                    placeholder={t('admin.import.placeholder')}
-                    className="admin-input"
-                    disabled={resyncBusy}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (!resyncBusy) handleResync();
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-secondary admin-import__btn"
-                    onClick={handleResync}
-                    disabled={resyncBusy || !resyncUrl.trim()}
-                  >
-                    {resyncBusy ? (
-                      <>
-                        <FontAwesomeIcon icon={faSpinner} spin /> {t('admin.import.fetching')}
-                      </>
-                    ) : (
+                {resyncBusy ? (
+                  <div className="admin-import-progress">
+                    <div
+                      className="admin-import-progress__bar"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={resyncProgress}
+                    >
+                      <div className="admin-import-progress__fill" style={{ width: `${resyncProgress}%` }} />
+                    </div>
+                    <div className="admin-import-progress__row">
+                      <span className="admin-import-progress__status">
+                        <FontAwesomeIcon icon={faSpinner} spin />
+                        <span>{resyncStep ? t(resyncStep) : t('admin.import.fetching')}</span>
+                        {resyncDetail && <span className="admin-import-progress__detail">{resyncDetail}</span>}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary admin-import-progress__cancel"
+                        onClick={handleResyncCancel}
+                      >
+                        <FontAwesomeIcon icon={faBan} /> {t('admin.import.cancel')}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="admin-import__row">
+                    <input
+                      id="car-resync-url"
+                      type="url"
+                      value={resyncUrl}
+                      onChange={(e) => setResyncUrl(e.target.value)}
+                      placeholder={t('admin.import.placeholder')}
+                      className="admin-input"
+                      disabled={resyncBusy}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (!resyncBusy) handleResync();
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-secondary admin-import__btn"
+                      onClick={handleResync}
+                      disabled={resyncBusy || !resyncUrl.trim()}
+                    >
                       <>{t('admin.import.fetch')}</>
-                    )}
-                  </button>
-                </div>
+                    </button>
+                  </div>
+                )}
                 {resyncStatus && (
                   <p
                     className={`admin-import__status ${resyncStatus.type === 'success' ? 'admin-import__status--success' : 'admin-import__status--error'}`}
