@@ -61,6 +61,10 @@ export const ar: Translation = {
   'cars.tech.silver_metallic': 'فضي معدني',
   'cars.tech.white': 'أبيض',
   'cars.tech.fabric_black': 'قماش، أسود',
+  'cars.brand': 'الماركة',
+  'cars.model': 'الموديل',
+  'cars.tech.environmentalBadge': 'الملصق البيئي',
+  'cars.tech.environmentalBadge_4_green': '4 (أخضر)',
   'cars.showDetails': 'عرض التفاصيل',
   'cars.hideDetails': 'إخفاء التفاصيل',
   'cars.technicalData': 'البيانات التقنية',
@@ -347,5 +351,5 @@ ABS / ESP
   'admin.import.success': 'تم استيراد الإعلان. يرجى المراجعة والحفظ.',
   'admin.import.error.invalidUrl': 'يرجى إدخال رابط kleinanzeigen.de صالح.',
   'admin.import.error.network': 'تعذر الوصول إلى خدمة OpenCode. يرجى المحاولة مرة أخرى.',
-  'admin.import.help': 'يتم جلب الصفحة من الخادم، وتلخيصها باستخدام نموذج OpenCode Zen deepseek-v4-flash، وترجمتها إلى الإنجليزية والألمانية والعربية. يتم حفظ الصور على هذا الخادم.',
+  'admin.import.help': 'يتم جلب الصفحة من الخادم، وتلخيصها وترجمتها إلى الإنجليزية والألمانية والعربية باستخدام OpenCode Zen. يتم حفظ الصور على هذا الخادم.',
 };

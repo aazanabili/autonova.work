@@ -95,7 +95,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="de" dir="ltr" className={`${bebasNeue.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth">
+    <html lang="de" dir="ltr" className={`${bebasNeue.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Preconnect to GTM/Analytics to reduce DNS + TCP latency */}
         <link rel="preconnect" href="https://www.googletagmanager.com" />

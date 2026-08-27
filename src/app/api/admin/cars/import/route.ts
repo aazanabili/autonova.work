@@ -26,6 +26,8 @@ function mirrorMl(ml: MultiLingualString): MultiLingualString {
 function normalizeGermanFields(fields: GermanOnlyFields): GermanOnlyFields {
   return {
     ...fields,
+    brand: mirrorMl(fields.brand),
+    model: mirrorMl(fields.model),
     title: mirrorMl(fields.title),
     description: mirrorMl(fields.description),
     specs: fields.specs.map(s => ({
@@ -327,6 +329,8 @@ export async function POST(request: Request) {
 
     const draft: Car = {
       id: draftId,
+      brand: finalFields.brand,
+      model: finalFields.model,
       title: finalFields.title,
       description: finalFields.description,
       badge: undefined,

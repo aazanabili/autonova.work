@@ -1,5 +1,7 @@
 {
   "id": "ford-fiesta-ecoboost",
+  "brand": "Ford",
+  "model": "Fiesta",
   "title": "Ford Fiesta 1.0 EcoBoost Automatic",
   "year": "2015",
   "mileage": "114,788 km",
@@ -17,155 +19,42 @@
   ],
   "negotiable": true,
   "specs": [
-    {
-      "icon": "fa-gas-pump",
-      "valueKey": "cars.value.gasoline",
-      "labelKey": "cars.fuel"
-    },
-    {
-      "icon": "fa-cogs",
-      "valueKey": "cars.value.automatic",
-      "labelKey": "cars.transmission"
-    },
-    {
-      "icon": "fa-horse",
-      "value": "74 kW (101 HP)",
-      "labelKey": "cars.power"
-    },
-    {
-      "icon": "fa-road",
-      "value": "114,788 km",
-      "labelKey": "cars.mileage"
-    },
-    {
-      "icon": "fa-calendar",
-      "value": "07/2015",
-      "labelKey": "cars.registration"
-    },
-    {
-      "icon": "fa-user",
-      "value": "1",
-      "labelKey": "cars.owners"
-    }
+    { "icon": "fa-gas-pump", "valueKey": "cars.value.gasoline", "labelKey": "cars.fuel" },
+    { "icon": "fa-cogs", "valueKey": "cars.value.automatic", "labelKey": "cars.transmission" },
+    { "icon": "fa-horse", "value": "74 kW (101 HP)", "labelKey": "cars.power" },
+    { "icon": "fa-road", "value": "114,788 km", "labelKey": "cars.mileage" },
+    { "icon": "fa-calendar", "value": "07/2015", "labelKey": "cars.registration" },
+    { "icon": "fa-user", "value": "1", "labelKey": "cars.owners" }
   ],
   "price": "€7,800",
   "technicalData": [
-    {
-      "labelKey": "cars.tech.condition",
-      "valueKey": "cars.tech.used_clean"
-    },
-    {
-      "labelKey": "cars.tech.category",
-      "valueKey": "cars.tech.small"
-    },
-    {
-      "labelKey": "cars.tech.mileage",
-      "value": "114,788 km"
-    },
-    {
-      "labelKey": "cars.tech.engine",
-      "value": "998 cm³"
-    },
-    {
-      "labelKey": "cars.tech.power",
-      "value": "74 kW (101 PS)"
-    },
-    {
-      "labelKey": "cars.tech.drive",
-      "valueKey": "cars.tech.drive_unit"
-    },
-    {
-      "labelKey": "cars.fuel",
-      "valueKey": "cars.value.gasoline"
-    },
-    {
-      "labelKey": "cars.tech.seats",
-      "value": "5"
-    },
-    {
-      "labelKey": "cars.tech.doors",
-      "value": "4/5"
-    },
-    {
-      "labelKey": "cars.transmission",
-      "valueKey": "cars.value.automatic"
-    },
-    {
-      "labelKey": "cars.tech.emission",
-      "value": "Euro 6"
-    },
-    {
-      "labelKey": "cars.registration",
-      "value": "07/2015"
-    },
-    {
-      "labelKey": "cars.owners",
-      "value": "1"
-    },
-    {
-      "labelKey": "cars.tech.inspection",
-      "value": "03/2028"
-    },
-    {
-      "labelKey": "cars.tech.ac",
-      "valueKey": "cars.tech.ac_auto"
-    },
-    {
-      "labelKey": "cars.tech.parking",
-      "valueKey": "cars.tech.rear"
-    },
-    {
-      "labelKey": "cars.tech.airbags",
-      "valueKey": "cars.tech.airbags_front_side"
-    },
-    {
-      "labelKey": "cars.tech.color",
-      "valueKey": "cars.tech.white"
-    },
-    {
-      "labelKey": "cars.tech.interior",
-      "valueKey": "cars.tech.fabric_black"
-    }
+    { "labelKey": "cars.tech.condition", "valueKey": "cars.tech.used_clean" },
+    { "labelKey": "cars.tech.category", "valueKey": "cars.tech.small" },
+    { "labelKey": "cars.tech.engine", "value": "998 cm³" },
+    { "labelKey": "cars.tech.drive", "valueKey": "cars.tech.drive_unit" },
+    { "labelKey": "cars.tech.seats", "value": "5" },
+    { "labelKey": "cars.tech.doors", "value": "4/5" },
+    { "labelKey": "cars.tech.emission", "value": "Euro 6" },
+    { "labelKey": "cars.tech.inspection", "value": "03/2028" },
+    { "labelKey": "cars.tech.environmentalBadge", "valueKey": "cars.tech.environmentalBadge_4_green" },
+    { "labelKey": "cars.tech.ac", "valueKey": "cars.tech.ac_auto" },
+    { "labelKey": "cars.tech.parking", "valueKey": "cars.tech.rear" },
+    { "labelKey": "cars.tech.airbags", "valueKey": "cars.tech.airbags_front_side" },
+    { "labelKey": "cars.tech.color", "valueKey": "cars.tech.white" },
+    { "labelKey": "cars.tech.interior", "valueKey": "cars.tech.fabric_black" }
   ],
   "featuresKeys": [
-    "feature.abs",
-    "feature.all-season-tires",
-    "feature.ambient-lighting",
-    "feature.hill-start-assist",
-    "feature.bluetooth",
-    "feature.trip-computer",
-    "feature.cd-player",
-    "feature.power-windows",
-    "feature.power-side-mirrors",
-    "feature.electric-immobilizer",
-    "feature.esp",
-    "feature.hands-free-system",
-    "feature.warranty",
-    "feature.speed-limiter",
-    "feature.auto-dimming-mirror",
-    "feature.isofix",
-    "feature.leather-steering-wheel",
-    "feature.led-headlights",
-    "feature.alloy-wheels",
-    "feature.light-sensor",
-    "feature.lumbar-support",
-    "feature.multifunction-steering-wheel",
-    "feature.fog-lights",
-    "feature.emergency-brake-assist",
-    "feature.emergency-call-system",
-    "feature.particulate-filter",
-    "feature.rain-sensor",
-    "feature.tire-pressure-monitoring",
-    "feature.keyless-central-locking",
-    "feature.power-steering",
-    "feature.voice-control",
-    "feature.daytime-running-lights",
-    "feature.cruise-control",
-    "feature.traction-control",
-    "feature.tuner-radio",
-    "feature.fold-flat-passenger-seat",
-    "feature.usb",
-    "feature.central-locking"
+    "feature.abs", "feature.all-season-tires", "feature.ambient-lighting", "feature.hill-start-assist",
+    "feature.bluetooth", "feature.trip-computer", "feature.cd-player", "feature.power-windows",
+    "feature.power-side-mirrors", "feature.electric-immobilizer", "feature.esp", "feature.hands-free-system",
+    "feature.warranty", "feature.speed-limiter", "feature.auto-dimming-mirror", "feature.isofix",
+    "feature.leather-steering-wheel", "feature.led-headlights", "feature.alloy-wheels",
+    "feature.light-sensor", "feature.lumbar-support", "feature.multifunction-steering-wheel",
+    "feature.fog-lights", "feature.emergency-brake-assist", "feature.emergency-call-system",
+    "feature.particulate-filter", "feature.rain-sensor", "feature.tire-pressure-monitoring",
+    "feature.keyless-central-locking", "feature.power-steering", "feature.voice-control",
+    "feature.daytime-running-lights", "feature.cruise-control", "feature.traction-control",
+    "feature.tuner-radio", "feature.fold-flat-passenger-seat", "feature.usb", "feature.central-locking"
   ],
   "descriptionKey": "cars.ford-fiesta.description",
   "createdAt": "2026-08-24T23:48:12.668Z",

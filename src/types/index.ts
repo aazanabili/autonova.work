@@ -23,6 +23,8 @@ export interface CarTechnicalData {
 
 export interface Car {
   id: string;
+  brand?: string | MultiLingualString;
+  model?: string | MultiLingualString;
   title: string | MultiLingualString;
   titleKey?: string;
   year: string;

@@ -321,6 +321,7 @@ async function callOpenCode(
       body: JSON.stringify({
         model,
         messages,
+        max_tokens: 8192,
         response_format: { type: 'json_object' },
         temperature: 0.1,
       }),
@@ -372,6 +373,8 @@ async function callOpenCode(
 }
 
 export interface GermanOnlyFields {
+  brand: MultiLingualString;
+  model: MultiLingualString;
   title: MultiLingualString;
   description: MultiLingualString;
   price: string;
@@ -403,6 +406,8 @@ export async function translateFields(fields: GermanOnlyFields): Promise<GermanO
   ].join(' ');
 
   const user = JSON.stringify({
+    brand: fields.brand,
+    model: fields.model,
     title: fields.title,
     description: fields.description,
     specs: fields.specs,
@@ -412,12 +417,10 @@ export async function translateFields(fields: GermanOnlyFields): Promise<GermanO
 
   const baseUrl = envOrThrow('OPENCODE_ZEN_BASE_URL').replace(/\/$/, '');
   const apiKey = envOrThrow('OPENCODE_ZEN_API_KEY');
-  const requestedModel = process.env.OPENCODE_ZEN_MODEL?.trim() || 'deepseek-v4-flash';
+  const requestedModel = process.env.OPENCODE_ZEN_MODEL?.trim() || 'qwen3.5-plus';
   const FALLBACK_MODELS = [
-    'deepseek-v4-flash',
-    'mimo-v2.5',
-    'mimo-v2.5-pro',
-    'ox-alpha-free',
+    'qwen3.5-plus',
+    'kimi-k2.5',
   ];
   const modelsToTry: string[] = [];
   if (!modelsToTry.includes(requestedModel)) modelsToTry.push(requestedModel);
@@ -441,6 +444,7 @@ export async function translateFields(fields: GermanOnlyFields): Promise<GermanO
               { role: 'system', content: system },
               { role: 'user', content: user },
             ],
+            max_tokens: 8192,
             response_format: { type: 'json_object' },
             temperature: 0.1,
           }),
@@ -508,6 +512,8 @@ function mergeTranslation(fields: GermanOnlyFields, parsed: unknown): GermanOnly
 
   const title = mergeMlValue(fields.title, obj.title);
   const description = mergeMlValue(fields.description, obj.description);
+  const brand = mergeMlValue(fields.brand, obj.brand);
+  const model = mergeMlValue(fields.model, obj.model);
 
   const specs: CarSpec[] = fields.specs.map(spec => {
     if (!Array.isArray(obj.specs)) return spec;
@@ -552,6 +558,8 @@ function mergeTranslation(fields: GermanOnlyFields, parsed: unknown): GermanOnly
   }));
 
   return {
+    brand: mirrorMl(brand),
+    model: mirrorMl(model),
     title: mirrorMl(title),
     description: mirrorMl(description),
     price: fields.price,

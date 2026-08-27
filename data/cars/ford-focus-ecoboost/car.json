@@ -1,5 +1,7 @@
 {
   "id": "ford-focus-ecoboost",
+  "brand": "Ford",
+  "model": "Focus",
   "title": "Ford Focus 1.0 EcoBoost",
   "year": "2017",
   "mileage": "97,000 km",
@@ -21,159 +23,43 @@
   ],
   "negotiable": true,
   "specs": [
-    {
-      "icon": "fa-gas-pump",
-      "valueKey": "cars.value.gasoline",
-      "labelKey": "cars.fuel"
-    },
-    {
-      "icon": "fa-cogs",
-      "valueKey": "cars.value.manual",
-      "labelKey": "cars.transmission"
-    },
-    {
-      "icon": "fa-horse",
-      "value": "74 kW (101 HP)",
-      "labelKey": "cars.power"
-    },
-    {
-      "icon": "fa-road",
-      "value": "97,000 km",
-      "labelKey": "cars.mileage"
-    },
-    {
-      "icon": "fa-calendar",
-      "value": "10/2017",
-      "labelKey": "cars.registration"
-    },
-    {
-      "icon": "fa-user",
-      "value": "1",
-      "labelKey": "cars.owners"
-    }
+    { "icon": "fa-gas-pump", "valueKey": "cars.value.gasoline", "labelKey": "cars.fuel" },
+    { "icon": "fa-cogs", "valueKey": "cars.value.manual", "labelKey": "cars.transmission" },
+    { "icon": "fa-horse", "value": "74 kW (101 HP)", "labelKey": "cars.power" },
+    { "icon": "fa-road", "value": "97,000 km", "labelKey": "cars.mileage" },
+    { "icon": "fa-calendar", "value": "10/2017", "labelKey": "cars.registration" },
+    { "icon": "fa-user", "value": "1", "labelKey": "cars.owners" }
   ],
   "price": "€7,499",
   "technicalData": [
-    {
-      "labelKey": "cars.tech.condition",
-      "valueKey": "cars.tech.used_repaired"
-    },
-    {
-      "labelKey": "cars.tech.category",
-      "valueKey": "cars.tech.sedan"
-    },
-    {
-      "labelKey": "cars.tech.mileage",
-      "value": "97,000 km"
-    },
-    {
-      "labelKey": "cars.tech.engine",
-      "value": "999 cm³"
-    },
-    {
-      "labelKey": "cars.tech.power",
-      "value": "74 kW (101 PS)"
-    },
-    {
-      "labelKey": "cars.tech.drive",
-      "valueKey": "cars.tech.drive_unit"
-    },
-    {
-      "labelKey": "cars.fuel",
-      "valueKey": "cars.value.gasoline"
-    },
-    {
-      "labelKey": "cars.tech.seats",
-      "value": "5"
-    },
-    {
-      "labelKey": "cars.tech.doors",
-      "value": "4/5"
-    },
-    {
-      "labelKey": "cars.transmission",
-      "valueKey": "cars.value.manual"
-    },
-    {
-      "labelKey": "cars.tech.emission",
-      "value": "Euro 6"
-    },
-    {
-      "labelKey": "cars.registration",
-      "value": "10/2017"
-    },
-    {
-      "labelKey": "cars.owners",
-      "value": "1"
-    },
-    {
-      "labelKey": "cars.tech.inspection",
-      "value": "04/2028"
-    },
-    {
-      "labelKey": "cars.tech.ac",
-      "valueKey": "cars.tech.ac_auto"
-    },
-    {
-      "labelKey": "cars.tech.parking",
-      "valueKey": "cars.tech.rear"
-    },
-    {
-      "labelKey": "cars.tech.airbags",
-      "valueKey": "cars.tech.airbags_all"
-    },
-    {
-      "labelKey": "cars.tech.color",
-      "valueKey": "cars.tech.silver_metallic"
-    },
-    {
-      "labelKey": "cars.tech.interior",
-      "valueKey": "cars.tech.fabric_black"
-    }
+    { "labelKey": "cars.tech.condition", "valueKey": "cars.tech.used_repaired" },
+    { "labelKey": "cars.tech.category", "valueKey": "cars.tech.sedan" },
+    { "labelKey": "cars.tech.engine", "value": "999 cm³" },
+    { "labelKey": "cars.tech.drive", "valueKey": "cars.tech.drive_unit" },
+    { "labelKey": "cars.tech.seats", "value": "5" },
+    { "labelKey": "cars.tech.doors", "value": "4/5" },
+    { "labelKey": "cars.tech.emission", "value": "Euro 6" },
+    { "labelKey": "cars.tech.inspection", "value": "04/2028" },
+    { "labelKey": "cars.tech.environmentalBadge", "valueKey": "cars.tech.environmentalBadge_4_green" },
+    { "labelKey": "cars.tech.ac", "valueKey": "cars.tech.ac_auto" },
+    { "labelKey": "cars.tech.parking", "valueKey": "cars.tech.rear" },
+    { "labelKey": "cars.tech.airbags", "valueKey": "cars.tech.airbags_all" },
+    { "labelKey": "cars.tech.color", "valueKey": "cars.tech.silver_metallic" },
+    { "labelKey": "cars.tech.interior", "valueKey": "cars.tech.fabric_black" }
   ],
   "featuresKeys": [
-    "feature.abs",
-    "feature.all-season-tires",
-    "feature.android-auto",
-    "feature.apple-carplay",
-    "feature.armrest",
-    "feature.hill-start-assist",
-    "feature.bluetooth",
-    "feature.trip-computer",
-    "feature.cd-player",
-    "feature.power-windows",
-    "feature.power-side-mirrors",
-    "feature.electric-immobilizer",
-    "feature.esp",
-    "feature.hands-free-system",
-    "feature.warranty",
-    "feature.wireless-charging",
-    "feature.isofix",
-    "feature.leather-steering-wheel",
-    "feature.led-daytime-running-lights",
-    "feature.alloy-wheels",
-    "feature.lumbar-support",
-    "feature.air-suspension",
-    "feature.fatigue-warning",
-    "feature.multifunction-steering-wheel",
-    "feature.music-streaming",
-    "feature.navigation-system",
-    "feature.fog-lights",
-    "feature.emergency-call-system",
-    "feature.breakdown-kit",
-    "feature.radio-dab",
-    "feature.rain-sensor",
-    "feature.tire-pressure-monitoring",
-    "feature.power-steering",
-    "feature.voice-control",
-    "feature.start-stop-system",
-    "feature.cruise-control",
-    "feature.touchscreen",
-    "feature.traction-control",
-    "feature.tuner-radio",
-    "feature.usb",
-    "feature.wlan-wifi-hotspot",
-    "feature.central-locking"
+    "feature.abs", "feature.all-season-tires", "feature.android-auto", "feature.apple-carplay", "feature.armrest",
+    "feature.hill-start-assist", "feature.bluetooth", "feature.trip-computer", "feature.cd-player",
+    "feature.power-windows", "feature.power-side-mirrors", "feature.electric-immobilizer", "feature.esp",
+    "feature.hands-free-system", "feature.warranty", "feature.wireless-charging", "feature.isofix",
+    "feature.leather-steering-wheel", "feature.led-daytime-running-lights", "feature.alloy-wheels",
+    "feature.lumbar-support", "feature.air-suspension", "feature.fatigue-warning",
+    "feature.multifunction-steering-wheel", "feature.music-streaming",
+    "feature.navigation-system", "feature.fog-lights", "feature.emergency-call-system",
+    "feature.breakdown-kit", "feature.radio-dab", "feature.rain-sensor", "feature.tire-pressure-monitoring",
+    "feature.power-steering", "feature.voice-control", "feature.start-stop-system", "feature.cruise-control",
+    "feature.touchscreen", "feature.traction-control", "feature.tuner-radio", "feature.usb",
+    "feature.wlan-wifi-hotspot", "feature.central-locking"
   ],
   "descriptionKey": "cars.ford-focus.description"
 }

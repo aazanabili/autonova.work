@@ -21,6 +21,8 @@ const LANGUAGES: Language[] = ['en', 'de', 'ar'];
 const DEFAULT_MULTILINGUAL: MultiLingualString = { en: '', de: '', ar: '' };
 
 const STANDARD_TECH_PROPS = [
+  { key: 'cars.brand', icon: 'fa-industry' },
+  { key: 'cars.model', icon: 'fa-car' },
   { key: 'cars.tech.condition', icon: 'fa-info-circle' },
   { key: 'cars.tech.category', icon: 'fa-layer-group' },
   { key: 'cars.tech.mileage', icon: 'fa-road' },
@@ -32,6 +34,7 @@ const STANDARD_TECH_PROPS = [
   { key: 'cars.tech.doors', icon: 'fa-door-open' },
   { key: 'cars.transmission', icon: 'fa-cogs' },
   { key: 'cars.tech.emission', icon: 'fa-leaf' },
+  { key: 'cars.tech.environmentalBadge', icon: 'fa-recycle' },
   { key: 'cars.registration', icon: 'fa-calendar-check' },
   { key: 'cars.owners', icon: 'fa-users' },
   { key: 'cars.tech.inspection', icon: 'fa-clipboard-check' },
@@ -234,6 +237,19 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
           const foundInTech = findItem(existingTech, prop.key);
           const foundInSpecs = findItem(existingSpecs, prop.key);
 
+          let value: MultiLingualString;
+          if (foundInTech) {
+            value = resolveValue(foundInTech);
+          } else if (foundInSpecs) {
+            value = resolveValue(foundInSpecs);
+          } else if (prop.key === 'cars.brand') {
+            value = resolveValue({ value: seed.brand });
+          } else if (prop.key === 'cars.model') {
+            value = resolveValue({ value: seed.model });
+          } else {
+            value = { ...DEFAULT_MULTILINGUAL };
+          }
+
           return {
             labelKey: prop.key,
             label: {
@@ -241,7 +257,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
               de: (translations.de as any)[prop.key] || prop.key,
               ar: (translations.ar as any)[prop.key] || prop.key
             },
-            value: foundInTech ? resolveValue(foundInTech) : (foundInSpecs ? resolveValue(foundInSpecs) : { ...DEFAULT_MULTILINGUAL })
+            value
           };
         }),
       };

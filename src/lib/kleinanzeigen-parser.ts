@@ -18,6 +18,8 @@ import { CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
 
 export interface ParsedListing {
   title: string;
+  brand?: string;           // "Marke"
+  model?: string;           // "Modell"
   price: string;            // digits only, no thousand separators
   priceDisplay: string;     // original "23.990 €"
   year: string;             // MM/YYYY when available, else YYYY
@@ -245,8 +247,8 @@ function parseExternalId(url: string): string | undefined {
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _SPEC_LABEL_MAP_DOC: Record<string, string> = {
-  marke: 'cars.tech.brand',
-  modell: 'cars.tech.model',
+  marke: 'cars.brand',
+  modell: 'cars.model',
   kilometerstand: 'cars.tech.mileage',
   fahrzeugzustand: 'cars.tech.condition',
   erstzulassung: 'cars.registration',
@@ -255,7 +257,7 @@ const _SPEC_LABEL_MAP_DOC: Record<string, string> = {
   getriebe: 'cars.transmission',
   fahrzeugtyp: 'cars.tech.category',
   'anzahl tueren': 'cars.tech.doors',
-  umweltplakette: 'cars.tech.emission',
+  umweltplakette: 'cars.tech.environmentalBadge',
   'material innenausstattung': 'cars.tech.interior',
   schadens: 'cars.tech.condition',
   hubraum: 'cars.tech.engine',
@@ -298,6 +300,8 @@ export function parseKleinanzeigenListing(html: string, sourceUrl: string): Pars
 
   return {
     title,
+    brand: specsMap['marke'],
+    model: specsMap['modell'],
     price: priceInfo.price,
     priceDisplay: priceInfo.display,
     year: specsMap['erstzulassung'] ? parseYear(specsMap['erstzulassung']) : '',
@@ -332,6 +336,8 @@ export function parseKleinanzeigenListing(html: string, sourceUrl: string): Pars
  * left empty until the AI translation step fills them in).
  */
 export function parsedListingToFields(p: ParsedListing): {
+  brand: MultiLingualString;
+  model: MultiLingualString;
   title: MultiLingualString;
   price: string;
   year: string;
@@ -377,7 +383,7 @@ export function parsedListingToFields(p: ParsedListing): {
   if (p.category) techEntries.push({ labelKey: 'cars.tech.category', value: p.category });
   if (p.doors) techEntries.push({ labelKey: 'cars.tech.doors', value: p.doors });
   if (p.interior) techEntries.push({ labelKey: 'cars.tech.interior', value: p.interior });
-  if (p.environmentalBadge) techEntries.push({ labelKey: 'cars.tech.emission', value: p.environmentalBadge });
+  if (p.environmentalBadge) techEntries.push({ labelKey: 'cars.tech.environmentalBadge', value: p.environmentalBadge });
   if (p.driveUnit) techEntries.push({ labelKey: 'cars.tech.drive', value: p.driveUnit });
   if (p.seats) techEntries.push({ labelKey: 'cars.tech.seats', value: p.seats });
   if (p.airbags) techEntries.push({ labelKey: 'cars.tech.airbags', value: p.airbags });
@@ -396,6 +402,8 @@ export function parsedListingToFields(p: ParsedListing): {
   const features: MultiLingualString[] = p.features.map(f => mlText(f));
 
   return {
+    brand: multilangDe(p.brand),
+    model: multilangDe(p.model),
     title: multilangDe(p.title),
     price: p.price,
     year: p.year,

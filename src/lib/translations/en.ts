@@ -31,6 +31,10 @@ export const en: Translation = {
   'cars.registration': 'First Reg.',
   'cars.owners': 'Owners',
   'cars.tech.fabric_black': 'Fabric, Black',
+  'cars.brand': 'Brand',
+  'cars.model': 'Model',
+  'cars.tech.environmentalBadge': 'Environmental Badge',
+  'cars.tech.environmentalBadge_4_green': '4 (Green)',
   'cars.value.gasoline': 'Petrol',
   'cars.value.manual': 'Manual',
   'cars.value.automatic': 'Automatic',
@@ -288,5 +292,5 @@ Viewing & Trade-in: Viewing & Test Drive available by appointment. We are happy 
   'admin.import.success': 'Listing imported. Review and save.',
   'admin.import.error.invalidUrl': 'Please paste a kleinanzeigen.de URL.',
   'admin.import.error.network': 'Could not reach the OpenCode service. Please try again.',
-  'admin.import.help': 'The page is fetched server-side, summarized with the OpenCode Zen deepseek-v4-flash model, and translated to English, German, and Arabic. Photos are re-hosted on this server.',
+  'admin.import.help': 'The page is fetched server-side, summarized and translated to English, German, and Arabic using OpenCode Zen. Photos are re-hosted on this server.',
 };

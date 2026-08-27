@@ -7,7 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGasPump, faCogs, faHorse, faUsers, faHeart, faArrowRight,
   faChevronLeft, faChevronRight, faChevronDown, faChevronUp,
-  faRoad, faCalendarAlt, faUser, faCamera, faTag,
+  faRoad, faCalendarAlt, faCalendarCheck, faUser, faCamera, faTag,
 } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -21,6 +21,7 @@ const iconMap: Record<string, typeof faGasPump> = {
   'fa-users': faUsers,
   'fa-road': faRoad,
   'fa-calendar': faCalendarAlt,
+  'fa-calendar-check': faCalendarCheck,
   'fa-user': faUser,
 };
 
@@ -42,6 +43,11 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
   const images = car.images && car.images.length > 0 
     ? car.images 
     : (car.image ? [car.image] : ['/placeholder.jpg']); // Assuming /placeholder.jpg exists based on AdminDashboard
+
+  // Hide technical specs whose value is empty (e.g. brand/model/emission left blank)
+  const visibleTech = (car.technicalData || []).filter((item) =>
+    (item.valueKey ? t(item.valueKey) : m(item.value)).trim().length > 0
+  );
 
   const toggleFavorite = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -150,6 +156,12 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
       <div className="car-content">
         <Link href={`/cars/${car.id}`} className="car-title">{m(car.title)}</Link>
         <p className="car-year">{car.year} &bull; {car.mileage}</p>
+        {(car.brand || car.model) && (
+          <div className="car-brand-model-row">
+            {car.brand && <span className="car-brand">{t('cars.brand')}: {m(car.brand)}</span>}
+            {car.model && <span className="car-model">{t('cars.model')}: {m(car.model)}</span>}
+          </div>
+        )}
         <div className="car-specs">
           {car.specs.map((spec, idx) => (
             <div key={idx} className="car-spec">
@@ -186,7 +198,7 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
           </a>
         </div>
 
-        {(car.descriptionKey || car.description || car.technicalData || (car.featuresKeys && car.featuresKeys.length > 0) || (car.features && car.features.length > 0)) && (
+        {(car.descriptionKey || car.description || visibleTech.length > 0 || (car.featuresKeys && car.featuresKeys.length > 0) || (car.features && car.features.length > 0)) && (
           <>
             <button
               className="car-details-toggle"
@@ -198,11 +210,11 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
 
             {isExpanded && (
               <div className="car-details">
-                {car.technicalData && (
+                {visibleTech.length > 0 && (
                   <div className="car-details-section">
                     <h4>{t('cars.technicalData')}</h4>
                     <div className="car-technical-grid">
-                      {car.technicalData.map((item, idx) => (
+                      {visibleTech.map((item, idx) => (
                         <div key={idx} className="car-technical-item">
                           <span className="car-technical-label">{item.label ? m(item.label) : (item.labelKey ? t(item.labelKey) : '')}</span>
                           <span className="car-technical-value">{item.valueKey ? t(item.valueKey) : m(item.value)}</span>

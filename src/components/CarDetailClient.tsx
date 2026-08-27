@@ -7,7 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGasPump, faCogs, faHorse, faUsers, faArrowLeft,
   faChevronLeft, faChevronRight, faCamera, faTag,
-  faArrowRight, faShareNodes,
+  faArrowRight, faShareNodes, faCalendarCheck,
 } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Car } from '@/types';
@@ -18,6 +18,7 @@ const iconMap: Record<string, typeof faGasPump> = {
   'fa-cogs': faCogs,
   'fa-horse': faHorse,
   'fa-users': faUsers,
+  'fa-calendar-check': faCalendarCheck,
 };
 
 export default function CarDetailClient({ car }: { car: Car }) {
@@ -75,6 +76,11 @@ export default function CarDetailClient({ car }: { car: Car }) {
   }, [lightboxOpen, navigateImage]);
 
   const carTitle = m(car.title);
+
+  // Hide technical specs whose value is empty (e.g. brand/model/emission left blank)
+  const visibleTech = (car.technicalData || []).filter((item) =>
+    (item.valueKey ? t(item.valueKey) : m(item.value)).trim().length > 0
+  );
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -165,6 +171,12 @@ export default function CarDetailClient({ car }: { car: Car }) {
             <div className="car-detail-header">
               <h1 className="car-detail-title">{carTitle}</h1>
               <p className="car-detail-subtitle">{car.year} &bull; {car.mileage}</p>
+              {(car.brand || car.model) && (
+                <div className="car-detail-brand-model">
+                  {car.brand && <span className="car-detail-brand">{t('cars.brand')}: {m(car.brand)}</span>}
+                  {car.model && <span className="car-detail-model">{t('cars.model')}: {m(car.model)}</span>}
+                </div>
+              )}
               <div className="car-detail-price-row">
                 <div>
                   <p className="car-detail-price">
@@ -218,13 +230,13 @@ export default function CarDetailClient({ car }: { car: Car }) {
           </div>
         </div>
 
-        {(car.technicalData || (car.featuresKeys && car.featuresKeys.length > 0) || (car.features && car.features.length > 0) || car.descriptionKey || car.description) && (
+        {(visibleTech.length > 0 || (car.featuresKeys && car.featuresKeys.length > 0) || (car.features && car.features.length > 0) || car.descriptionKey || car.description) && (
           <div className="car-detail-full-sections">
-            {car.technicalData && car.technicalData.length > 0 && (
+            {visibleTech.length > 0 && (
               <div className="car-details-section">
                 <h3>{t('cars.technicalData')}</h3>
                 <div className="car-technical-grid">
-                  {car.technicalData.map((item, idx) => (
+                  {visibleTech.map((item, idx) => (
                     <div key={idx} className="car-technical-item">
                       <span className="car-technical-label">
                         {item.label ? m(item.label) : (item.labelKey ? t(item.labelKey) : '')}
