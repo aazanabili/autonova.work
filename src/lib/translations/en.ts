@@ -292,7 +292,7 @@ Viewing & Trade-in: Viewing & Test Drive available by appointment. We are happy 
   'admin.import.success': 'Listing imported. Review and save.',
   'admin.import.error.invalidUrl': 'Please paste a kleinanzeigen.de URL.',
   'admin.import.error.network': 'Could not reach the OpenCode service. Please try again.',
-  'admin.import.help': 'The page is fetched server-side, summarized and translated to English, German, and Arabic using OpenCode Zen. Photos are re-hosted on this server.',
+  'admin.import.help': 'The page is fetched server-side, summarized and translated to English, German, and Arabic using OpenCode Go. Photos are re-hosted on this server.',
   'admin.import.progress.fetch': 'Fetching listing…',
   'admin.import.progress.parse': 'Extracting data…',
   'admin.import.progress.images': 'Downloading images…',

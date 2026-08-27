@@ -1,26 +1,26 @@
-# Plan: Kleinanzeigen.de Import via OpenCode Zen
+# Plan: Kleinanzeigen.de Import via OpenCode Go
 
 ## Goal
-Add a feature that lets an admin paste a `kleinanzeigen.de` URL and auto-fill the `CarForm` with structured car data (translated to en/de/ar) using the OpenCode Zen gateway (`https://opencode.ai/zen/go/v1`) with model `deepseek-v4-flash`. Support both new-car creation and re-syncing existing cars.
+Add a feature that lets an admin paste a `kleinanzeigen.de` URL and auto-fill the `CarForm` with structured car data (translated to en/de/ar) using the OpenCode Go gateway (`https://opencode.ai/zen/go/v1`) with model `mimo-v2.5`. Support both new-car creation and re-syncing existing cars.
 
 ## Confirmed Decisions
 1. **Image handling**: Download kleinanzeigen images server-side and re-host through the existing `processImage` pipeline (same flow as manual uploads).
 2. **UI placement**: Both — a dashboard-level "Import from URL" button for new cars, and an inline "Fetch from URL" input inside `CarForm` for re-syncing existing cars.
 3. **Translation scope**: AI always produces all three languages (`en`, `de`, `ar`) for every multi-lingual field.
 4. **Re-sync**: Allowed for existing cars while editing.
-5. **Model id**: Use `deepseek-v4-flash` literally.
+5. **Model id**: Use `mimo-v2.5` literally.
 
 ## 1. Environment & Config
 - Create `.env` (gitignored by existing `*.env*` rule, except `.env.example`) with:
-  - `OPENCODE_ZEN_BASE_URL=https://opencode.ai/zen/go/v1`
-  - `OPENCODE_ZEN_API_KEY=sk-38c2uiRmZVMTFQ5Jt8Yo4NBGrMqHMIwLYAm4YS921BUl13F7qEJmGvEIoNk6gQ8h`
+  - `OPENCODE_GO_BASE_URL=https://opencode.ai/zen/go/v1`
+  - `OPENCODE_GO_API_KEY=your_opencode_go_api_key_here`
 - Mirror them in `.env.example` with empty placeholders.
 - New server-side wrapper `src/lib/opencode.ts` exporting `extractCarFromListing({ url, html, languageHint })` that returns a typed `Partial<Car>`:
   - Calls `{base}/chat/completions` (OpenAI-compatible — assumption, see Risks) with:
     - `Authorization: Bearer ${key}`
     - `Content-Type: application/json`
     - `response_format: { type: 'json_object' }`
-    - `model: 'deepseek-v4-flash'`
+    - `model: 'mimo-v2.5'`
   - System prompt instructs the model to:
     - Read the cleaned listing HTML/text.
     - Emit strict JSON matching the `Car` shape (specs use `labelKey` enum values like `cars.tech.power`, technical data uses `labelKey`, features use `feature.*` keys, all multi-lingual fields fully populated in `en`/`de`/`ar`).

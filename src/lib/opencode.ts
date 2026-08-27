@@ -1,14 +1,14 @@
 /**
  * src/lib/opencode.ts
  *
- * Thin wrapper around the OpenCode Zen chat-completions endpoint used by
- * /api/admin/cars/import to extract a structured car listing from a
- * kleinanzeigen.de URL (already fetched server-side) and translate every
- * multi-lingual field into English, German, and Arabic.
+ * Thin wrapper around the OpenCode Go chat-completions endpoint used by the
+ * kleinanzeigen.de import flow. The route uses a deterministic parser for
+ * extraction and this wrapper for en/de/ar translation; extractCarFromListing
+ * remains available for AI-assisted extraction.
  *
  * The endpoint is assumed to be OpenAI-compatible:
- *   POST {OPENCODE_ZEN_BASE_URL}/chat/completions
- *   Authorization: Bearer ${OPENCODE_ZEN_API_KEY}
+ *   POST {OPENCODE_GO_BASE_URL}/chat/completions
+ *   Authorization: Bearer ${OPENCODE_GO_API_KEY}
  *
  * If the live gateway rejects that shape, the request logger in the import
  * route prints the status + body so we can swap to the real shape.
@@ -63,6 +63,15 @@ function envOrThrow(name: string): string {
     throw new Error(`Missing required environment variable: ${name}`);
   }
   return v;
+}
+
+const OPENCODE_GO_DEFAULT_MODEL = 'mimo-v2.5';
+
+function openCodeGoConfig(): { baseUrl: string; apiKey: string; requestedModel: string } {
+  const baseUrl = envOrThrow('OPENCODE_GO_BASE_URL').replace(/\/$/, '');
+  const apiKey = envOrThrow('OPENCODE_GO_API_KEY');
+  const requestedModel = process.env.OPENCODE_GO_MODEL?.trim() || OPENCODE_GO_DEFAULT_MODEL;
+  return { baseUrl, apiKey, requestedModel };
 }
 
 function normalizeMultilingual(input: unknown): MultiLingualString {
@@ -235,37 +244,10 @@ function buildPrompt(input: ExtractInput): ChatMessage[] {
 }
 
 export async function extractCarFromListing(input: ExtractInput): Promise<ExtractedCarFields> {
-  const baseUrl = envOrThrow('OPENCODE_ZEN_BASE_URL').replace(/\/$/, '');
-  const apiKey = envOrThrow('OPENCODE_ZEN_API_KEY');
-  // Model selection. The user has chosen `deepseek-v4-flash` as the primary
-  // model, but it is geo-restricted to China hosting on the OpenCode Zen
-  // gateway unless the workspace owner opts in at
-  // https://opencode.ai/workspace/<workspace_id>/go. We try it first and
-  // transparently fall back to a working model when the gateway returns a
-  // RegionError, 401, or 404. Each attempt has a 45-second hard cap so a
-  // slow model cannot hang the import — if the primary model hasn't
-  // responded by then we move to the next candidate.
-  //
-  // `deepseek-v4-flash-vision-exp` is intentionally NOT in the chain: it
-  // spends 60+ seconds on reasoning tokens per request and is rarely
-  // useful for this task. Set `OPENCODE_ZEN_MODEL=deepseek-v4-flash-vision-exp`
-  // in `.env` to opt in to it explicitly.
-  const requestedModel = process.env.OPENCODE_ZEN_MODEL?.trim() || 'deepseek-v4-flash';
-  const FALLBACK_MODELS = [
-    'deepseek-v4-flash',
-    'mimo-v2.5',
-    'mimo-v2.5-pro',
-    'ox-alpha-free',
-  ];
-
-  // We don't know up-front which models the key is authorized for, so we
-  // collect them in `modelsToTry` — start with the requested one, then add
-  // the fallback chain, deduped, with the requested one first.
-  const modelsToTry: string[] = [];
-  if (!modelsToTry.includes(requestedModel)) modelsToTry.push(requestedModel);
-  for (const m of FALLBACK_MODELS) {
-    if (!modelsToTry.includes(m)) modelsToTry.push(m);
-  }
+  const { baseUrl, apiKey, requestedModel } = openCodeGoConfig();
+  // OpenCode Go model IDs are lowercase; MiMo-V2.5 is `mimo-v2.5`.
+  // Set OPENCODE_GO_MODEL in `.env` to override the default.
+  const modelsToTry: string[] = [requestedModel];
 
   let lastError: Error | null = null;
   for (const candidate of modelsToTry) {
@@ -294,7 +276,7 @@ export async function extractCarFromListing(input: ExtractInput): Promise<Extrac
       }
     }
   }
-  throw lastError ?? new Error('No OpenCode Zen model succeeded');
+  throw lastError ?? new Error('No OpenCode Go model succeeded');
 }
 
 async function callOpenCode(
@@ -330,43 +312,43 @@ async function callOpenCode(
     clearTimeout(timeout);
     const msg = err instanceof Error ? err.message : String(err);
     if (/aborted|abort/i.test(msg)) {
-      throw new Error(`OpenCode Zen request timed out after ${Math.round(timeoutMs / 1000)}s`);
+      throw new Error(`OpenCode Go request timed out after ${Math.round(timeoutMs / 1000)}s`);
     }
-    throw new Error(`OpenCode Zen request failed: ${msg}`);
+    throw new Error(`OpenCode Go request failed: ${msg}`);
   }
   clearTimeout(timeout);
 
   const rawText = await response.text();
   if (!response.ok) {
-    console.error('OpenCode Zen non-OK response', response.status, rawText.slice(0, 500));
-    throw new Error(`OpenCode Zen returned ${response.status}: ${rawText.slice(0, 200)}`);
+    console.error('OpenCode Go non-OK response', response.status, rawText.slice(0, 500));
+    throw new Error(`OpenCode Go returned ${response.status}: ${rawText.slice(0, 200)}`);
   }
 
   let body: ChatResponse;
   try {
     body = JSON.parse(rawText);
   } catch {
-    console.error('OpenCode Zen: invalid JSON body', rawText.slice(0, 500));
-    throw new Error('OpenCode Zen returned an invalid JSON body');
+    console.error('OpenCode Go: invalid JSON body', rawText.slice(0, 500));
+    throw new Error('OpenCode Go returned an invalid JSON body');
   }
 
   const errorMessage = extractErrorMessage(body);
   if (errorMessage) {
-    throw new Error(`OpenCode Zen: ${errorMessage}`);
+    throw new Error(`OpenCode Go: ${errorMessage}`);
   }
 
   const jsonText = extractJsonContent(body);
   if (!jsonText) {
-    console.error('OpenCode Zen: missing choices/content', JSON.stringify(body).slice(0, 500));
-    throw new Error('OpenCode Zen response did not include any message content');
+    console.error('OpenCode Go: missing choices/content', JSON.stringify(body).slice(0, 500));
+    throw new Error('OpenCode Go response did not include any message content');
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
   } catch {
-    console.error('OpenCode Zen: message content is not JSON', jsonText.slice(0, 500));
-    throw new Error('OpenCode Zen message content is not valid JSON');
+    console.error('OpenCode Go: message content is not JSON', jsonText.slice(0, 500));
+    throw new Error('OpenCode Go message content is not valid JSON');
   }
 
   return normalizeExtracted(parsed as Record<string, unknown>, input.imageCandidates);
@@ -389,7 +371,7 @@ export interface GermanOnlyFields {
 /**
  * Translate an already-parsed (German) listing into the full multi-lingual
  * shape. Used as a best-effort second step after the deterministic parser —
- * if every model on the gateway fails or times out, the caller falls back to
+ * if the OpenCode Go request fails or times out, the caller falls back to
  * using the German values verbatim.
  */
 export interface TranslateOptions {
@@ -421,16 +403,8 @@ export async function translateFields(fields: GermanOnlyFields, options: Transla
     features: fields.features,
   });
 
-  const baseUrl = envOrThrow('OPENCODE_ZEN_BASE_URL').replace(/\/$/, '');
-  const apiKey = envOrThrow('OPENCODE_ZEN_API_KEY');
-  const requestedModel = process.env.OPENCODE_ZEN_MODEL?.trim() || 'qwen3.5-plus';
-  const FALLBACK_MODELS = [
-    'qwen3.5-plus',
-    'kimi-k2.5',
-  ];
-  const modelsToTry: string[] = [];
-  if (!modelsToTry.includes(requestedModel)) modelsToTry.push(requestedModel);
-  for (const m of FALLBACK_MODELS) if (!modelsToTry.includes(m)) modelsToTry.push(m);
+  const { baseUrl, apiKey, requestedModel } = openCodeGoConfig();
+  const modelsToTry: string[] = [requestedModel];
 
   let lastError: Error | null = null;
   for (const candidate of modelsToTry) {
@@ -457,23 +431,21 @@ export async function translateFields(fields: GermanOnlyFields, options: Transla
             temperature: 0.1,
           }),
         },
-        // Full-description translation into two languages is a long generation:
-        // probes showed ox-alpha-free needs ~50s and mimo-v2.5 >30s for large
-        // payloads. 150s per model keeps the import bounded while giving each
-        // candidate a realistic chance to finish.
+        // Full-description translation into two languages is a long generation;
+        // keep a 150s per-request cap so the import stays bounded.
         150_000,
         signal,
       );
 
       const rawText = await response.text();
       if (!response.ok) {
-        throw new Error(`OpenCode Zen returned ${response.status}: ${rawText.slice(0, 200)}`);
+        throw new Error(`OpenCode Go returned ${response.status}: ${rawText.slice(0, 200)}`);
       }
       const body: ChatResponse = JSON.parse(rawText);
       const errorMessage = extractErrorMessage(body);
-      if (errorMessage) throw new Error(`OpenCode Zen: ${errorMessage}`);
+      if (errorMessage) throw new Error(`OpenCode Go: ${errorMessage}`);
       const jsonText = extractJsonContent(body);
-      if (!jsonText) throw new Error('OpenCode Zen response did not include any message content');
+      if (!jsonText) throw new Error('OpenCode Go response did not include any message content');
       const parsed = JSON.parse(jsonText);
       return mergeTranslation(fields, parsed);
     } catch (err) {
@@ -485,7 +457,7 @@ export async function translateFields(fields: GermanOnlyFields, options: Transla
       if (!retryable) throw err;
     }
   }
-  throw lastError ?? new Error('No OpenCode Zen model succeeded for translation');
+  throw lastError ?? new Error('No OpenCode Go model succeeded for translation');
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number, externalSignal?: AbortSignal): Promise<Response> {
