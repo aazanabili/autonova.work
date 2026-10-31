@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { isAuthenticated } from '@/lib/auth';
-import { getCars } from '@/lib/cars-db';
+import { getAllCars } from '@/lib/cars-db';
 import AdminDashboard from '@/components/AdminDashboard';
 import Navbar from '@/components/Navbar';
 import ParticleCanvas from '@/components/ParticleCanvas';
@@ -13,7 +13,9 @@ export default async function AdminPage() {
     redirect('/admin/login');
   }
 
-  const cars = getCars();
+  // Archived cars are included on purpose: the admin panel shows them and
+  // offers a restore button.
+  const cars = getAllCars();
 
   return (
     <>

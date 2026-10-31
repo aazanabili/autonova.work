@@ -112,25 +112,3 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'Failed to delete file' }, { status: 500 });
   }
 }
-
-// ─── Internal utility (called from cars DELETE route) ────────────────────────
-// Note: Next.js App Router only handles standard HTTP methods.
-// DELETE_FOLDER is NOT an exported route — it is a named helper.
-export async function deleteCarFolder(carId: string): Promise<void> {
-  if (!CAR_ID_REGEX.test(carId)) {
-    throw new Error('Invalid car ID format');
-  }
-
-  const carDir = path.join(process.cwd(), 'public', 'uploads', 'cars', carId);
-  const resolvedPath = path.resolve(carDir);
-  const carsDir = path.resolve(path.join(process.cwd(), 'public', 'uploads', 'cars'));
-
-  if (!resolvedPath.startsWith(carsDir + path.sep) && resolvedPath !== carsDir) {
-    throw new Error('Invalid car directory path');
-  }
-
-  await fs.rm(carDir, { recursive: true, force: true }).catch((err: unknown) => {
-    const e = err as { code?: string };
-    if (e.code !== 'ENOENT') throw err;
-  });
-}

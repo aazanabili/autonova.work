@@ -502,7 +502,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
       fetch('/api/admin/cars/discard', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ carId: draftId }),
+        body: JSON.stringify({ carId: draftId, importId: importId ?? undefined }),
         keepalive: true,
       }).catch(() => {});
     };
@@ -589,7 +589,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
         await fetch('/api/admin/cars/discard', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ carId: formData.id })
+          body: JSON.stringify({ carId: formData.id, importId: importId ?? undefined })
         });
       } catch {
         // Best-effort cleanup; orphaned files are not security-critical.

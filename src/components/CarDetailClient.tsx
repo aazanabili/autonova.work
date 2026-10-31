@@ -10,7 +10,9 @@ import {
   faArrowRight, faShareNodes, faCalendarCheck,
 } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
-import { Car } from '@/types';
+import SourceBadge from '@/components/SourceBadge';
+import { isSourceFallback } from '@/lib/ml-contract';
+import { Car, MultiLingualString } from '@/types';
 import { WHATSAPP_NUMBER } from '@/lib/constants';
 
 const iconMap: Record<string, typeof faGasPump> = {
@@ -22,10 +24,25 @@ const iconMap: Record<string, typeof faGasPump> = {
 };
 
 export default function CarDetailClient({ car }: { car: Car }) {
-  const { t, m } = useLanguage();
+  const { t, m, language } = useLanguage();
   const [activeIndex, setActiveIndex] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  /**
+   * The gallery stage is DYNAMIC: it adopts each photo's own aspect ratio
+   * (clamped to keep the page composed) and shows the photo uncropped. The
+   * old fixed 16/10 box cropped every car differently — the same complaint
+   * on every listing page.
+   */
+  const [stageRatio, setStageRatio] = useState(1.6);
+
+  const handleStageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    const ratio = img.naturalWidth / img.naturalHeight;
+    if (Number.isFinite(ratio) && ratio > 0) {
+      setStageRatio(Math.min(Math.max(ratio, 1.2), 1.9));
+    }
+  }, []);
 
   const images = car.images && car.images.length > 0
     ? car.images
@@ -111,15 +128,16 @@ export default function CarDetailClient({ car }: { car: Car }) {
               onClick={() => setLightboxOpen(true)}
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              style={{ position: 'relative', cursor: 'zoom-in' }}
+              style={{ position: 'relative', cursor: 'zoom-in', aspectRatio: stageRatio }}
             >
               <Image
                 src={images[activeIndex]}
                 alt={`${carTitle} ${car.year} - ${car.price}${activeIndex > 0 ? ` (${activeIndex + 1})` : ''} | AutoNova`}
                 fill
                 priority
-                sizes="(max-width: 768px) 100vw, 60vw"
-                style={{ objectFit: 'cover' }}
+                sizes="(max-width: 900px) 100vw, 62vw"
+                onLoad={handleStageLoad}
+                style={{ objectFit: 'contain' }}
               />
 
               {images.length > 1 && (
@@ -169,7 +187,7 @@ export default function CarDetailClient({ car }: { car: Car }) {
 
           <div className="car-detail-info">
             <div className="car-detail-header">
-              <h1 className="car-detail-title">{carTitle}</h1>
+              <h1 className="car-detail-title">{carTitle} <SourceBadge value={car.title} /></h1>
               <p className="car-detail-subtitle">{car.year} &bull; {car.mileage}</p>
               {(car.brand || car.model) && (
                 <div className="car-detail-brand-model">
@@ -205,9 +223,12 @@ export default function CarDetailClient({ car }: { car: Car }) {
                   <div>
                     <div className="car-detail-spec-value">
                       {spec.valueKey ? t(spec.valueKey) : m(spec.value)}
+                      {!spec.valueKey && <SourceBadge compact value={spec.value as string | MultiLingualString | undefined} />}
                     </div>
+                    {/* Dictionary first — a `label` object may be a legacy
+                        German copy that must not shadow the translation. */}
                     <div className="car-detail-spec-label">
-                      {spec.label ? m(spec.label) : (spec.labelKey ? t(spec.labelKey) : '')}
+                      {spec.labelKey ? t(spec.labelKey) : (spec.label ? m(spec.label) : '')}
                     </div>
                   </div>
                 </div>
@@ -216,7 +237,7 @@ export default function CarDetailClient({ car }: { car: Car }) {
 
             <div className="car-detail-actions">
               <a
-                href={`https://wa.me/${WHATSAPP_NUMBER}?text=I'm interested in the ${carTitle}`}
+                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(t('cars.whatsappMessage').replace('{title}', carTitle))}`}
                 target="_blank"
                 className="car-detail-btn-primary"
               >
@@ -238,11 +259,14 @@ export default function CarDetailClient({ car }: { car: Car }) {
                 <div className="car-technical-grid">
                   {visibleTech.map((item, idx) => (
                     <div key={idx} className="car-technical-item">
+                      {/* Dictionary first — never let a legacy German label
+                          object shadow the translated labelKey. */}
                       <span className="car-technical-label">
-                        {item.label ? m(item.label) : (item.labelKey ? t(item.labelKey) : '')}
+                        {item.labelKey ? t(item.labelKey) : (item.label ? m(item.label) : '')}
                       </span>
                       <span className="car-technical-value">
                         {item.valueKey ? t(item.valueKey) : m(item.value)}
+                        {!item.valueKey && <SourceBadge value={item.value as string | MultiLingualString | undefined} />}
                       </span>
                     </div>
                   ))}
@@ -252,7 +276,12 @@ export default function CarDetailClient({ car }: { car: Car }) {
 
             {((car.features?.length ?? 0) > 0 || (car.featuresKeys?.length ?? 0) > 0) && (
               <div className="car-details-section">
-                <h3>{t('cars.equipment')}</h3>
+                <h3>
+                  {t('cars.equipment')}
+                  {(car.features ?? []).some(f => typeof f === 'object' && isSourceFallback(f, language)) && (
+                    <span className="source-badge">{t('cars.originalFromSeller')}</span>
+                  )}
+                </h3>
                 <div className="car-features-grid">
                   {(car.features?.length ?? 0) > 0
                     ? car.features?.map((feature, idx) => (
@@ -273,6 +302,7 @@ export default function CarDetailClient({ car }: { car: Car }) {
                 <h3>{t('cars.description')}</h3>
                 <p className="car-description">
                   {car.descriptionKey ? t(car.descriptionKey) : m(car.description)}
+                  {!car.descriptionKey && <SourceBadge value={car.description} />}
                 </p>
               </div>
             )}

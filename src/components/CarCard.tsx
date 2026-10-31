@@ -6,12 +6,13 @@ import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGasPump, faCogs, faHorse, faUsers, faHeart, faArrowRight,
-  faChevronLeft, faChevronRight, faChevronDown, faChevronUp,
+  faChevronLeft, faChevronRight,
   faRoad, faCalendarAlt, faCalendarCheck, faUser, faCamera, faTag,
 } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
-import { Car } from '@/types';
+import SourceBadge from '@/components/SourceBadge';
+import { Car, MultiLingualString } from '@/types';
 import { WHATSAPP_NUMBER } from '@/lib/constants';
 
 const iconMap: Record<string, typeof faGasPump> = {
@@ -25,6 +26,18 @@ const iconMap: Record<string, typeof faGasPump> = {
   'fa-user': faUser,
 };
 
+/** The one fallback image — a car card must never render a dead <img>. */
+const FALLBACK_IMAGE = '/placeholder-car.svg';
+
+/**
+ * Card anatomy (one shape for every grid on the site):
+ *   media stage (fixed aspect) → title block → spec strip (max 4 chips)
+ *   → footer (price + CTA) → details link.
+ * The full data sheet lives on the detail page — an accordion inside the grid
+ * used to break every row's alignment ("the card explodes").
+ */
+const MAX_CHIPS = 4;
+
 interface CarCardProps {
   car: Car;
   onOpenLightbox: (carId: string, index: number) => void;
@@ -33,21 +46,16 @@ interface CarCardProps {
 
 export default function CarCard({ car, onOpenLightbox, priority = false }: CarCardProps) {
   const { t, m } = useLanguage();
-  
+
   // PER-CARD STATE - completely isolated
-  const [isExpanded, setIsExpanded] = useState(false);
   const [imageIndex, setImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
-  const defaultPlaceholder = '/assets/placeholder-car.jpg'; // Adjust if you have a specific placeholder path, otherwise use a fallback string
-  const images = car.images && car.images.length > 0 
-    ? car.images 
-    : (car.image ? [car.image] : ['/placeholder.jpg']); // Assuming /placeholder.jpg exists based on AdminDashboard
+  const images = car.images && car.images.length > 0
+    ? car.images
+    : (car.image ? [car.image] : [FALLBACK_IMAGE]);
 
-  // Hide technical specs whose value is empty (e.g. brand/model/emission left blank)
-  const visibleTech = (car.technicalData || []).filter((item) =>
-    (item.valueKey ? t(item.valueKey) : m(item.value)).trim().length > 0
-  );
+  const chips = (car.specs || []).slice(0, MAX_CHIPS);
 
   const toggleFavorite = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -60,7 +68,7 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
       e.preventDefault();
       e.stopPropagation();
     }
-    
+
     setImageIndex(prev => {
       if (direction === 'next') {
         return prev < images.length - 1 ? prev + 1 : 0;
@@ -69,12 +77,6 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
       }
     });
   }, [images.length]);
-
-  const toggleDetails = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsExpanded(prev => !prev);
-  };
 
   const handleImageClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -90,7 +92,7 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
   const handleTouchEnd = (e: React.TouchEvent) => {
     e.stopPropagation();
     if (touchStart === null) return;
-    
+
     const touchEnd = e.changedTouches[0].clientX;
     const diff = touchStart - touchEnd;
 
@@ -104,10 +106,14 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
     setTouchStart(null);
   };
 
+  // The WhatsApp message speaks the visitor's language and is URL-encoded —
+  // German umlauts and Arabic titles used to corrupt the prefilled text.
+  const waText = t('cars.whatsappMessage').replace('{title}', m(car.title));
+
   return (
     <div className="car-card fade-in">
-      <div 
-        className="car-image-container" 
+      <div
+        className="car-image-container"
         onClick={handleImageClick}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -153,8 +159,12 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
           <FontAwesomeIcon icon={isFavorite ? faHeart : faHeartRegular} />
         </button>
       </div>
+
       <div className="car-content">
-        <Link href={`/cars/${car.id}`} className="car-title">{m(car.title)}</Link>
+        <Link href={`/cars/${car.id}`} className="car-title">
+          {m(car.title)}
+          <SourceBadge value={car.title} />
+        </Link>
         <p className="car-year">{car.year} &bull; {car.mileage}</p>
         {(car.brand || car.model) && (
           <div className="car-brand-model-row">
@@ -162,17 +172,25 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
             {car.model && <span className="car-model">{t('cars.model')}: {m(car.model)}</span>}
           </div>
         )}
-        <div className="car-specs">
-          {car.specs.map((spec, idx) => (
-            <div key={idx} className="car-spec">
-              <div className="car-spec-icon">
-                <FontAwesomeIcon icon={iconMap[spec.icon] || faGasPump} />
+
+        {chips.length > 0 && (
+          <div className="car-specs">
+            {chips.map((spec, idx) => (
+              <div key={idx} className="car-spec">
+                <div className="car-spec-icon">
+                  <FontAwesomeIcon icon={iconMap[spec.icon] || faGasPump} />
+                </div>
+                {/* The dictionary (labelKey) always wins — a label object may be
+                    a legacy German copy that must not shadow the translation. */}
+                <div className="car-spec-value">
+                  {spec.valueKey ? t(spec.valueKey) : m(spec.value)}
+                  {!spec.valueKey && <SourceBadge compact value={spec.value as string | MultiLingualString | undefined} />}
+                </div>
+                <div className="car-spec-label">{spec.labelKey ? t(spec.labelKey) : (spec.label ? m(spec.label) : '')}</div>
               </div>
-              <div className="car-spec-value">{spec.valueKey ? t(spec.valueKey) : m(spec.value)}</div>
-              <div className="car-spec-label">{spec.label ? m(spec.label) : (spec.labelKey ? t(spec.labelKey) : '')}</div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         <div className="car-footer">
           <div>
@@ -188,7 +206,7 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
             <p className="car-price-label">{t('cars.price')}</p>
           </div>
           <a
-            href={`https://wa.me/${WHATSAPP_NUMBER}?text=I'm interested in the ${m(car.title)}`}
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`}
             target="_blank"
             className="car-btn"
             onClick={(e) => e.stopPropagation()}
@@ -198,60 +216,11 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
           </a>
         </div>
 
-        {(car.descriptionKey || car.description || visibleTech.length > 0 || (car.featuresKeys && car.featuresKeys.length > 0) || (car.features && car.features.length > 0)) && (
-          <>
-            <button
-              className="car-details-toggle"
-              onClick={toggleDetails}
-            >
-              <span>{isExpanded ? t('cars.hideDetails') : t('cars.showDetails')}</span>
-              <FontAwesomeIcon icon={isExpanded ? faChevronUp : faChevronDown} />
-            </button>
-
-            {isExpanded && (
-              <div className="car-details">
-                {visibleTech.length > 0 && (
-                  <div className="car-details-section">
-                    <h4>{t('cars.technicalData')}</h4>
-                    <div className="car-technical-grid">
-                      {visibleTech.map((item, idx) => (
-                        <div key={idx} className="car-technical-item">
-                          <span className="car-technical-label">{item.label ? m(item.label) : (item.labelKey ? t(item.labelKey) : '')}</span>
-                          <span className="car-technical-value">{item.valueKey ? t(item.valueKey) : m(item.value)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {((car.features?.length ?? 0) > 0 || (car.featuresKeys?.length ?? 0) > 0) && (
-                  <div className="car-details-section">
-                    <h4>{t('cars.equipment')}</h4>
-                    <div className="car-features-grid">
-                      {(car.features?.length ?? 0) > 0 
-                        ? car.features?.map((feature, idx) => (
-                            <span key={idx} className="car-feature-tag">
-                              {typeof feature === 'string' ? feature : m(feature)}
-                            </span>
-                          ))
-                        : car.featuresKeys?.map((key, idx) => (
-                            <span key={idx} className="car-feature-tag">{t(key)}</span>
-                          ))
-                      }
-                    </div>
-                  </div>
-                )}
-
-                {(car.descriptionKey || car.description) && (
-                  <div className="car-details-section">
-                    <h4>{t('cars.description')}</h4>
-                    <p className="car-description">{car.descriptionKey ? t(car.descriptionKey) : m(car.description)}</p>
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
+        {/* The details live on the detail page — one card, one shape. */}
+        <Link href={`/cars/${car.id}`} className="car-details-toggle">
+          <span>{t('cars.showDetails')}</span>
+          <FontAwesomeIcon icon={faArrowRight} />
+        </Link>
       </div>
     </div>
   );

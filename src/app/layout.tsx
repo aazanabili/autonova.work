@@ -1,28 +1,40 @@
 import type { Metadata } from "next";
-import { Bebas_Neue, Manrope, Noto_Sans_Arabic } from "next/font/google";
+import localFont from 'next/font/local';
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { config } from '@fortawesome/fontawesome-svg-core';
 import '@fortawesome/fontawesome-svg-core/styles.css';
 config.autoAddCss = false; // Prevents FOUC
 import "./globals.css";
 
-const bebasNeue = Bebas_Neue({
+// The fonts are hosted in this repository on purpose. `next/font/google`
+// downloads them from fonts.gstatic.com at BUILD time, which made
+// `pnpm build` fail intermittently — and `server.sh deploy` aborts on a
+// failed build. Local files make the build hermetic.
+const bebasNeue = localFont({
+  src: './fonts/BebasNeue-latin-400.woff2',
   weight: '400',
-  subsets: ['latin'],
+  style: 'normal',
   variable: '--font-bebas',
   display: 'swap',
+  fallback: ['sans-serif'],
 });
 
-const manrope = Manrope({
-  subsets: ['latin'],
+const manrope = localFont({
+  src: './fonts/Manrope-latin-200_800.woff2',
+  weight: '200 800',
+  style: 'normal',
   variable: '--font-manrope',
   display: 'swap',
+  fallback: ['sans-serif'],
 });
 
-const notoSansArabic = Noto_Sans_Arabic({
-  subsets: ['arabic'],
+const notoSansArabic = localFont({
+  src: './fonts/NotoSansArabic-arabic-var.woff2',
+  weight: '100 900',
+  style: 'normal',
   variable: '--font-noto-sans-arabic',
   display: 'swap',
+  fallback: ['sans-serif'],
 });
 
 export const metadata: Metadata = {

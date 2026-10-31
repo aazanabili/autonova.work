@@ -18,6 +18,11 @@
     --shadow-color: rgba(0, 0, 0, 0.3);
     --particle-color: rgba(66, 165, 245, 0.6);
 
+    /* "Original from seller" — the visible half of the translation contract */
+    --badge-bg: rgba(229, 57, 53, 0.16);
+    --badge-color: #ff8a80;
+    --badge-border: rgba(229, 57, 53, 0.45);
+
     --bg-primary-light: #f8fafc;
     --bg-secondary-light: #ffffff;
     --text-primary-light: #0d1e33;
@@ -42,6 +47,9 @@
     --gradient-hero: linear-gradient(135deg, #f8fafc 0%, #e8f4fd 50%, #f8fafc 100%);
     --accent-blue: #1565c0;
     --hover-blue: #1976d2;
+    --badge-bg: rgba(211, 47, 47, 0.12);
+    --badge-color: #c62828;
+    --badge-border: rgba(211, 47, 47, 0.4);
 }
 
 [data-theme="light"] .car-year,

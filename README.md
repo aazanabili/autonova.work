@@ -1,496 +1,317 @@
-# AutoNova — Next.js Dealership Website
+# AutoNova
 
-Premium car dealership and auto-service website for **AutoNova Fahrzeughandel & Fahrzeugservice**, Aurich, Germany.  
-Built with Next.js 16 (App Router, server mode), TypeScript, and Vanilla CSS.
+A trilingual (DE/EN/AR) car-dealership website for **AutoNova Aurich**, built with Next.js 16 and React 19.
 
----
+The inventory is **not** typed in by hand: it is a one-way mirror of the dealer's public
+kleinanzeigen.de seller page. One button in the admin panel reads that link, then adds, updates
+or permanently deletes cars so the site matches the link exactly.
 
-## Table of Contents
-
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Available Scripts](#available-scripts)
-- [Data & Storage](#data--storage)
-- [Image Optimization](#image-optimization)
-- [Deployment](#deployment)
-  - [Server Information](#server-information)
-  - [Initial Server Setup](#initial-server-setup)
-  - [Deploy to Server](#deploy-to-server)
-  - [Managing the Application](#managing-the-application)
-  - [SSL / HTTPS Setup](#ssl--https-setup)
-  - [Monitoring](#monitoring)
-- [Admin Control Panel](#admin-control-panel)
-  - [Admin Sections](#admin-sections)
-  - [Password Reset](#password-reset)
-  - [Architecture Changes](#architecture-changes)
-- [Quick Reference](#quick-reference)
+```
+kleinanzeigen seller link  ──►  sync engine  ──►  public/uploads/cars/<id>/car.json
+      (the source)              (scrape+plan)              (what the site shows)
+```
 
 ---
 
-## Tech Stack
+## Table of contents
 
-| Layer | Technology |
+1. [Tech stack](#tech-stack)
+2. [Quick start](#quick-start)
+3. [Environment variables](#environment-variables)
+4. [The kleinanzeigen mirror](#the-kleinanzeigen-mirror)
+5. [Storage layout](#storage-layout)
+6. [Admin panel](#admin-panel)
+7. [server.sh — running it for real](#serversh--running-it-for-real)
+8. [Running on WSL](#running-on-wsl)
+9. [Troubleshooting](#troubleshooting)
+10. [Deployment (VPS)](#deployment-vps)
+11. [Quick reference](#quick-reference)
+
+---
+
+## Tech stack
+
+| Layer | Choice |
 |---|---|
-| Framework | Next.js 16 (App Router, server mode) |
-| Language | TypeScript 5 |
-| Styling | Vanilla CSS (modular partials) |
-| Icons | Font Awesome 7 (SVG core) |
-| Animation | GSAP 3 |
-| Package Manager | **pnpm 10** |
-| Process Manager | PM2 |
-| Data Store | SQLite database (`data/database.sqlite`) via `better-sqlite3` |
-| Auth | HMAC-SHA256 session tokens, HttpOnly cookies |
-| Image Processing | **Sharp** — WebP conversion, multi-size generation, parallel processing |
-| Image Loading | Lazy (card thumbnails) / Eager (lightbox) |
+| Framework | Next.js 16.2 (App Router, Turbopack) |
+| UI | React 19, GSAP, Font Awesome |
+| Language | TypeScript 5 (strict) |
+| Images | `sharp` — every upload becomes three WebP sizes (`full`, `_md`, `_thumb`) |
+| Storage | Files on disk: `car.json` per car + JSON state files. **No database.** |
+| Package manager | pnpm 10 (`packageManager: pnpm@10.33.0`) |
+| Runtime | Node.js 20+ |
 
 ---
 
-## Project Structure
-
-```
-autonova-nextjs/
-├── public/                     # Static assets (images, fonts, videos)
-│   ├── cars/                   # Car photo galleries (avif)
-│   └── gallery/                # Workshop / building photos
-│
-├── data/                        # SQLite database (admin-managed, gitignored)
-│   └── database.sqlite
-│
-├── src/
-│   ├── app/
-│   │   ├── globals.css         # Entry point — @imports all CSS partials
-│   │   ├── styles/             # CSS partial modules
-│   │   │   ├── variables.css   # Design tokens & theme overrides
-│   │   │   ├── base.css        # Reset, body, scrollbar
-│   │   │   ├── layout.css      # Section, container, buttons, fade-in
-│   │   │   ├── navbar.css      # Navbar, lang switcher, theme toggle
-│   │   │   ├── hero.css       # Hero section & video background
-│   │   │   ├── sections.css   # Cars, services, about, gallery, contact
-│   │   │   ├── footer.css      # Footer
-│   │   │   ├── legal.css      # Impressum / Datenschutz pages
-│   │   │   └── admin/         # Admin panel CSS
-│   │   │       ├── admin-layout.css
-│   │   │       ├── admin-forms.css
-│   │   │       ├── admin-tables.css
-│   │   │       └── admin-auth.css
-│   │   ├── impressum/
-│   │   ├── datenschutz/
-│   │   ├── admin/              # Admin panel pages
-│   │   │   ├── layout.tsx
-│   │   │   ├── page.tsx                  # Redirects to /admin/login
-│   │   │   ├── login/page.tsx            # Login page
-│   │   │   └── dashboard/
-│   │   │       ├── page.tsx              # Dashboard overview
-│   │   │       ├── cars/
-│   │   │       │   ├── page.tsx          # Cars list
-│   │   │       │   ├── new/page.tsx      # Add car
-│   │   │       │   └── [id]/page.tsx     # Edit car
-│   │   │       ├── services/
-│   │   │       │   ├── page.tsx          # Services list
-│   │   │       │   ├── new/page.tsx      # Add service
-│   │   │       │   └── [id]/page.tsx     # Edit service
-│   │   │       ├── gallery/
-│   │   │       │   ├── page.tsx          # Gallery grid
-│   │   │       │   ├── new/page.tsx      # Add image
-│   │   │       │   └── [id]/page.tsx     # Edit image
-│   │   │       ├── contact/page.tsx      # Contact info form
-│   │   │       └── password/page.tsx     # Change password form
-│   │   └── api/
-│   │       ├── admin/          # Authenticated API routes
-│   │       │   ├── login/route.ts        # POST login (rate-limited)
-│   │       │   ├── logout/route.ts       # DELETE logout
-│   │       │   ├── cars/route.ts         # GET list, POST create
-│   │       │   ├── cars/[id]/route.ts    # GET, PUT, DELETE
-│   │       │   ├── services/route.ts     # GET list, POST create
-│   │       │   ├── services/[id]/route.ts # GET, PUT, DELETE
-│   │       │   ├── gallery/route.ts      # GET list, POST create
-│   │       │   ├── gallery/[id]/route.ts  # GET, PUT, DELETE
-│   │       │   ├── contact/route.ts      # GET, PUT
-│   │       │   └── password/route.ts     # PUT (change password)
-│   │       └── data/           # Public read-only data endpoints
-│   │           ├── cars/route.ts
-│   │           ├── services/route.ts
-│   │           ├── gallery/route.ts
-│   │           └── contact/route.ts
-│   │
-│   ├── components/             # React components
-│   │   ├── index.ts            # Barrel — re-exports all components
-│   │   ├── Navbar.tsx
-│   │   ├── Hero.tsx
-│   │   ├── CarsSection.tsx
-│   │   ├── CarCard.tsx
-│   │   ├── ServicesSection.tsx
-│   │   ├── AboutSection.tsx
-│   │   ├── ContactSection.tsx
-│   │   ├── Footer.tsx
-│   │   ├── LegalPageLayout.tsx
-│   │   ├── ParticleCanvas.tsx
-│   │   ├── WhatsAppButton.tsx
-│   │   ├── BackButton.tsx
-│   │   └── admin/               # Admin panel components
-│   │       ├── AdminLayout.tsx
-│   │       ├── AdminSidebar.tsx
-│   │       ├── AdminHeader.tsx
-│   │       ├── LangTabs.tsx
-│   │       ├── FormField.tsx
-│   │       ├── ConfirmDialog.tsx
-│   │       ├── Toast.tsx
-│   │       ├── CarList.tsx
-│   │       ├── CarForm.tsx
-│   │       ├── CarFormSpecs.tsx
-│   │       ├── CarFormImages.tsx
-│   │       ├── CarFormFeatures.tsx
-│   │       ├── CarFormTechData.tsx
-│   │       ├── ServiceList.tsx
-│   │       ├── ServiceForm.tsx
-│   │       ├── GalleryList.tsx
-│   │       ├── GalleryForm.tsx
-│   │       ├── ContactForm.tsx
-│   │       └── PasswordForm.tsx
-│   │
-│   ├── contexts/
-│   │   ├── index.ts            # Barrel
-│   │   └── LanguageContext.tsx # i18n state (EN / DE / AR)
-│   │
-│   ├── hooks/
-│   │   ├── index.ts            # Barrel
-│   │   ├── useLanguage.ts
-│   │   ├── useTheme.ts
-│   │   ├── useAnimations.ts
-│   │   └── useAdminData.ts    # Fetch data from API with fallback
-│   │
-│   ├── lib/
-│   │   ├── cars.ts             # Car inventory data (defaults for seeding)
-│   │   ├── constants.ts        # Contact info, services, gallery images (defaults)
-│   │   ├── translations.ts     # Legacy shim (re-exports from translations/)
-│   │   ├── translations/
-│   │   │   ├── index.ts       # Barrel — combines all languages
-│   │   │   ├── en.ts          # English strings (homepage + admin)
-│   │   │   ├── de.ts          # German strings (homepage + admin)
-│   │   │   └── ar.ts          # Arabic strings (homepage + admin)
-│   │   ├── db.ts               # SQLite database module (better-sqlite3)
-│   │   ├── cars-db.ts          # Car data access layer (sync, seeds from cars.ts)
-│   │   ├── auth.ts             # Client-side auth helpers (isAuthenticated)
-│   │   └── admin/              # Admin server-side logic
-│   │       ├── sessions.ts     # Session CRUD (SQLite-backed)
-│   │       └── admin_auth.ts   # Password hash/verify, admin settings (SQLite-backed)
-│   │
-│   └── types/                  # Shared TypeScript types
-│       └── index.ts            # Car, Service, GalleryImage, ContactData, etc.
-│
-├── .npmrc                      # pnpm config (shamefully-hoist)
-├── server.sh                   # Server control script (start/stop/restart/deploy/setup)
-├── next.config.ts              # Server mode (no static export)
-├── tsconfig.json
-├── package.json
-└── PRD.md                      # Product Requirements Document
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- **Node.js** ≥ 20
-- **pnpm** ≥ 10 — install via `npm install -g pnpm` or [pnpm.io](https://pnpm.io/installation)
-
-### Install dependencies
+## Quick start
 
 ```bash
 pnpm install
+cp .env.example .env      # then fill in the values — see below
+pnpm dev                  # http://localhost:3000
 ```
 
-### Environment setup
+Open <http://localhost:3000/admin> and log in with `ADMIN_PASSWORD`.
 
-The project uses a `.env` file (not `.env.local`) for all configuration including secrets.
-
-```bash
-cp .env.example .env
-```
-
-**Required variables:**
-
-| Variable | Description |
-|---|---|
-| `ADMIN_SECRET` | Session token signing key — use a random 64-char hex string |
-| `ADMIN_PASSWORD` | Initial admin password (stored hashed in SQLite on first run) |
-| `ADMIN_RESET_WORD` | Recovery keyword — enter this in the login form to reset password |
-| `ADMIN_RESET_PASSWORD` | Password to set when recovery keyword is used |
-| `NEXT_PUBLIC_SITE_URL` | Public site URL for SEO (e.g. `https://autonova.work`) |
-
-### Run the development server
-
-```bash
-pnpm dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser. The page hot-reloads as you edit files.
-
-The admin panel is available at [http://localhost:3000/admin](http://localhost:3000/admin).
+> **Port note.** `pnpm start` runs `next start -H 0.0.0.0 -p 80` because that is what the
+> production VPS uses. On a desktop that needs Administrator/root. For a normal local run use
+> `pnpm dev` (3000) or `npx next start -p 3000`.
 
 ---
 
-## Available Scripts
+## Environment variables
 
-| Command | Description |
-|---|---|
-| `pnpm dev` | Start development server |
-| `pnpm build` | Build for production (server mode) |
-| `pnpm start` | Serve the production build on `0.0.0.0:3000` |
-| `pnpm lint` | Run ESLint |
-
----
-
-## Data & Storage
-
-### Database
-
-| Item | Value |
-|---|---|
-| File | `data/database.sqlite` |
-| Type | SQLite (via `better-sqlite3`) |
-| Port | 80 (Next.js server) |
-| Gitignored | Yes (`/data/*.db*`) |
-
-The database is created automatically on first run. It contains three tables:
-- **`cars`** — car listings (seeded from `src/lib/cars.ts` on first boot)
-- **`sessions`** — admin session tokens (24h expiry)
-- **`admin_settings`** — password hash and metadata
-
-### Image Storage
-
-Uploaded images are processed automatically and saved as **WebP** in three sizes:
-
-| Variant | Filename | Max Resolution | Quality | Use Case |
-|---|---|---|---|---|
-| Full | `{uuid}.webp` | 1 600 × 1 200 | 80 % | Lightbox / zoom |
-| Medium | `{uuid}_md.webp` | 900 × 600 | 78 % | Detail pages |
-| Thumbnail | `{uuid}_thumb.webp` | 480 × 320 | 70 % | Listings / admin grid |
-
-| Location | Purpose |
-|---|---|
-| `public/cars/` | Car photo galleries (legacy AVIF format) |
-| `public/gallery/` | Workshop / building photos |
-| `public/uploads/cars/{carId}/` | Images uploaded via admin panel (WebP, 3 sizes each) |
-
-Uploaded images are NOT stored in the database — only file paths are saved in the `cars` table.  
-Deleting a car also deletes all its image files from `public/uploads/cars/{carId}/`.
-
----
-
-## Image Optimization
-
-All images uploaded through the admin panel are automatically optimized by a multi-stage pipeline.
-
-### Client-Side Pre-Compression
-
-Before sending to the server, the browser compresses each image using the Canvas API:
-
-- Files **< 300 KB** are sent as-is (not worth the extra CPU)
-- Larger images are scaled to a max of **1 800 × 1 800 px** (aspect ratio preserved)
-- Re-encoded as **JPEG at 82 %** before upload — cuts transfer size by 50–90 %
-- Graceful fallback: if the canvas fails the original file is used unchanged
-
-### Server-Side Processing
-
-The upload endpoint (`POST /api/admin/upload`) uses **Sharp** to generate all three variants in parallel:
-
-```
-Original upload → Sharp processes in parallel ──────────────────────────────┐
-                                               ├── full (1600×1200, 80% WebP)
-                                               ├── medium (900×600, 78% WebP)
-                                               └── thumbnail (480×320, 70% WebP)
-```
-
-All files use `smartSubsample: true` and `effort: 4` — optimal balance of quality and encoding speed.
-
-### Parallel Batch Upload
-
-The admin `CarForm` sends up to **3 files concurrently** instead of one at a time:
-
-1. User selects (or drags) multiple files
-2. Each file is compressed client-side
-3. Batches of 3 are uploaded in parallel
-4. A live progress bar updates: `Uploading 2 / 5 images…`
-5. All successful URLs are saved to the car record at once
-
-### Compression Stats
-
-Every upload prints a one-line summary to the server log:
-
-```
-Image processed: 2140KB → full:145KB, thumb:22KB (93% reduction)
-```
-
-### Limits
-
-| Limit | Value |
-|---|---|
-| Max file size | 20 MB |
-| Accepted types | JPEG, PNG, GIF, WebP, AVIF |
-
----
-
-### Key Environment Variables
+Copy `.env.example` → `.env`. Nothing here is optional except where marked.
 
 | Variable | Purpose |
 |---|---|
-| `ADMIN_PASSWORD` | Initial admin password (hashed and stored in SQLite on first run) |
-| `ADMIN_RESET_WORD` | Recovery keyword — enter in login form to reset password |
-| `ADMIN_RESET_PASSWORD` | New password set when recovery keyword is used |
-| `ADMIN_SECRET` | Session token signing key (for HMAC-SHA256) |
-| `NEXT_PUBLIC_SITE_URL` | Public URL for SEO (e.g. `https://autonova.work`) |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL used by metadata, `sitemap.xml` and `robots.txt` |
+| `ADMIN_SECRET` | HMAC key that signs admin session tokens — changing it logs everyone out |
+| `ADMIN_PASSWORD` | Initial admin password (only used until a password is stored) |
+| `ADMIN_RESET_WORD` | Recovery keyword: typing it in the password field resets the password |
+| `ADMIN_RESET_PASSWORD` | The password that recovery keyword restores |
+| `OPENCODE_GO_BASE_URL` | Translation service endpoint (DE → EN/AR) |
+| `OPENCODE_GO_API_KEY` | Translation service key |
+| `OPENCODE_GO_MODEL` | Model used for translation |
+| `KLEINANZEIGEN_USER_ID` | Default seller id, so the admin can sync without pasting a link |
+
+If translation fails, the sync does **not** fail: the German text is published as-is and the
+car is flagged for a later retry.
 
 ---
 
-## Deployment
+## The kleinanzeigen mirror
 
-The site runs as a **Node.js server** on port 80 managed by PM2.
+### How to run it
 
-### Server Information
+1. `/admin` → **Sync with kleinanzeigen**.
+2. Paste the seller link (`https://www.kleinanzeigen.de/s-bestandsliste.html?userId=…`) or leave
+   it empty to use `KLEINANZEIGEN_USER_ID`.
+3. Press start. The job runs server-side: fetch → plan → apply.
+
+The link is parsed, not trusted: the engine re-builds the URL from the `userId` it extracts and
+only walks `/s-bestandsliste.html`, so no arbitrary host is ever fetched.
+
+### What the plan decides
+
+| Situation | Action |
+|---|---|
+| Ad in the link, no car with that `externalId` | **Added** with full description, specs, features, photos |
+| Car in both, German content changed | **Updated** to match the link |
+| Car in both, nothing changed | Left untouched (no download, no translation) |
+| Car on the site, absent from the link | **Deleted permanently** — record and photos |
+
+Cars without an `externalId` (created by hand) are never auto-deleted.
+
+### Change detection
+
+"Changed" means the **German** content changed. The comparison hash covers every field the card
+shows — `technicalData`, `specs`, features, brand/model, description, price, mileage, photos —
+sorted by a stable key, so a reordered page is not a change. English/Arabic are excluded on
+purpose: they are model output, and differently-worded translations used to mark the entire
+fleet as "changed" on every run.
+
+A car whose German text is identical keeps its existing translations — no re-translation, no
+re-download.
+
+### Safety gates
+
+Deleting is the only irreversible step, so it is guarded four times:
+
+1. **Completeness** — the walk must reach its terminator page, every page must carry the seller
+   block, every advertised page must have been walked, and the 40-page cap must not have been
+   hit. Anything else marks the run incomplete.
+2. **Zero fetch errors** — one failed ad aborts the whole removal step.
+3. **Numeric guard** — if the link lost more than 40 % of its inventory compared to the last
+   verified run, removals are held. The dealer can still confirm, but must **type the number**
+   of cars that will disappear.
+4. **One explicit confirmation** for the whole plan (not one checkbox per car) — plus an
+   **Apply without deleting** button so additions and updates never depend on saying yes.
+
+There is **no archive and no undo**. A deletion touches `car.json` and every photo, and the
+undo button that used to exist was removed: it re-fetched the ad from the very link the car had
+disappeared from, so it could not work in the case it existed for.
+
+### Limits and lifecycle
 
 | Item | Value |
 |---|---|
-| Domain | autonova.work |
-| IP | _(see your infrastructure docs)_ |
-| Repository | _(see your infrastructure docs)_ |
+| Photos per car | 40 (de-duplicated across `?rule=` variants) |
+| Pages walked | 40 |
+| Temp workspace | `data/sync-tmp/<jobId>/` |
+| Temp cleanup | deleted on apply / cancel / failure / expiry |
+| Unconfirmed plan | expires after **3 days** (its temp files are gone) |
+| Job history | last 5 runs kept in `data/jobs/` |
+| Plan version | a plan built by an older engine is refused, never applied |
+
+Scraped HTML, parsed JSON and staged photos all live in the temp workspace; `public/` is touched
+only at apply time. Old photo folders swapped out during a publish are parked in
+`data/sync-trash/` — **outside** the web root — and swept, so nothing recoverable is ever
+served publicly.
 
 ---
 
-### Initial Server Setup
-
-#### 1. Configure DNS
-
-Add these A records at your DNS provider:
+## Storage layout
 
 ```
-Type: A    Name: @     Value: <YOUR_SERVER_IP>    TTL: 3600
-Type: A    Name: www   Value: <YOUR_SERVER_IP>    TTL: 3600
+public/uploads/cars/<slug>/
+  car.json          # the car: i18n title/description, price, specs, technicalData, images[]
+  <uuid>.webp       # full size
+  <uuid>_md.webp    # medium
+  <uuid>_thumb.webp # thumbnail
 ```
 
-#### 2. Install Node.js, pnpm, and PM2 on the server
-
-```bash
-# Install Node.js 20.x
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt-get install -y nodejs
-
-# Install pnpm
-npm install -g pnpm
-
-# Install PM2
-npm install -g pm2
-
-# Install build dependencies for native modules (better-sqlite3)
-sudo apt install -y python3 make g++
+```
+data/
+  sync-state.json   # baseline inventory size + last verified run
+  jobs/<id>.json    # sync plans/results (pruned to 5)
+  sync-tmp/         # transient scraper workspace (always cleaned)
+  sync-trash/       # transient photo backups (swept)
+  import-tmp/       # transient single-import workspace
+  sessions.json     # admin sessions
+  admin.json        # password hash + settings
 ```
 
-#### 3. Clone the repository
+`data/*.db` and `data/database.sqlite*` are **leftovers** from an abandoned SQLite attempt. The
+app does not open them and `better-sqlite3` is not a dependency — ignore or delete them.
 
-```bash
-mkdir -p /opt/autonova
-cd /opt/autonova
+Static site content (services, gallery, contact details) lives in code:
+`src/lib/constants.ts`. Only cars and the admin password are managed from the panel.
 
-git clone <YOUR_REPO_URL> .
+---
 
-# Create .env from example
-cp .env.example .env
-# Then edit .env with your real secrets
-nano .env
-```
+## Admin panel
 
-#### 4. Initial build and start
+| Path | Purpose |
+|---|---|
+| `/admin/login` | Login; a password field also accepts `ADMIN_RESET_WORD` |
+| `/admin` | Fleet list + add/edit/delete + import from a single ad + kleinanzeigen sync + password change |
+
+Sessions are HMAC-signed tokens (HttpOnly cookie, `ADMIN_SECRET`), and login is rate-limited to
+5 failed attempts per IP per 15 minutes (`429`).
+
+`GET /api/admin/cars` and the sync endpoints return `401 {"error":"Unauthorized"}` without a
+session — public read access goes through the pages, not the API.
+
+---
+
+## server.sh — running it for real
 
 ```bash
 chmod +x server.sh
-./server.sh setup
+./server.sh setup      # node/pnpm/pm2 if missing → install → build → start
 ```
 
-> **Note:** The `setup` command automatically configures Node.js to bind to port 80 via `setcap` — no need to run as root.
+| Command | What it does |
+|---|---|
+| `start` | Starts (or restarts, never duplicates) the PM2 process |
+| `stop` | Stops it |
+| `restart` | Restarts it with the current environment |
+| `status` | PM2 status |
+| `logs` | Live logs |
+| `deploy` | `git pull --ff-only` → install → build → restart |
+| `setup` | First-time provisioning |
 
-Follow the instructions PM2 prints after `pm2 startup` to make it start on boot.
+`PORT` is configurable (default `80`):
 
-Test: http://autonova.work
+```bash
+PORT=3000 ./server.sh start     # no privileges needed
+```
+
+Changing `PORT` **recreates** the PM2 process instead of restarting it, because `pm2 restart`
+keeps the original command line — otherwise the app would silently stay on the old port. The
+active port is recorded in `data/.pm2-port`.
+
+On Linux, binding port 80 unprivileged is handled by granting the capability **to node**
+(`setcap cap_net_bind_service=+ep`) instead of running the app as root. `setup` does this once
+and skips it if already granted; if it cannot, it warns and continues rather than aborting the
+whole setup. `pm2 startup` is executed only where systemd exists; on Windows/WSL it is skipped
+instead of crashing with `Init system not found`.
+
+`deploy` fails fast instead of hanging: `GIT_TERMINAL_PROMPT=0` and `ssh -o BatchMode=yes` mean a
+missing SSH key produces an error in a second, with nothing rebuilt or restarted.
 
 ---
 
-### Deploy to Server
+## Running on WSL
 
-For every new update, run from your local machine or on the server:
-
-```bash
-./server.sh deploy
-```
-
-This automatically:
-1. Pulls the latest changes from `main`
-2. Installs dependencies (`pnpm install`)
-3. Builds the production bundle (`pnpm build`)
-4. Restarts the PM2 process
-
-**Local workflow before deploying:**
+WSL is a Linux machine, so it needs a Linux `node_modules`. The Windows folder holds Windows
+binaries (`@next/swc-win32-x64-msvc`, `sharp-win32-x64`) and `require('sharp')` fails there under
+Linux. Run the app from a copy on the Linux filesystem:
 
 ```bash
-pnpm build          # verify the build is clean
-git add .
-git commit -m "Your changes"
-git push origin main
+# one-time
+rsync -a --exclude node_modules --exclude .next \
+  /mnt/h/projects/autonova-nextjs/ ~/autonova/
+cd ~/autonova && ./server.sh setup
+
+# after changing code on the Windows side
+rsync -a --exclude node_modules --exclude .next \
+  /mnt/h/projects/autonova-nextjs/ ~/autonova/ \
+  && cd ~/autonova && pnpm build && ./server.sh restart
 ```
+
+The copy has its own `data/` and `public/uploads/`, so it is a separate instance: what you sync
+there does not touch the Windows copy. `deploy` needs an SSH key **inside WSL** (the Windows key
+in `C:\Users\<you>\.ssh` is not visible to it).
 
 ---
 
-### Managing the Application
+## Troubleshooting
+
+**`pnpm install` fails with `EACCES … .pnpm/sharp@…/@img/sharp-libvips-linux-x64/package.json`**
+pnpm links every sharp platform package, including the Linux ones that are never installed on
+Windows, leaving dangling symlinks. Repair with:
 
 ```bash
-# Start
-./server.sh start
-
-# Stop
-./server.sh stop
-
-# Restart
-./server.sh restart
-
-# View logs
-./server.sh logs
-
-# Check status
-./server.sh status
+pnpm install --force
 ```
+
+Not a permissions problem — do not touch ACLs, and do not delete the links by hand.
+
+**`EACCES` / `EADDRINUSE` when starting on port 80**
+Use `PORT=3000 ./server.sh start`, or run the terminal as Administrator/root and grant the
+capability: `sudo setcap cap_net_bind_service=+ep $(readlink -f $(which node))`.
+
+**`deploy` hangs on "Pulling latest changes…"**
+No SSH key for `git@github.com:…` in that environment. Add a key, or switch the remote to HTTPS.
+
+**The sync refused to apply my plan**
+It says the plan was built by an older engine → run the sync again (nothing was applied).
+
+**A sync stopped and asked for a number**
+The upstream inventory collapsed by more than 40 %. Verify the seller page, then type how many
+cars will be deleted — or press *Apply without deleting* and handle it later.
+
+**Cars are missing from the site**
+Check `data/sync-state.json` and `data/jobs/`: every run records what it saw, what it changed and
+what it removed. Deletion is permanent, so that job file is the only record of what went.
 
 ---
 
-### Database Troubleshooting
-
-If admin login fails (password rejected), the password hash in SQLite may be stale or corrupted. To reset:
+## Deployment (VPS)
 
 ```bash
-cd /opt/autonova
-sqlite3 ./data/database.sqlite "DELETE FROM admin_settings WHERE key IN ('passwordHash', 'passwordUpdatedAt');"
+ssh root@<server>
+apt update && apt install -y curl git
+mkdir -p /opt/autonova && cd /opt/autonova
+git clone git@github.com:aazanabili/autonova-nextjs.git .
+
+cp .env.example .env && nano .env      # real secrets, NEXT_PUBLIC_SITE_URL
+chmod +x server.sh && ./server.sh setup
 ```
 
-Then log in with `ADMIN_PASSWORD` from `.env`.
+`setup` ends with `pm2 startup`; run the command it prints once so the app survives a reboot.
 
----
-
-### SSL / HTTPS Setup
-
-Uses Caddy or Nginx as a reverse proxy for SSL termination in front of the Next.js app on port 80.
-
-#### Option A: Caddy (recommended, automatic HTTPS)
+**Deploying updates**
 
 ```bash
-# Install Caddy
-sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
-sudo apt update
-sudo apt install caddy
+./server.sh deploy        # pull (branch master) → install → build → restart
 ```
 
-Create `/etc/caddy/Caddyfile`:
+**Reverse proxy + SSL**
+
+Caddy (automatic HTTPS):
 
 ```
 autonova.work, www.autonova.work {
@@ -498,21 +319,7 @@ autonova.work, www.autonova.work {
 }
 ```
 
-```bash
-sudo systemctl restart caddy
-```
-
-#### Option B: Nginx + Certbot
-
-```bash
-sudo apt update
-sudo apt install -y nginx certbot python3-certbot-nginx
-
-# Create nginx config
-sudo nano /etc/nginx/sites-available/autonova
-```
-
-Example Nginx config:
+or Nginx + Certbot:
 
 ```nginx
 server {
@@ -531,86 +338,29 @@ server {
 ```
 
 ```bash
-sudo ln -s /etc/nginx/sites-available/autonova /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-
-# Get SSL certificate
 sudo certbot --nginx -d autonova.work -d www.autonova.work
-
-# Test auto-renewal
-sudo certbot renew --dry-run
 ```
 
----
-
-### Monitoring
+**Monitoring**
 
 ```bash
-pm2 monit           # Live CPU/Memory dashboard
-pm2 status           # Process status
-pm2 logs autonova    # Application logs
-df -h                # Disk usage
-free -m              # Memory usage
+pm2 monit              # live CPU/memory
+pm2 status
+pm2 logs autonova
 ```
 
 ---
 
-## Admin Control Panel
-
-The project includes a password-protected admin panel at `/admin` for managing all site content without touching source code. Supports English, German, and Arabic.
-
-### Admin Sections
-
-- **Dashboard** (`/admin/dashboard`) — Overview with stats and quick links
-- **Cars** (`/admin/dashboard/cars`) — Add, edit, delete car listings with i18n descriptions
-- **Services** (`/admin/dashboard/services`) — Add, edit, delete services with i18n titles/descriptions
-- **Gallery** (`/admin/dashboard/gallery`) — Add, edit, delete About section gallery images with i18n captions
-- **Contact** (`/admin/dashboard/contact`) — Edit phone, WhatsApp, email, address, map embed, opening hours, Instagram
-- **Password** (`/admin/dashboard/password`) — Change admin password
-
-### Password Reset
-
-If the admin password is forgotten, enter the **recovery keyword** (configured in `.env`) in the login password field. The password will be reset to the default value specified in `.env`. Log in and change it immediately.
-
-### Architecture Changes
-
-| Change | Details |
-|---|---|
-| Server mode | Project runs as Node.js server (`next start`) |
-| Data store | SQLite via `better-sqlite3` (file: `data/database.sqlite`); cars seeded from `cars.ts` on first boot |
-| `/src/app/admin/` | Admin panel route tree (11+ pages) |
-| `/src/app/api/admin/` | Authenticated API routes (login, logout, cars, password, upload) |
-| `/src/app/api/data/` | Public read-only data endpoints (4 route files) |
-| `src/lib/db.ts` | SQLite database module — schema init, `cars`, `sessions`, `admin` namespaces |
-| `src/lib/cars-db.ts` | Synchronous car data access layer (getCars, saveCar, deleteCar) |
-| `src/lib/admin/` | `sessions.ts` (session CRUD), `admin_auth.ts` (password hash/verify, settings) |
-| `src/lib/image-processing.ts` | **Sharp-based image pipeline** — 3-size WebP generation, parallel processing |
-| `src/components/admin/` | Shared admin UI components (17+ components) |
-| `src/app/styles/admin/` | Admin panel CSS (4 partial files) |
-| `src/hooks/useAdminData.ts` | Client hook for homepage data fetching |
-| `src/types/index.ts` | Extended with CarData, ServiceData, GalleryImageData, ContactData |
-| Admin i18n | ~60+ new `admin.*` translation keys in EN/DE/AR |
-| Homepage integration | 6 components updated to fetch from API with fallback |
-| Security | HMAC-SHA256 session tokens, rate limiting, HttpOnly cookies, CSP + HSTS headers |
-| Process management | PM2 with auto-restart and logs |
-| Native modules | `better-sqlite3` requires build tools (`node-gyp`); postinstall script handles this |
-| Environment | `ADMIN_PASSWORD`, `ADMIN_SECRET` required in `.env` |
-| Image Uploads | Drag & drop → client compress → parallel upload → 3×WebP saved per image |
-
----
-
-## Quick Reference
+## Quick reference
 
 | Task | Command |
 |---|---|
-| Dev server (port 3000) | `pnpm dev` |
+| Dev server (3000) | `pnpm dev` |
 | Production build | `pnpm build` |
-| Start production (port 80) | `pnpm start` |
-| Start app | `./server.sh start` |
-| Stop app | `./server.sh stop` |
-| Restart app | `./server.sh restart` |
-| App logs | `./server.sh logs` |
-| App status | `./server.sh status` |
+| Lint | `pnpm lint` |
+| Start via PM2 | `./server.sh start` |
+| Unprivileged port | `PORT=3000 ./server.sh start` |
 | Deploy | `./server.sh deploy` |
-| Initial setup | `./server.sh setup` |
+| First-time setup | `./server.sh setup` |
 | Admin panel | `/admin` |
+| Sync with kleinanzeigen | `/admin` → Sync |

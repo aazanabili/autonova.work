@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="AutoNova">
+  <rect width="800" height="600" fill="#1a2230"/>
+  <g fill="none" stroke="#3a465c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M180 380h440M230 380l40-110c8-22 26-34 52-34h196c26 0 44 12 52 34l40 110"/>
+    <circle cx="285" cy="395" r="42"/>
+    <circle cx="515" cy="395" r="42"/>
+  </g>
+  <text x="400" y="520" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" fill="#5b6b84">AutoNova</text>
+</svg>

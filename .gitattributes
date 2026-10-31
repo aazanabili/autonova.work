@@ -1,0 +1,13 @@
+# Shell scripts MUST keep LF endings.
+# On Windows, core.autocrlf=true rewrites *.sh to CRLF in the working tree —
+# a CRLF script fails on Linux/WSL with: bad interpreter: /bin/bash^M
+*.sh text eol=lf
+
+# Lockfiles and binary-ish files stay untouched
+pnpm-lock.yaml -text
+*.db binary
+*.db-shm binary
+*.db-wal binary
+*.sqlite binary
+*.sqlite-shm binary
+*.sqlite-wal binary

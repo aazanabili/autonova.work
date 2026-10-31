@@ -41,7 +41,10 @@ function getSpecValue(car: Car, ...keys: string[]): string | undefined {
       ))
     );
     if (spec) {
-      return typeof spec.value === 'string' ? spec.value : undefined;
+      const v = spec.value;
+      // MultiLingualString values carry the German source — schema.org must
+      // not silently lose every synced car's specs to `undefined`.
+      return typeof v === 'string' ? v : (v?.de || v?.en || undefined);
     }
   }
   return undefined;

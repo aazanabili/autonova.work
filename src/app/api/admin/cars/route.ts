@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { isAuthenticated } from '@/lib/auth';
-import { getCars, saveCar, deleteCar, finalizeCarDirectory } from '@/lib/cars-db';
+import { getAllCars, saveCar, deleteCar, finalizeCarDirectory } from '@/lib/cars-db';
 import { Car, MultiLingualString } from '@/types';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -20,22 +20,12 @@ function resolveCarTitle(car: Car): string {
   return (ml?.en || ml?.de || ml?.ar || '').trim();
 }
 
-async function rmDir(dirPath: string, baseDir: string): Promise<void> {
-  const resolved = path.resolve(dirPath);
-  const resolvedBase = path.resolve(baseDir);
-  if (!resolved.startsWith(resolvedBase + path.sep) && resolved !== resolvedBase) return;
-  try {
-    await fs.rm(resolved, { recursive: true, force: true });
-  } catch {
-    // Ignore if already gone
-  }
-}
-
 export async function GET() {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  const cars = getCars();
+  // The inventory has one state: a car is on the site or it is gone.
+  const cars = getAllCars();
   return NextResponse.json(cars);
 }
 
@@ -93,6 +83,8 @@ export async function PUT(request: Request) {
     const body = await request.json();
     const { previousId, ...carFields } = body as { previousId?: string } & Car;
     const updatedCar: Car = carFields;
+    // A manual edit invalidates the sync hash — see the POST handler.
+    updatedCar.sourceHash = undefined;
 
     if (!updatedCar.id || !CAR_ID_REGEX.test(updatedCar.id)) {
       return NextResponse.json({ error: 'Invalid car ID' }, { status: 400 });
@@ -137,15 +129,13 @@ export async function DELETE(request: Request) {
     if (!id) {
       return NextResponse.json({ error: 'Missing car ID' }, { status: 400 });
     }
-
-    const carToDelete = getCars().find(c => c.id === id);
+    // The id reaches the file system — it must be a slug, never a path.
+    if (!CAR_ID_REGEX.test(id)) {
+      return NextResponse.json({ error: 'Invalid car ID' }, { status: 400 });
+    }
 
     const success = deleteCar(id);
     if (success) {
-      if (carToDelete) {
-        await rmDir(path.join(process.cwd(), 'public', 'uploads', 'cars', id), path.join(process.cwd(), 'public', 'uploads', 'cars'));
-      }
-
       revalidatePath('/cars');
       revalidatePath(`/cars/${id}`);
       revalidatePath('/sitemap.xml');

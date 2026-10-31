@@ -15,6 +15,7 @@
  */
 
 import { CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
+import { extractOwnedImages } from '@/lib/image-ownership';
 
 export interface ParsedListing {
   title: string;
@@ -28,6 +29,8 @@ export interface ParsedListing {
   category?: string;
   fuel?: string;
   power?: string;
+  engine?: string;          // "Hubraum"
+  owners?: string;          // "Anzahl Vorbesitzer" / "Fahrzeughalter"
   transmission?: string;
   doors?: string;
   interior?: string;
@@ -42,7 +45,19 @@ export interface ParsedListing {
   exteriorColor?: string;
   description: string;
   features: string[];
+  /**
+   * OWNED photos of THIS ad only — see `image-ownership.ts`. Photos of the
+   * other ads printed below the listing ("Ähnliche Anzeigen", the seller's
+   * other cars) are never included, however real they look.
+   */
   imageUrls: string[];
+  /** Photos the page declares for THIS ad — the parity ledger's expected count. */
+  imagesDeclared: number;
+  /** Foreign ad photos found on the page and excluded from `imageUrls`. */
+  imagesForeign: number;
+  /** How ownership was decided: 'jsonld-title-zone' | 'jsonld-title' | 'dom-zone' | 'none'. */
+  imagesMethod: string;
+  imageWarnings: string[];
   seller?: {
     name?: string;
     type?: string;          // "Privat"", / "Gewerblich"
@@ -51,7 +66,6 @@ export interface ParsedListing {
   externalId?: string;      // ad id from URL
 }
 
-const IMG_HOST = /img\.kleinanzeigen\.de/;
 const PRICE_META = /<meta[^>]+itemprop="price"[^>]+content="([^"]+)"/i;
 const TITLE_H1 = /<h1[^>]+id="viewad-title"[^>]*>([\s\S]*?)<\/h1>/i;
 const PRICE_H2 = /<h2[^>]+id="viewad-price"[^>]*>([\s\S]*?)<\/h2>/i;
@@ -154,24 +168,16 @@ function parseMileage(raw: string): string {
   return stripTags(raw);
 }
 
-function parseImageUrls(html: string): string[] {
-  const out: string[] = [];
-  // Match every <img src="..."> that points at the kleinanzeigen CDN.
-  const imgRegex = /<img[^>]*\bsrc="([^"]+)"/gi;
-  let m: RegExpExecArray | null;
-  while ((m = imgRegex.exec(html)) !== null) {
-    const url = m[1];
-    try {
-      const parsed = new URL(url);
-      if (IMG_HOST.test(parsed.hostname)) {
-        out.push(parsed.toString());
-      }
-    } catch {
-      // skip malformed
-    }
-  }
-  return Array.from(new Set(out));
-}
+/**
+ * PHOTO EXTRACTION lives in `src/lib/image-ownership.ts` and is OWNERSHIP-
+ * based, not "every photo the page exposes". A kleinanzeigen page carries the
+ * photos of OTHER ads too (related items, the seller's other cars) — same
+ * CDN, real car photos. Scrolling through every `<img>` on the page used to
+ * publish those foreign photos on this website. `extractOwnedImages()`
+ * claims only the photos whose JSON-LD `ImageObject` is titled like THIS ad
+ * and sits inside the ad's own markup region; see that module's header for
+ * the forensic rule and its fallbacks.
+ */
 
 function parseSpecs(html: string): Record<string, string> {
   const map: Record<string, string> = {};
@@ -292,7 +298,8 @@ export function parseKleinanzeigenListing(html: string, sourceUrl: string): Pars
   const specsMap = parseSpecs(html);
   const features = parseFeatures(html);
   const description = parseDescription(html);
-  const imageUrls = parseImageUrls(html);
+  const owned = extractOwnedImages(html);
+  const imageUrls = owned.images;
   const seller = parseImprint(html);
   const sellerType = parseSellerType(html);
   if (sellerType) seller.type = sellerType;
@@ -310,6 +317,12 @@ export function parseKleinanzeigenListing(html: string, sourceUrl: string): Pars
     category: specsMap['fahrzeugtyp'],
     fuel: specsMap['kraftstoffart'],
     power: specsMap['leistung'],
+    engine: specsMap['hubraum'],
+    owners:
+      specsMap['anzahl vorbesitzer'] ??
+      specsMap['vorbesitzer'] ??
+      specsMap['fahrzeughalter'] ??
+      specsMap['anzahl der vorbesitzer'],
     transmission: specsMap['getriebe'],
     doors: specsMap['anzahl t\u00fcren'] ?? specsMap['anzahl der t\u00fcren'] ?? specsMap['anzahl_tueren'],
     interior: specsMap['material innenausstattung'],
@@ -325,6 +338,10 @@ export function parseKleinanzeigenListing(html: string, sourceUrl: string): Pars
     description,
     features,
     imageUrls,
+    imagesDeclared: owned.declared,
+    imagesForeign: owned.foreignDropped,
+    imagesMethod: owned.method,
+    imageWarnings: owned.warnings,
     seller,
     externalId,
   };
@@ -376,6 +393,8 @@ export function parsedListingToFields(p: ParsedListing): {
   const techEntries: Array<{ labelKey: string; value: string }> = [];
   if (p.mileage) techEntries.push({ labelKey: 'cars.tech.mileage', value: p.mileage });
   if (p.power) techEntries.push({ labelKey: 'cars.tech.power', value: p.power });
+  if (p.engine) techEntries.push({ labelKey: 'cars.tech.engine', value: p.engine });
+  if (p.owners) techEntries.push({ labelKey: 'cars.owners', value: p.owners });
   if (p.fuel) techEntries.push({ labelKey: 'cars.fuel', value: p.fuel });
   if (p.transmission) techEntries.push({ labelKey: 'cars.transmission', value: p.transmission });
   if (p.year) techEntries.push({ labelKey: 'cars.registration', value: p.year });

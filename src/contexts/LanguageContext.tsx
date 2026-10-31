@@ -58,7 +58,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const m = useCallback((val: string | Record<Language, string> | undefined): string => {
     if (!val) return '';
     if (typeof val === 'string') return val;
-    return val[language] || val['en'] || '';
+    // Translation contract: an empty slot falls back to the German SOURCE —
+    // visibly, behind the "original from the seller" badge (see SourceBadge),
+    // never as a silent mirror inside the data.
+    return val[language] || val['de'] || val['en'] || '';
   }, [language]);
 
   const isRTL = language === 'ar';

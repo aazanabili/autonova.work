@@ -45,5 +45,10 @@ next-env.d.ts
 /data/sessions.json
 /data/admin.json
 /data/import-tmp/
-/public/uploads/cars/*/car.json
+/data/jobs/
+/data/sync-tmp/
+/data/sync-trash/
+/data/.pm2-port
+/data/sync-state.json
+/public/uploads/cars/*
 !/data/.gitkeep

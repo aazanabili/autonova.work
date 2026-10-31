@@ -4,52 +4,21 @@ import { promises as fs } from 'fs';
 import crypto from 'crypto';
 import { isAuthenticated } from '@/lib/auth';
 import { discardCarDraft } from '@/lib/cars-db';
-import { processImage } from '@/lib/image-processing';
 import { translateFields, GermanOnlyFields } from '@/lib/opencode';
 import { parseKleinanzeigenListing, parsedListingToFields, ParsedListing } from '@/lib/kleinanzeigen-parser';
-import { Car, MultiLingualString } from '@/types';
-
-const CAR_ID_REGEX = /^[a-z0-9]+(-[a-z0-9]+)*$/i;
-const UUID_REGEX = /^[0-9a-f-]{36}$/i;
-const KLEINANZEIGEN_HOSTS = new Set(['www.kleinanzeigen.de', 'kleinanzeigen.de']);
+import {
+  CAR_ID_REGEX,
+  UUID_REGEX,
+  downloadImage,
+  fetchListing,
+  isValidHttpUrl,
+  finalizeFieldContract,
+  guardTranslation,
+} from '@/lib/import-pipeline';
+import { Car } from '@/types';
 
 const TMP_ROOT = path.join(process.cwd(), 'data', 'import-tmp');
 const UPLOADS_DIR = path.join(process.cwd(), 'public', 'uploads', 'cars');
-
-function mirrorMl(ml: MultiLingualString): MultiLingualString {
-  return {
-    de: ml.de,
-    en: ml.en || ml.de,
-    ar: ml.ar || ml.de,
-  };
-}
-
-function normalizeGermanFields(fields: GermanOnlyFields): GermanOnlyFields {
-  return {
-    ...fields,
-    brand: mirrorMl(fields.brand),
-    model: mirrorMl(fields.model),
-    title: mirrorMl(fields.title),
-    description: mirrorMl(fields.description),
-    specs: fields.specs.map(s => ({
-      ...s,
-      label: s.label ? mirrorMl(s.label) : s.label,
-      value: s.value && typeof s.value === 'object' ? mirrorMl(s.value as MultiLingualString) : s.value,
-    })),
-    technicalData: fields.technicalData.map(td => ({
-      ...td,
-      label: td.label ? mirrorMl(td.label) : td.label,
-      value: td.value && typeof td.value === 'object' ? mirrorMl(td.value as MultiLingualString) : td.value,
-    })),
-    features: fields.features.map(f => mirrorMl(f)),
-  };
-}
-
-const BROWSER_USER_AGENTS = [
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15',
-  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
-];
 
 interface ImportResultFile {
   parsed: ParsedListing;
@@ -58,135 +27,6 @@ interface ImportResultFile {
   translationError?: string;
   sourceUrl: string;
   importedAt: string;
-}
-
-/**
- * Wire an external cancel signal into an AbortController so a client abort
- * (or server-side cancel) also aborts the in-flight fetch. Returns an unlink
- * cleanup function.
- */
-function linkSignal(controller: AbortController, source?: AbortSignal): () => void {
-  if (!source) return () => {};
-  const onAbort = () => controller.abort();
-  if (source.aborted) {
-    controller.abort();
-    return () => {};
-  }
-  source.addEventListener('abort', onAbort, { once: true });
-  return () => source.removeEventListener('abort', onAbort);
-}
-
-async function fetchListing(url: string, externalSignal?: AbortSignal): Promise<string> {
-  let lastError: unknown = null;
-  for (const ua of BROWSER_USER_AGENTS) {
-    if (externalSignal?.aborted) throw new Error('cancelled');
-    const controller = new AbortController();
-    const unlink = linkSignal(controller, externalSignal);
-    const timeout = setTimeout(() => controller.abort(), 20_000);
-    try {
-      const res = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': ua,
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-          'Accept-Language': 'de-DE,de;q=0.9,en;q=0.5',
-          'Accept-Encoding': 'gzip, deflate, br',
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache',
-          'Sec-Fetch-Dest': 'document',
-          'Sec-Fetch-Mode': 'navigate',
-          'Sec-Fetch-Site': 'none',
-          'Sec-Fetch-User': '?1',
-          'Upgrade-Insecure-Requests': '1',
-        },
-        redirect: 'follow',
-      });
-      if (!res.ok) {
-        lastError = new Error(`Upstream returned ${res.status}`);
-        continue;
-      }
-      const html = await res.text();
-      if (/Just a moment|Attention Required|cf-chl|verify that you are human/i.test(html)) {
-        lastError = new Error('Upstream bot challenge');
-        break;
-      }
-      if (html.length < 20_000 || ! /Anzeige|Marke|Kilometerstand|Erstzulassung/i.test(html)) {
-        lastError = new Error(
-          'The upstream page did not include the listing markup (Cloudflare JS shell or empty response)',
-        );
-        break;
-      }
-      return html;
-    } catch (err) {
-      if (externalSignal?.aborted) throw new Error('cancelled');
-      lastError = err;
-    } finally {
-      clearTimeout(timeout);
-      unlink();
-    }
-  }
-  throw new Error(
-    `Could not fetch the kleinanzeigen listing: ${lastError instanceof Error ? lastError.message : String(lastError)}`,
-  );
-}
-
-async function downloadImage(
-  url: string,
-  outputDir: string,
-  index: number,
-  externalSignal?: AbortSignal,
-): Promise<string | null> {
-  try {
-    if (externalSignal?.aborted) throw new Error('cancelled');
-    const controller = new AbortController();
-    const unlink = linkSignal(controller, externalSignal);
-    const timer = setTimeout(() => controller.abort(), 15_000);
-    let res: Response;
-    try {
-      res = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': BROWSER_USER_AGENTS[0],
-          'Accept': 'image/avif,image/webp,image/png,image/jpeg,image/*,*/*;q=0.8',
-          'Referer': 'https://www.kleinanzeigen.de/',
-          'Accept-Language': 'de-DE,de;q=0.9',
-        },
-      });
-    } finally {
-      clearTimeout(timer);
-      unlink();
-    }
-    if (!res.ok) return null;
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.startsWith('image/')) return null;
-    const buffer = Buffer.from(await res.arrayBuffer());
-    if (buffer.byteLength === 0 || buffer.byteLength > 25 * 1024 * 1024) return null;
-    await fs.mkdir(outputDir, { recursive: true });
-    // NOTE: outputDir must be the car's draft dir under public/uploads/cars
-    // so the URL that processImage builds (/uploads/cars/{dir}/x.webp)
-    // resolves for the browser AND the existing discard/finalize flows can
-    // manage the files.
-    const processed = await processImage(buffer, outputDir);
-    console.log(
-      `[import] image ${index + 1}: ${(buffer.byteLength / 1024).toFixed(0)}KB → ${(processed.processedSize / 1024).toFixed(0)}KB`,
-    );
-    return processed.url;
-  } catch (err) {
-    if (externalSignal?.aborted) throw new Error('cancelled');
-    console.warn(`[import] image ${index + 1} failed:`, err instanceof Error ? err.message : err);
-    return null;
-  }
-}
-
-function isValidHttpUrl(input: string): URL | null {
-  try {
-    const u = new URL(input);
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-    if (!KLEINANZEIGEN_HOSTS.has(u.hostname)) return null;
-    return u;
-  } catch {
-    return null;
-  }
 }
 
 async function ensureTmpDir(importId: string): Promise<string> {
@@ -239,8 +79,16 @@ async function runImport(opts: {
   );
 
   // ─── Step 3: download images (sequential so progress can be reported) ───
-  console.log(`[import ${importId}] step 3: download up to 6 images → uploads`);
-  const sourceImages = (baseFields.images ?? []).slice(0, 6);
+  // `baseFields.images` is the OWNED gallery of this ad — photos of the other
+  // ads printed below the listing are excluded by the ownership extractor
+  // (see src/lib/image-ownership.ts). 40 = the same cap the sync uses.
+  if (parsed.imagesForeign > 0) {
+    console.log(
+      `[import ${importId}] ${parsed.imagesForeign} photo(s) from other ads were excluded (ownership rule)`,
+    );
+  }
+  console.log(`[import ${importId}] step 3: download up to 40 owned images → uploads`);
+  const sourceImages = (baseFields.images ?? []).slice(0, 40);
   emit({
     type: 'progress',
     step: 'images',
@@ -279,6 +127,9 @@ async function runImport(opts: {
   try {
     translated = await translateFields(baseFields, {
       signal,
+      // One stable OpenCode Go session per import run — required by the gateway
+      // and reused across retries so routing/prompt caching stay effective.
+      sessionId: importId,
       onStatus: (status) => {
         if (!signal.aborted) {
           emit({ type: 'progress', step: 'translate', progress: 58, message: 'admin.import.progress.translate', detail: status });
@@ -295,7 +146,13 @@ async function runImport(opts: {
   // ─── Step 5: populate the form fields + persist the result artifact ───
   if (signal.aborted) throw new Error('cancelled');
   emit({ type: 'progress', step: 'populate', progress: 92, message: 'admin.import.progress.populate' });
-  const finalFields: GermanOnlyFields = normalizeGermanFields(translated ?? baseFields);
+  // Apply the same translation contract as the sync path: the guard merges the
+  // model's rows back row-by-row (never mirroring German into en/ar), and a
+  // failed translation ends as explicit `untranslated` slots, not fake text.
+  const finalFields: GermanOnlyFields =
+    translationStatus === 'success'
+      ? guardTranslation(baseFields, translated).fields
+      : finalizeFieldContract(baseFields);
 
   const resultFile: ImportResultFile = {
     parsed,

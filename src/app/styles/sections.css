@@ -203,7 +203,9 @@
 
 .car-specs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    /* Up to 4 chips, equal cells — the strip is an index, the full data
+       sheet lives on the detail page (one card, one shape). */
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
     gap: 0.6rem;
     margin-bottom: 1.5rem;
     padding: 0.85rem;
@@ -211,7 +213,14 @@
     border-radius: 12px;
 }
 
-.car-spec { text-align: center; }
+.car-spec {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 4.25rem;
+}
 
 .car-spec-icon {
     color: var(--accent-blue);
@@ -229,6 +238,40 @@
     font-size: 0.7rem;
     color: var(--text-light);
     opacity: 0.7;
+}
+
+/* ── Source badge (translation contract) ────────────────────── */
+
+.source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-start: 0.45rem;
+    padding: 0.12rem 0.5rem;
+    border: 1px solid var(--badge-border);
+    background: var(--badge-bg);
+    color: var(--badge-color);
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    vertical-align: middle;
+    line-height: 1.5;
+}
+
+h3 .source-badge,
+h1 .source-badge {
+    transform: translateY(-0.15em);
+}
+
+/* Compact variant for narrow spec chips — full phrase lives in the tooltip */
+.source-badge-compact {
+    margin-inline-start: 0.3rem;
+    padding: 0 0.35rem;
+    font-size: 0.55rem;
+    letter-spacing: 0.05em;
 }
 
 /* ── Car Footer ─────────────────────────────────────────────── */
@@ -337,7 +380,9 @@
     justify-content: center;
     gap: 0.5rem;
     width: 100%;
+    margin-top: 1rem;
     padding: 0.85rem 1rem;
+    text-decoration: none;
     margin-top: 1rem;
     background: rgba(66, 165, 245, 0.08);
     border: 1px solid var(--card-border);
@@ -870,8 +915,10 @@
 
 .car-detail-layout {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 2.5rem;
+    /* Gallery takes the flexible width; the info column stays readable so
+       long titles never wrap into a narrow ribbon. */
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 25vw, 430px);
+    gap: clamp(1.5rem, 3vw, 3rem);
     align-items: start;
 }
 
@@ -879,15 +926,23 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    /* The thumbnail strip is a scroll container — never let its content
+       width inflate the grid track (it used to push the page sideways). */
+    min-width: 0;
 }
 
 .car-detail-main-image {
     position: relative;
+    /* Fallback only — the component sets the stage to each photo's own ratio */
     aspect-ratio: 16 / 10;
+    max-height: min(82vh, 860px);
     border-radius: 20px;
     overflow: hidden;
     border: 1px solid var(--card-border);
-    background: var(--card-bg);
+    /* Backdrop for the uncropped (contain) photo — the stage adapts to the
+       image instead of cropping every car into a fixed box. */
+    background: var(--primary-darker);
+    transition: aspect-ratio 0.28s ease;
 }
 
 .car-detail-main-image:hover .car-image-nav { opacity: 1; }
@@ -896,6 +951,8 @@
     display: flex;
     gap: 0.5rem;
     overflow-x: auto;
+    min-width: 0;
+    max-width: 100%;
     padding-bottom: 0.5rem;
     scrollbar-width: thin;
     scrollbar-color: var(--accent-blue) transparent;
@@ -929,6 +986,7 @@
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
+    min-width: 0;
 }
 
 .car-detail-header {
@@ -938,7 +996,8 @@
 }
 
 .car-detail-title {
-    font-size: 2rem;
+    /* Fluid type — the heading scales with the viewport like the stage does */
+    font-size: clamp(1.55rem, 2.2vw, 2.15rem);
     font-weight: 700;
     color: var(--text-white);
     line-height: 1.2;
@@ -971,6 +1030,8 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
     padding-top: 0.75rem;
     border-top: 1px solid var(--card-border);
 }
@@ -1119,10 +1180,12 @@
 }
 
 @media (max-width: 900px) {
-    .car-detail-layout { grid-template-columns: 1fr; }
-    .car-detail-full-sections { grid-template-columns: 1fr; }
+    /* minmax(0, …) — a plain `1fr` track adopts the min-content of wide
+       children (the thumbnail strip) and breaks the page horizontally. */
+    .car-detail-layout { grid-template-columns: minmax(0, 1fr); }
+    .car-detail-full-sections { grid-template-columns: minmax(0, 1fr); }
     .car-detail-title { font-size: 1.6rem; }
-    .car-detail-specs { grid-template-columns: 1fr; }
+    .car-detail-specs { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 600px) {

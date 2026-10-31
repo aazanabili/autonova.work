@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Car } from '@/types';
 import CarForm from './CarForm';
@@ -8,6 +8,7 @@ import PasswordChangeForm from './PasswordChangeForm';
 import BackToTopButton from './BackButton';
 import { useLanguage } from '@/hooks/useLanguage';
 import { streamImport, type ImportStreamEvent } from '@/lib/import-stream';
+import type { SyncJob } from '@/lib/sync-engine';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faPlus,
@@ -20,6 +21,8 @@ import {
   faTriangleExclamation,
   faXmark,
   faBan,
+  faArrowsRotate,
+  faTrashCan,
 } from '@fortawesome/free-solid-svg-icons';
 
 export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) {
@@ -38,6 +41,149 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
   const [importStep, setImportStep] = useState<string | null>(null);
   const [importDetail, setImportDetail] = useState<string | null>(null);
   const [importAbort, setImportAbort] = useState<AbortController | null>(null);
+
+  // ─── kleinanzeigen sync ────────────────────────────────────────────────
+  const [showSyncPanel, setShowSyncPanel] = useState(false);
+  const [syncJob, setSyncJob] = useState<SyncJob | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncUrl, setSyncUrl] = useState('');
+  /** ONE yes for the whole removal list — not a checkbox per car. */
+  const [confirmRemovals, setConfirmRemovals] = useState(false);
+  /** Typed count, required only when the upstream list collapsed. */
+  const [collapseInput, setCollapseInput] = useState('');
+  const syncTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const activeCars = cars;
+
+  useEffect(() => {
+    return () => {
+      if (syncTimer.current) clearInterval(syncTimer.current);
+    };
+  }, []);
+
+  const refreshCars = async () => {
+    try {
+      const res = await fetch('/api/admin/cars');
+      if (res.ok) setCars((await res.json()) as Car[]);
+    } catch { /* keep the current list */ }
+  };
+  const pollSync = (jobId: string) => {
+    if (syncTimer.current) clearInterval(syncTimer.current);
+    syncTimer.current = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/admin/cars/sync/${jobId}`);
+        if (!res.ok) return;
+        const data = (await res.json()) as { job: SyncJob };
+        setSyncJob(data.job);
+        if (
+          data.job.phase === 'awaiting_approval' ||
+          data.job.phase === 'done' ||
+          data.job.phase === 'failed' ||
+          data.job.phase === 'cancelled'
+        ) {
+          if (syncTimer.current) clearInterval(syncTimer.current);
+          syncTimer.current = null;
+        }
+      } catch { /* retry on the next tick */ }
+    }, 2000);
+  };
+
+  const handleStartSync = async (url?: string) => {
+    setShowSyncPanel(true);
+    setSyncError(null);
+    setSyncJob(null);
+    setConfirmRemovals(false);
+    setCollapseInput('');
+    try {
+      const link = (url ?? '').trim();
+      const res = await fetch('/api/admin/cars/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(link ? { url: link } : {}),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setSyncError(data.error || t('admin.sync.error'));
+        return;
+      }
+      const data = (await res.json()) as { jobId: string };
+      pollSync(data.jobId);
+    } catch {
+      setSyncError(t('admin.sync.error'));
+    }
+  };
+
+  const handleApplySync = async (skipRemovals = false) => {
+    if (!syncJob) return;
+    const plan = syncJob.plan;
+    const removals = plan?.removedCars ?? [];
+    const guard = plan?.removalGuard;
+    const hardBlocked = Boolean(guard && !guard.allowed && guard.reason !== 'remote-count-dropped');
+    const collapsed = Boolean(guard && !guard.allowed && guard.reason === 'remote-count-dropped');
+
+    if (!skipRemovals && removals.length > 0 && !hardBlocked) {
+      if (collapsed) {
+        // The inventory really collapsed. The only way a human may open this
+        // gate is to type the number of cars that will disappear.
+        if (collapseInput.trim() !== String(removals.length)) {
+          setSyncError(t('admin.sync.collapseMismatch'));
+          return;
+        }
+      } else if (!confirmRemovals) {
+        setSyncError(t('admin.sync.confirmRequired'));
+        return;
+      }
+    }
+
+    const carIds =
+      !skipRemovals && removals.length > 0 && !hardBlocked ? removals.map(c => c.carId) : [];
+
+    setSyncBusy(true);
+    setSyncError(null);
+    try {
+      const res = await fetch(`/api/admin/cars/sync/${syncJob.id}/apply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          confirmRemovalCarIds: carIds,
+          acknowledgeCollapse: collapsed && carIds.length > 0,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setSyncError(data.error || t('admin.sync.error'));
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as { job?: SyncJob };
+      if (data.job) setSyncJob(data.job);
+      await refreshCars();
+    } catch {
+      setSyncError(t('admin.sync.error'));
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  /** Cancels a running job — the server also removes its temp files. */
+  const handleCancelSync = async () => {
+    if (!syncJob) {
+      setShowSyncPanel(false);
+      return;
+    }
+    setSyncBusy(true);
+    try {
+      await fetch(`/api/admin/cars/sync/${syncJob.id}`, { method: 'DELETE' });
+      if (syncTimer.current) clearInterval(syncTimer.current);
+      syncTimer.current = null;
+      setSyncJob(prev => (prev ? { ...prev, phase: 'cancelled' } : prev));
+    } catch {
+      setSyncError(t('admin.sync.error'));
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -167,6 +313,19 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
     importAbort?.abort();
   };
 
+  // The removal gate, as the panel must show it:
+  //   • hardBlocked  → the list itself could not be trusted; nothing is deleted
+  //   • collapsed    → the inventory really shrank; the dealer must type the count
+  //   • otherwise    → one checkbox, one click, permanent deletion
+  const syncGuard = syncJob?.plan?.removalGuard;
+  const removalHardBlocked = Boolean(
+    syncGuard && !syncGuard.allowed && syncGuard.reason !== 'remote-count-dropped',
+  );
+  const removalCollapsed = Boolean(
+    syncGuard && !syncGuard.allowed && syncGuard.reason === 'remote-count-dropped',
+  );
+  const removalsPending = (syncJob?.plan?.removedCars.length ?? 0) > 0;
+
   return (
     <div className="container admin-page">
       <div className="glass-panel admin-header">
@@ -186,6 +345,13 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
             onClick={openImportPanel}
           >
             <FontAwesomeIcon icon={faDownload} /> {t('admin.import.button')}
+          </button>
+          <button
+            className="btn btn-danger"
+            onClick={() => handleStartSync()}
+            title={t('admin.sync.subtitle')}
+          >
+            <FontAwesomeIcon icon={faArrowsRotate} /> {t('admin.sync.button')}
           </button>
           <button
             className="btn btn-primary"
@@ -238,7 +404,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
           </h2>
 
           <div className="admin-fleet-grid">
-            {cars.map(car => {
+            {activeCars.map(car => {
               const title = typeof car.title === 'string' ? car.title : (car.title?.[language] || car.title?.en || 'Unnamed Car');
               const badgeText = typeof car.badge === 'string'
                 ? car.badge
@@ -282,7 +448,7 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
             })}
           </div>
 
-          {cars.length === 0 && (
+          {activeCars.length === 0 && (
             <div className="admin-empty">
               <p style={{ margin: 0 }}>{t('admin.emptyState')}</p>
             </div>
@@ -389,6 +555,320 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
             )}
 
             <p className="admin-import__hint">{t('admin.import.help')}</p>
+          </div>
+        </div>
+      )}
+
+      {showSyncPanel && (
+        <div
+          className="admin-sync-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-sync-modal-title"
+          onClick={(e) => { if (e.target === e.currentTarget && !syncBusy) setShowSyncPanel(false); }}
+        >
+          <div className="admin-sync-modal__panel glass-panel">
+            <div className="admin-sync-modal__header">
+              <h2 id="admin-sync-modal-title" className="admin-sync-modal__title">
+                <FontAwesomeIcon icon={faArrowsRotate} />
+                {t('admin.sync.title')}
+              </h2>
+              <button
+                type="button"
+                className="admin-sync-modal__close"
+                onClick={() => setShowSyncPanel(false)}
+                aria-label={t('admin.sync.close')}
+                disabled={syncBusy}
+              >
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
+            </div>
+
+            <p className="admin-sync-modal__subtitle">{t('admin.sync.subtitle')}</p>
+
+            {/* ── the link that is the source of truth ───────────────────── */}
+            <div className="admin-sync-link">
+              <label className="admin-sync-link__label" htmlFor="admin-sync-url">
+                {t('admin.sync.linkLabel')}
+              </label>
+              <div className="admin-sync-link__row">
+                <input
+                  id="admin-sync-url"
+                  type="url"
+                  className="admin-sync-link__input"
+                  placeholder={t('admin.sync.linkPlaceholder')}
+                  value={syncUrl}
+                  onChange={e => setSyncUrl(e.target.value)}
+                  disabled={syncBusy}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => handleStartSync(syncUrl)}
+                  disabled={syncBusy}
+                >
+                  <FontAwesomeIcon icon={faArrowsRotate} /> {t('admin.sync.start')}
+                </button>
+              </div>
+            </div>
+
+            {/* ── running ─────────────────────────────────────────────────── */}
+            {(syncJob?.phase === 'fetching' || syncJob?.phase === 'planning' || syncJob?.phase === 'applying') && (
+              <div className="admin-sync-progress">
+                <div
+                  className="admin-sync-progress__bar"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={syncJob.total ? Math.round((syncJob.done / syncJob.total) * 100) : 5}
+                >
+                  <div
+                    className="admin-sync-progress__fill"
+                    style={{ width: `${syncJob.total ? Math.round((syncJob.done / syncJob.total) * 100) : 5}%` }}
+                  />
+                </div>
+                <div className="admin-sync-progress__row">
+                  <span className="admin-sync-progress__status">
+                    <FontAwesomeIcon icon={faSpinner} spin />
+                    <span>
+                      {syncJob.phase === 'applying'
+                        ? t('admin.sync.planning')
+                        : syncJob.phase === 'fetching'
+                          ? t('admin.sync.phase.fetching')
+                          : t('admin.sync.planning')}
+                    </span>
+                    {syncJob.total > 0 && (
+                      <span className="admin-sync-progress__detail">
+                        {syncJob.done} / {syncJob.total}
+                        {syncJob.current ? ` · ${syncJob.current}` : ''}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* ── plan awaiting approval ─────────────────────────────────── */}
+            {syncJob?.phase === 'awaiting_approval' && syncJob.plan && (
+              <>
+                <div className="admin-sync-summary">
+                  <span className="admin-sync-chip admin-sync-chip--new">
+                    {syncJob.plan.newCars.length} {t('admin.sync.new')}
+                  </span>
+                  <span className="admin-sync-chip admin-sync-chip--changed">
+                    {syncJob.plan.changedCars.length} {t('admin.sync.changed')}
+                  </span>
+                  <span className="admin-sync-chip admin-sync-chip--removed">
+                    {syncJob.plan.removedCars.length} {t('admin.sync.removed')}
+                  </span>
+                  <span className="admin-sync-chip">
+                    {syncJob.plan.unchanged} {t('admin.sync.unchanged')}
+                  </span>
+                </div>
+
+                {!syncJob.plan.complete && (
+                  <p className="admin-sync-status--error">
+                    <FontAwesomeIcon icon={faTriangleExclamation} />
+                    {t('admin.sync.error.incomplete')}
+                  </p>
+                )}
+
+                {syncJob.plan.removalGuard && !syncJob.plan.removalGuard.allowed && (
+                  <p className="admin-sync-status--error">
+                    <FontAwesomeIcon icon={faTriangleExclamation} />
+                    {syncJob.plan.removalGuard.message}
+                  </p>
+                )}
+
+                <p className="admin-sync__hint">{t('admin.sync.awaiting')}</p>
+
+                <div className="admin-sync-plan">
+                  {syncJob.plan.newCars.map(c => (
+                    <div key={`new-${c.externalId}`} className="admin-sync-plan__car">
+                      <div className="admin-sync-plan__car-head">
+                        <span className="admin-sync-plan__car-title">{c.title}</span>
+                        <span className="admin-sync-plan__status admin-sync-chip admin-sync-chip--new">
+                          {t('admin.sync.new')}
+                        </span>
+                      </div>
+                      <div className="admin-sync-plan__car-meta">
+                        {c.price} · {t('admin.sync.sourceLabel')}
+                      </div>
+                    </div>
+                  ))}
+
+                  {syncJob.plan.changedCars.map(c => (
+                    <div key={`chg-${c.externalId}`} className="admin-sync-plan__car">
+                      <div className="admin-sync-plan__car-head">
+                        <span className="admin-sync-plan__car-title">{c.title}</span>
+                        <span className="admin-sync-plan__status admin-sync-chip admin-sync-chip--changed">
+                          {t('admin.sync.changed')}
+                        </span>
+                      </div>
+                      <div className="admin-sync-plan__fields">
+                        <div className="admin-sync-plan__field admin-sync-plan__field--head">
+                          <span className="admin-sync-plan__field-name">{t('admin.sync.field')}</span>
+                          <span className="admin-sync-plan__from">{t('admin.sync.from')}</span>
+                          <span className="admin-sync-plan__to">{t('admin.sync.to')}</span>
+                        </div>
+                        {c.changes.map(change => (
+                          <div key={change.key} className="admin-sync-plan__field">
+                            <span className="admin-sync-plan__field-name">{change.label}</span>
+                            <span className="admin-sync-plan__from" data-label={t('admin.sync.from')}>{change.from || '—'}</span>
+                            <span className="admin-sync-plan__to" data-label={t('admin.sync.to')}>{change.to || '—'}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+
+                  {syncJob.plan.removedCars.length > 0 && (
+                    <div className="admin-sync-plan__car">
+                      <div className="admin-sync-plan__car-head">
+                        <span className="admin-sync-plan__car-title">{t('admin.sync.dangerConfirm')}</span>
+                        <span className="admin-sync-plan__status admin-sync-chip admin-sync-chip--removed">
+                          <FontAwesomeIcon icon={faTrashCan} /> {t('admin.sync.removed')}
+                        </span>
+                      </div>
+                      <div className="admin-sync-plan__fields">
+                        {syncJob.plan.removedCars.map(c => (
+                          <div key={c.carId} className="admin-sync-plan__field">
+                            <span className="admin-sync-plan__field-name">{c.title}</span>
+                            <span className="admin-sync-plan__from" data-label={t('admin.sync.from')}>{c.price || '—'}</span>
+                            <span className="admin-sync-plan__to" data-label={t('admin.sync.to')}>{t('admin.sync.removed')}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="admin-sync__hint">{t('admin.sync.dangerHint')}</p>
+                      {removalHardBlocked ? (
+                        <p className="admin-sync-status--error">
+                          <FontAwesomeIcon icon={faTriangleExclamation} /> {t('admin.sync.removalBlocked')}
+                        </p>
+                      ) : removalCollapsed ? (
+                        <label className="admin-sync-confirm">
+                          <span>
+                            {t('admin.sync.collapsePrompt')}{' '}
+                            <strong>{syncJob.plan.removedCars.length}</strong>
+                          </span>
+                          <input
+                            type="number"
+                            min={0}
+                            inputMode="numeric"
+                            value={collapseInput}
+                            onChange={e => setCollapseInput(e.target.value)}
+                            disabled={syncBusy}
+                          />
+                        </label>
+                      ) : (
+                        <label className="admin-sync-confirm">
+                          <input
+                            type="checkbox"
+                            checked={confirmRemovals}
+                            onChange={e => setConfirmRemovals(e.target.checked)}
+                            disabled={syncBusy}
+                          />
+                          <span>{t('admin.sync.confirmAll')}</span>
+                        </label>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {syncJob.plan.newCars.length === 0 &&
+                 syncJob.plan.changedCars.length === 0 &&
+                 syncJob.plan.removedCars.length === 0 && (
+                  <p className="admin-sync__hint">{t('admin.sync.empty')}</p>
+                )}
+
+                {syncJob.plan.warnings.length > 0 && (
+                  <ul className="admin-sync__warnings">
+                    {syncJob.plan.warnings.slice(0, 8).map((w, i) => (
+                      <li key={i}>{w}</li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="admin-sync-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleCancelSync}
+                    disabled={syncBusy}
+                  >
+                    {t('admin.sync.cancel')}
+                  </button>
+                  {removalsPending && !removalHardBlocked && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => handleApplySync(true)}
+                      disabled={syncBusy}
+                    >
+                      {t('admin.sync.applyWithoutDelete')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => handleApplySync()}
+                    disabled={syncBusy}
+                  >
+                    {syncBusy ? <FontAwesomeIcon icon={faSpinner} spin /> : <FontAwesomeIcon icon={faCircleCheck} />}
+                    {removalsPending && !removalHardBlocked && !removalCollapsed
+                      ? t('admin.sync.confirmDelete')
+                      : t('admin.sync.apply')}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* ── finished ────────────────────────────────────────────────── */}
+            {syncJob?.phase === 'done' && syncJob.applied && (
+              <>
+                <p className="admin-sync-status--success">
+                  <FontAwesomeIcon icon={faCircleCheck} /> {t('admin.sync.applied')}
+                </p>
+                <div className="admin-sync-summary">
+                  <span className="admin-sync-chip admin-sync-chip--new">
+                    {syncJob.applied.created} {t('admin.sync.new')}
+                  </span>
+                  <span className="admin-sync-chip admin-sync-chip--changed">
+                    {syncJob.applied.updated} {t('admin.sync.changed')}
+                  </span>
+                  <span className="admin-sync-chip admin-sync-chip--removed">
+                    {syncJob.applied.removed} {t('admin.sync.removed')}
+                  </span>
+                </div>
+
+                {syncJob.applied.removed > 0 && (
+                  <p className="admin-sync__hint">{t('admin.sync.removedFinal')}</p>
+                )}
+
+                <div className="admin-sync-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setShowSyncPanel(false)}
+                  >
+                    {t('admin.sync.close')}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {syncJob?.phase === 'failed' && (
+              <p className="admin-sync-status--error">
+                <FontAwesomeIcon icon={faTriangleExclamation} />
+                {syncJob.error || t('admin.sync.error')}
+              </p>
+            )}
+
+            {syncError && (
+              <p className="admin-sync-status--error" role="alert">
+                <FontAwesomeIcon icon={faTriangleExclamation} />
+                {syncError}
+              </p>
+            )}
           </div>
         </div>
       )}
