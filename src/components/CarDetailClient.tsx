@@ -187,7 +187,8 @@ export default function CarDetailClient({ car }: { car: Car }) {
 
           <div className="car-detail-info">
             <div className="car-detail-header">
-              <h1 className="car-detail-title">{carTitle} <SourceBadge value={car.title} /></h1>
+              {/* No SourceBadge on the title: `verbatim` by decree. */}
+              <h1 className="car-detail-title">{carTitle}</h1>
               <p className="car-detail-subtitle">{car.year} &bull; {car.mileage}</p>
               {(car.brand || car.model) && (
                 <div className="car-detail-brand-model">

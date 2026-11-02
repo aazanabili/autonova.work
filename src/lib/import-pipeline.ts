@@ -16,7 +16,7 @@ import { promises as fs } from 'fs';
 import { processImage } from '@/lib/image-processing';
 import type { GermanOnlyFields } from '@/lib/opencode';
 import type { CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
-import { classifySlot, isLanguageNeutral, pairRows, type PairableRow } from '@/lib/ml-contract';
+import { classifySlot, isLanguageNeutral, pairRows, verbatimTitle, type PairableRow } from '@/lib/ml-contract';
 
 export const BROWSER_USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
@@ -104,7 +104,9 @@ export function finalizeFieldContract(fields: GermanOnlyFields): GermanOnlyField
     ...fields,
     brand: finalizeMl(fields.brand),
     model: finalizeMl(fields.model),
-    title: finalizeMl(fields.title),
+    // The TITLE is `verbatim` by decree — identical in every language and
+    // never translated (see ml-contract.ts `verbatimTitle`). No badge, no gap.
+    title: verbatimTitle(fields.title?.de),
     description: finalizeMl(fields.description),
     specs: fields.specs.map(finalizeRow),
     technicalData: fields.technicalData.map(finalizeRow),
@@ -127,7 +129,8 @@ export function collectUntranslated(fields: GermanOnlyFields): string[] {
       if (!String(value[lang] ?? '').trim()) out.push(`${key}.${lang}`);
     }
   };
-  check('title', fields.title);
+  // `title` is deliberately absent: it is `verbatim` by decree
+  // (`verbatimTitle`) and can never carry a translation gap.
   check('description', fields.description);
   check('brand', fields.brand);
   check('model', fields.model);
@@ -264,7 +267,7 @@ export function guardTranslation(source: GermanOnlyFields, translated: GermanOnl
   const rejected: string[] = [];
   const merged = { ...source } as GermanOnlyFields;
 
-  const mlKeys = ['brand', 'model', 'title', 'description'] as const;
+  const mlKeys = ['brand', 'model', 'description'] as const;
   for (const key of mlKeys) {
     const src = source[key] as MultiLingualString;
     const cand = translated[key] as MultiLingualString | undefined;
@@ -274,6 +277,9 @@ export function guardTranslation(source: GermanOnlyFields, translated: GermanOnl
     warnings.push(...out.warnings);
     rejected.push(...out.rejected);
   }
+  // The TITLE is never translated — `verbatim` by decree. Any model output
+  // for it is discarded: en/ar hold the German string in all languages.
+  merged.title = verbatimTitle(source.title?.de);
 
   // Features are paired by index — a count mismatch means the model dropped
   // or reordered them, so the German originals are kept as-is (en/ar empty,

@@ -2,6 +2,7 @@ import { Car } from '@/types';
 import path from 'path';
 import fs from 'fs';
 import { cars as initialCars } from './cars';
+import { verbatimTitle } from '@/lib/ml-contract';
 
 const UPLOADS_DIR = path.join(process.cwd(), 'public', 'uploads', 'cars');
 const SEED_MARKER = path.join(UPLOADS_DIR, '.seeded');
@@ -121,6 +122,20 @@ export function saveCar(car: Car): boolean {
   };
   // An explicit `undefined` must not survive as a stale value.
   if (!sourceHash) delete carToSave.sourceHash;
+
+  // The TITLE is `verbatim` by decree (2026-11-02): identical in every
+  // language, never translated, never badged. `saveCar` is the single choke
+  // point every write path goes through (sync apply, import, admin form), so
+  // the invariant is enforced HERE — any en/ar title a caller passes in is
+  // replaced by the German string. Plain-string titles are already identical
+  // across languages and are left untouched.
+  if (carToSave.title && typeof carToSave.title === 'object') {
+    carToSave.title = verbatimTitle(carToSave.title.de);
+  }
+  // A title can never carry a translation gap — drop stale `title.*` markers.
+  if (Array.isArray(carToSave.untranslated)) {
+    carToSave.untranslated = carToSave.untranslated.filter(k => !k.startsWith('title.'));
+  }
 
   fs.writeFileSync(filePath, JSON.stringify(carToSave, null, 2));
   return true;

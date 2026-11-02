@@ -398,4 +398,12 @@ ABS / ESP
   'admin.sync.removalBlocked': 'القائمة لم تُتحقق بالكامل — لن تُحذف أي سيارة. الإضافات والتعديلات ستُطبَّق عند الضغط.',
   'admin.sync.removedFinal': 'حُذفت نهائياً — لا أرشيف ولا نسخة على الخادم.',
   'admin.sync.phase.fetching': 'جارٍ جلب الإعلانات من kleinanzeigen…',
+  'admin.sync.autoSyncLabel': 'المزامنة التلقائية',
+  'admin.sync.autoSyncSchedule': 'يومياً 10:00 و17:00 (أوروبا/برلين) — يُفحص الرابط، والسيارات الغائبة تُحذف نهائياً بعد الغياب في جولتين متتاليتين.',
+  'admin.sync.autoSyncOn': 'مفعّلة',
+  'admin.sync.autoSyncOff': 'متوقفة',
+  'admin.sync.autoSyncHint': 'زر الإيقاف يوقف الجولات الآلية فقط — الزر بالأعلى يبقى يعمل.',
+  'admin.sync.absentSince': 'غائبة عن الرابط منذ',
+  'admin.sync.absentNextRun': 'ستُحذف نهائياً في الجولة القادمة إن لم تعد.',
+  'admin.sync.absentFirstRun': 'أول فحص غائب — لا حذف قبل الجولة القادمة على الأقل.',
 };

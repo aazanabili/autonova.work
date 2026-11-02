@@ -65,6 +65,23 @@ export function verbatimMl(de: string): MultiLingualString {
   return { de, en: de, ar: de };
 }
 
+/**
+ * The car TITLE is `verbatim` by decree (dealer decision, 2026-11-02):
+ * identical in every language, NEVER translated, and never badged as
+ * "original from the seller" in the UI.
+ *
+ * This is the one lexical field where mirroring German into `en` / `ar` is
+ * CORRECT — the contract's "no silent mirror" rule exists to expose missing
+ * translations, and the title has none to expose. Every write path
+ * (`saveCar`, `guardTranslation`, `finalizeFieldContract`) funnels through
+ * this function, so `isSilentMirror` / `isSourceFallback` must never be
+ * applied to a title slot.
+ */
+export function verbatimTitle(de: string | undefined): MultiLingualString {
+  const text = String(de ?? '').trim();
+  return { de: text, en: text, ar: text };
+}
+
 /** Classify one multilingual slot per the contract above. */
 export function classifySlot(value: string | MultiLingualString | undefined): SlotStatus {
   const de = deOf(value);

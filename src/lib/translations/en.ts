@@ -339,4 +339,12 @@ Viewing & Trade-in: Viewing & Test Drive available by appointment. We are happy 
   'admin.sync.removalBlocked': 'The seller list could not be verified as complete — no car is deleted. Additions and updates still apply.',
   'admin.sync.removedFinal': 'Deleted for good — no archive, no copy on the server.',
   'admin.sync.phase.fetching': 'Fetching listings from kleinanzeigen…',
+  'admin.sync.autoSyncLabel': 'Automatic synchronization',
+  'admin.sync.autoSyncSchedule': 'Daily at 10:00 & 17:00 (Europe/Berlin) — the link is checked and missing cars are permanently deleted after the second consecutive missed check.',
+  'admin.sync.autoSyncOn': 'Active',
+  'admin.sync.autoSyncOff': 'Stopped',
+  'admin.sync.autoSyncHint': 'The kill switch stops only the automatic runs — the button above keeps working.',
+  'admin.sync.absentSince': 'No longer in the link since',
+  'admin.sync.absentNextRun': 'Will be permanently deleted on the next run if it does not return.',
+  'admin.sync.absentFirstRun': 'First missed check — deletion no earlier than after the next missed check.',
 };

@@ -1,0 +1,49 @@
+{
+  "ranAt": "2026-11-02T09:40:25.656Z",
+  "decree": "titles are verbatim — identical in every language, never translated",
+  "carsScanned": 10,
+  "titlesFixed": 10,
+  "gapMarkersStripped": 2,
+  "changed": [
+    {
+      "id": "bmw-118i-advantage-navi-ahk-shz-tuv-neu",
+      "externalId": "3476226331"
+    },
+    {
+      "id": "bmw-318d-gt-navi-ahk-18-zoll-pdc",
+      "externalId": "3496728122"
+    },
+    {
+      "id": "jaguar-xe-2-0d-prestige-leder-navi-shz-180-ps",
+      "externalId": "3476236480"
+    },
+    {
+      "id": "nissan-pathfinder-2-5-dci-automatik-4x4-7-sitzer-ahk-hu-05-2",
+      "externalId": "3508488179"
+    },
+    {
+      "id": "opel-astra-sports-tourer-1-hand-carplay-kamera-tuv-neu",
+      "externalId": "3477720787"
+    },
+    {
+      "id": "opel-astra-sports-tourer-navi-shz-lenkradhzg-s-heft",
+      "externalId": "3491759260"
+    },
+    {
+      "id": "vw-golf-plus-aus-1-hand",
+      "externalId": "3554541083"
+    },
+    {
+      "id": "vw-golf-sportsvan-1-6-tdi-ahk-navi-tuv-neu",
+      "externalId": "3476264384"
+    },
+    {
+      "id": "vw-golf-sportsvan-1-6-tdi-lounge-pano-navi-ahk",
+      "externalId": "3541393094"
+    },
+    {
+      "id": "vw-passat-variant-1-8-tsi-automatik-19-zoll-harman-kardon",
+      "externalId": "3510834984"
+    }
+  ]
+}

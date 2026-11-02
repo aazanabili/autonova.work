@@ -6,12 +6,12 @@ const CSP_BASE = [
   // 'unsafe-eval' is required by Next.js + Turbopack in development for
   // source-map reconstruction. Stripped in production so the production CSP
   // stays as tight as possible.
-  `script-src  'self' 'unsafe-inline'${process.env.NODE_ENV !== 'production' ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://www.google.com https://www.google-analytics.com`,
+  `script-src  'self' 'unsafe-inline'${process.env.NODE_ENV !== 'production' ? " 'unsafe-eval' http://localhost:8400" : ''} https://www.googletagmanager.com https://www.google.com https://www.google-analytics.com`,
   "style-src   'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src    'self' https://fonts.gstatic.com",
   "img-src     'self' data: blob: https://images.unsplash.com https://commondatastorage.googleapis.com https://maps.googleapis.com https://maps.gstatic.com",
   "frame-src   'self' https://maps.google.com https://www.google.com",
-  "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://maps.googleapis.com",
+  `connect-src 'self'${process.env.NODE_ENV !== 'production' ? " http://localhost:8400" : ''} https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://maps.googleapis.com`,
   "media-src   'self' https://commondatastorage.googleapis.com",
   "object-src  'none'",
   "base-uri    'self'",

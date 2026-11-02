@@ -162,8 +162,9 @@ export default function CarCard({ car, onOpenLightbox, priority = false }: CarCa
 
       <div className="car-content">
         <Link href={`/cars/${car.id}`} className="car-title">
+          {/* No SourceBadge on the title: it is `verbatim` by decree —
+              identical in every language, never a translation gap. */}
           {m(car.title)}
-          <SourceBadge value={car.title} />
         </Link>
         <p className="car-year">{car.year} &bull; {car.mileage}</p>
         {(car.brand || car.model) && (

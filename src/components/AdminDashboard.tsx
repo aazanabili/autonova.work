@@ -52,7 +52,52 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
   const [confirmRemovals, setConfirmRemovals] = useState(false);
   /** Typed count, required only when the upstream list collapsed. */
   const [collapseInput, setCollapseInput] = useState('');
+  /** The kill switch for the 10:00 / 17:00 automatic runs. */
+  const [autoSyncEnabled, setAutoSyncEnabled] = useState<boolean | null>(null);
+  const [autoSyncBusy, setAutoSyncBusy] = useState(false);
   const syncTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Load the kill-switch state whenever the sync panel opens.
+  useEffect(() => {
+    if (!showSyncPanel) return;
+    let cancelled = false;
+    fetch('/api/admin/cars/sync/settings')
+      .then(res => (res.ok ? res.json() : null))
+      .then((data: { autoSyncEnabled?: boolean } | null) => {
+        if (!cancelled && data && typeof data.autoSyncEnabled === 'boolean') {
+          setAutoSyncEnabled(data.autoSyncEnabled);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [showSyncPanel]);
+
+  /** Stops or resumes the automatic runs. The manual button is unaffected. */
+  const handleToggleAutoSync = async () => {
+    if (autoSyncEnabled === null) return;
+    const next = !autoSyncEnabled;
+    if (!next && !window.confirm('Stop the automatic sync (10:00 & 17:00)? The manual button keeps working.')) {
+      return;
+    }
+    setAutoSyncBusy(true);
+    try {
+      const res = await fetch('/api/admin/cars/sync/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoSyncEnabled: next }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { autoSyncEnabled?: boolean };
+      if (res.ok && typeof data.autoSyncEnabled === 'boolean') {
+        setAutoSyncEnabled(data.autoSyncEnabled);
+      } else {
+        setSyncError(t('admin.sync.error'));
+      }
+    } catch {
+      setSyncError(t('admin.sync.error'));
+    } finally {
+      setAutoSyncBusy(false);
+    }
+  };
 
   const activeCars = cars;
 
@@ -586,6 +631,26 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
 
             <p className="admin-sync-modal__subtitle">{t('admin.sync.subtitle')}</p>
 
+            {/* ── the automatic runs (10:00 / 17:00) and the kill switch ─── */}
+            <div className="admin-sync-auto">
+              <label className="admin-sync-auto__toggle">
+                <input
+                  type="checkbox"
+                  checked={autoSyncEnabled === true}
+                  onChange={handleToggleAutoSync}
+                  disabled={autoSyncBusy || autoSyncEnabled === null}
+                />
+                <span>
+                  {t('admin.sync.autoSyncLabel')}{' '}
+                  <strong>
+                    {autoSyncEnabled === false ? t('admin.sync.autoSyncOff') : t('admin.sync.autoSyncOn')}
+                  </strong>
+                </span>
+              </label>
+              <p className="admin-sync__hint">{t('admin.sync.autoSyncSchedule')}</p>
+              <p className="admin-sync__hint">{t('admin.sync.autoSyncHint')}</p>
+            </div>
+
             {/* ── the link that is the source of truth ───────────────────── */}
             <div className="admin-sync-link">
               <label className="admin-sync-link__label" htmlFor="admin-sync-url">
@@ -733,7 +798,17 @@ export default function AdminDashboard({ initialCars }: { initialCars: Car[] }) 
                       <div className="admin-sync-plan__fields">
                         {syncJob.plan.removedCars.map(c => (
                           <div key={c.carId} className="admin-sync-plan__field">
-                            <span className="admin-sync-plan__field-name">{c.title}</span>
+                            <span className="admin-sync-plan__field-name">
+                              {c.title}
+                              {c.firstMissingAt && (
+                                <small className="admin-sync-plan__absence">
+                                  {t('admin.sync.absentSince')} {c.firstMissingAt.slice(0, 10)} ·{' '}
+                                  {c.missingRuns >= 2
+                                    ? t('admin.sync.absentNextRun')
+                                    : t('admin.sync.absentFirstRun')}
+                                </small>
+                              )}
+                            </span>
                             <span className="admin-sync-plan__from" data-label={t('admin.sync.from')}>{c.price || '—'}</span>
                             <span className="admin-sync-plan__to" data-label={t('admin.sync.to')}>{t('admin.sync.removed')}</span>
                           </div>

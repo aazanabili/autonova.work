@@ -664,36 +664,49 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
     resyncAbort?.abort();
   };
 
-  const renderMultilingualField = (label: string, field: keyof Car, isTextArea = false, required = false) => (
+  const renderMultilingualField = (label: string, field: keyof Car, isTextArea = false, required = false, verbatim = false) => (
     <div className="admin-field">
       <span className="admin-field__label">
         {label}
         {required && <span aria-hidden="true" style={{ color: '#ef4444', marginLeft: 4 }}>*</span>}
       </span>
       <div className="admin-multilingual">
-        {LANGUAGES.map(lang => (
-          <div key={`${field}-${lang}`} className="admin-multilingual__lang">
-            <span className="admin-multilingual__tag">{lang}</span>
-            {isTextArea ? (
-              <AutoExpandingTextarea
-                value={(formData[field] as MultiLingualString)?.[lang] || ''}
-                onChange={(val: string) => handleMultilingualChange(field, lang, val)}
-                className="admin-textarea"
-                style={{ width: '100%' }}
-                placeholder={`${label} (${lang.toUpperCase()})`}
-              />
-            ) : (
-              <input
-                type="text"
-                value={(formData[field] as MultiLingualString)?.[lang] || ''}
-                onChange={(e) => handleMultilingualChange(field, lang, e.target.value)}
-                className="admin-input"
-                placeholder={`${label} (${lang.toUpperCase()})`}
-                required={required && lang === 'en'}
-              />
-            )}
-          </div>
-        ))}
+        {LANGUAGES.map(lang => {
+          // `verbatim` fields (the TITLE — dealer decree 2026-11-02) are
+          // identical in every language and never translated: the de input
+          // is the only editable one, en/ar are read-only mirrors of it.
+          const editable = !verbatim || lang === 'de';
+          const value = verbatim
+            ? (formData[field] as MultiLingualString)?.de || ''
+            : (formData[field] as MultiLingualString)?.[lang] || '';
+          return (
+            <div key={`${field}-${lang}`} className="admin-multilingual__lang">
+              <span className="admin-multilingual__tag">{lang}</span>
+              {isTextArea ? (
+                <AutoExpandingTextarea
+                  value={value}
+                  onChange={(val: string) => handleMultilingualChange(field, lang, val)}
+                  className="admin-textarea"
+                  style={{ width: '100%' }}
+                  placeholder={`${label} (${lang.toUpperCase()})`}
+                  readOnly={!editable}
+                />
+              ) : (
+                <input
+                  type="text"
+                  value={value}
+                  onChange={(e) => handleMultilingualChange(field, lang, e.target.value)}
+                  className="admin-input"
+                  placeholder={`${label} (${lang.toUpperCase()})`}
+                  required={required && lang === (verbatim ? 'de' : 'en')}
+                  readOnly={!editable}
+                  aria-readonly={!editable}
+                  title={verbatim && lang !== 'de' ? 'Identisch in allen Sprachen — wird nie übersetzt.' : undefined}
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -798,7 +811,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
             </div>
           )}
 
-          {renderMultilingualField(t('admin.form.title'), 'title', false, true)}
+          {renderMultilingualField(t('admin.form.title'), 'title', false, true, true)}
 
           <div className="admin-row">
             <div className="admin-field">

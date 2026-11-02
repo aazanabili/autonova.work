@@ -145,6 +145,16 @@ export interface SyncRemovalCandidate {
   title: string;
   price: string;
   reason: 'absent-from-source';
+  /** When the car was FIRST seen missing (verified runs only). */
+  firstMissingAt: string | null;
+  /** Consecutive VERIFIED runs this car has been missing from the link. */
+  missingRuns: number;
+  /**
+   * True when the scheduled mode may delete this car WITHOUT a human:
+   * the absence was observed in at least two consecutive verified runs
+   * (one missing run is a network incident, two are a fact).
+   */
+  autoDeletable: boolean;
 }
 
 export interface SyncRemovalGuard {
@@ -189,6 +199,13 @@ export interface SyncJob {
   id: string;
   phase: SyncPhase;
   userId: string;
+  /**
+   * Who started the run. `manual` is the dealer's button (removals need one
+   * explicit confirmation); `scheduled` is the 10:00 / 17:00 automatic run
+   * (removals happen on their own, but ONLY for two-run-confirmed absences
+   * and ONLY when every safety gate is open).
+   */
+  mode?: 'manual' | 'scheduled';
   startedAt: string;
   finishedAt?: string;
   heartbeatAt: string;
@@ -202,10 +219,29 @@ export interface SyncJob {
 
 // ─── persistent sync state ────────────────────────────────────────────────────
 
+/**
+ * One car's absence record — the evidence behind an unattended deletion.
+ *
+ * "Gone forever" is measured, not assumed: ONE missing run is a network
+ * incident, TWO consecutive VERIFIED runs are a fact. Only verified runs
+ * bump `runs` — a truncated or errored list proves nothing.
+ */
+export interface SyncAbsence {
+  carId: string;
+  title: string;
+  /** First VERIFIED run that saw the car missing. */
+  firstMissingAt: string;
+  lastMissingAt: string;
+  /** Consecutive VERIFIED runs the car has been missing from the link. */
+  runs: number;
+}
+
 export interface SyncState {
   /** Remote count of the last fully verified sync — the guard's baseline. */
   baselineRemoteCount: number | null;
   lastVerifiedAt: string | null;
+  /** Absence ledger, keyed by kleinanzeigen ad id. */
+  absences?: Record<string, SyncAbsence>;
 }
 
 const EMPTY_STATE: SyncState = { baselineRemoteCount: null, lastVerifiedAt: null };
@@ -214,13 +250,27 @@ async function readState(): Promise<SyncState> {
   try {
     const raw = await fs.readFile(STATE_FILE, 'utf-8');
     const parsed = JSON.parse(raw) as Partial<SyncState>;
+    const absences: Record<string, SyncAbsence> = {};
+    for (const [key, value] of Object.entries(parsed.absences ?? {})) {
+      const a = value as Partial<SyncAbsence>;
+      if (a && typeof a.carId === 'string' && typeof a.firstMissingAt === 'string') {
+        absences[key] = {
+          carId: a.carId,
+          title: String(a.title ?? ''),
+          firstMissingAt: a.firstMissingAt,
+          lastMissingAt: String(a.lastMissingAt ?? a.firstMissingAt),
+          runs: typeof a.runs === 'number' && a.runs > 0 ? Math.floor(a.runs) : 1,
+        };
+      }
+    }
     return {
       baselineRemoteCount:
         typeof parsed.baselineRemoteCount === 'number' ? parsed.baselineRemoteCount : null,
       lastVerifiedAt: typeof parsed.lastVerifiedAt === 'string' ? parsed.lastVerifiedAt : null,
+      absences,
     };
   } catch {
-    return { ...EMPTY_STATE };
+    return { ...EMPTY_STATE, absences: {} };
   }
 }
 
@@ -626,7 +676,11 @@ function fieldsFromCar(car: Car, german: GermanOnlyFields): GermanOnlyFields {
 
 /** Legacy "silent mirror" detector — see ml-contract.ts. */
 function hasSilentMirror(car: Car): boolean {
-  const slots: (string | MultiLingualString | undefined)[] = [car.title, car.description, car.brand, car.model];
+  // `car.title` is deliberately NOT checked: the title is `verbatim` by
+  // decree (`verbatimTitle`) — German in all three slots IS the correct
+  // state, and flagging it would send every car through the translation AI
+  // on every run looking for a gap that must never exist.
+  const slots: (string | MultiLingualString | undefined)[] = [car.description, car.brand, car.model];
   for (const f of car.features ?? []) slots.push(f);
   for (const s of car.specs ?? []) {
     slots.push(s.value);
@@ -862,11 +916,15 @@ export async function isSyncRunning(): Promise<boolean> {
   return false;
 }
 
-export async function createSyncJob(userId: string): Promise<SyncJob> {
+export async function createSyncJob(
+  userId: string,
+  mode: 'manual' | 'scheduled' = 'manual',
+): Promise<SyncJob> {
   const job: SyncJob = {
     id: crypto.randomUUID(),
     phase: 'fetching',
     userId,
+    mode,
     startedAt: new Date().toISOString(),
     heartbeatAt: new Date().toISOString(),
     total: 0,
@@ -1192,15 +1250,53 @@ export async function runSyncJob(jobId: string, signal: AbortSignal): Promise<vo
     // Only cars that the LINK knows about can disappear. A car the dealer
     // entered by hand has no `externalId` — it is not part of the mirror and
     // must never be deleted by a sync.
+    //
+    // The ABSENCE LEDGER is updated only on a VERIFIED run (complete walk,
+    // zero errors): a broken run proves nothing about the inventory and must
+    // not advance any car toward deletion. A car that reappears clears its
+    // record immediately — "absent forever" means consecutive, not cumulative.
+    const verifiedRun = plan.complete && plan.errors.length === 0;
+    const state = await readState();
+    const absences: Record<string, SyncAbsence> = { ...(state.absences ?? {}) };
+    const nowIso = new Date().toISOString();
+    if (verifiedRun) {
+      for (const externalId of Object.keys(absences)) {
+        if (remoteIds.has(externalId) || !storeByExternalId.has(externalId)) {
+          delete absences[externalId];
+        }
+      }
+      for (const car of store) {
+        if (!car.externalId) continue;
+        if (remoteIds.has(car.externalId)) continue;
+        const previous = absences[car.externalId];
+        absences[car.externalId] = {
+          carId: car.id,
+          title: carTitle(car),
+          firstMissingAt: previous?.firstMissingAt ?? nowIso,
+          lastMissingAt: nowIso,
+          runs: (previous?.runs ?? 0) + 1,
+        };
+      }
+      // Persisted BEFORE the apply decision: a crash must not lose the count.
+      await writeState({ ...state, absences });
+    }
     for (const car of store) {
       if (!car.externalId) continue;
       if (remoteIds.has(car.externalId)) continue;
+      const record = absences[car.externalId];
+      const missingRuns = record?.runs ?? 0;
       plan.removedCars.push({
         carId: car.id,
         externalId: car.externalId,
         title: carTitle(car),
         price: car.price || '',
         reason: 'absent-from-source',
+        firstMissingAt: record?.firstMissingAt ?? null,
+        missingRuns,
+        // Two VERIFIED runs minimum. The removal guard is an ADDITIONAL veto
+        // on top of this — a collapsed upstream list stops deletions even
+        // when the absence itself is confirmed.
+        autoDeletable: missingRuns >= 2,
       });
     }
 
@@ -1217,6 +1313,30 @@ export async function runSyncJob(jobId: string, signal: AbortSignal): Promise<vo
     if (plan.removedCars.length === 0) {
       // Nothing irreversible — the dealer gets a one-click sync.
       await applySyncPlan(job.id, { confirmRemovalCarIds: [] });
+      return;
+    }
+
+    if (job.mode === 'scheduled') {
+      // The automatic run mirrors the link WITHOUT a human:
+      //   • additions and updates always apply (they are reversible by the
+      //     next run — the link remains the authority);
+      //   • deletions apply only for TWO-run-confirmed absences, and only
+      //     when the removal guard is open. The collapse gate is NEVER
+      //     acknowledged here — a human is the only one allowed to open it.
+      const autoIds = plan.removalGuard.allowed
+        ? plan.removedCars.filter(c => c.autoDeletable).map(c => c.carId)
+        : [];
+      const kept = plan.removedCars.filter(c => !autoIds.includes(c.carId));
+      if (kept.length > 0) {
+        plan.warnings.push(
+          plan.removalGuard.allowed
+            ? `${kept.length} car(s) missing from the link are kept — deletion needs a second consecutive missing run (or the dealer's confirmation).`
+            : `${kept.length} car(s) missing from the link are kept — ${plan.removalGuard.message}`,
+        );
+      }
+      job.plan = plan;
+      await writeJob(job);
+      await applySyncPlan(job.id, { confirmRemovalCarIds: autoIds });
       return;
     }
 
@@ -1421,9 +1541,12 @@ export async function applySyncPlan(jobId: string, options: ApplyOptions): Promi
       plan.warnings.push(effectiveGuard.message);
     }
 
-    // A verified list becomes the new baseline for the next run.
+    // A verified list becomes the new baseline for the next run. The absence
+    // ledger is preserved — it tracks a different clock (consecutive missing
+    // runs) and must not be reset by an apply.
     if (plan.complete && plan.errors.length === 0) {
       await writeState({
+        ...(await readState()),
         baselineRemoteCount: plan.totalRemote,
         lastVerifiedAt: new Date().toISOString(),
       });
