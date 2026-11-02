@@ -31,6 +31,22 @@
     --card-border-light: #e2e8f0;
     --shadow-light: rgba(0, 0, 0, 0.1);
     --particle-color-light: rgba(66, 165, 245, 0.3);
+
+    /* ── Modern redesign tokens ─────────────────────────────── */
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+    --glass-bg: rgba(21, 42, 69, 0.55);
+    --glass-bg-strong: rgba(13, 30, 51, 0.72);
+    --glass-border: rgba(66, 165, 245, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.06);
+    --shadow-soft: 0 14px 44px rgba(0, 0, 0, 0.28);
+    --shadow-glow: 0 10px 34px rgba(66, 165, 245, 0.28);
+    --shadow-glow-red: 0 10px 30px rgba(229, 57, 53, 0.28);
+    --grid-line: rgba(66, 165, 245, 0.07);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 /* ── Light theme overrides ─────────────────────────────────── */
@@ -50,6 +66,15 @@
     --badge-bg: rgba(211, 47, 47, 0.12);
     --badge-color: #c62828;
     --badge-border: rgba(211, 47, 47, 0.4);
+
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-bg-strong: rgba(255, 255, 255, 0.9);
+    --glass-border: rgba(13, 30, 51, 0.1);
+    --glass-highlight: rgba(255, 255, 255, 0.85);
+    --shadow-soft: 0 14px 40px rgba(13, 30, 51, 0.1);
+    --shadow-glow: 0 10px 30px rgba(21, 101, 192, 0.18);
+    --shadow-glow-red: 0 10px 26px rgba(198, 40, 40, 0.16);
+    --grid-line: rgba(21, 101, 192, 0.1);
 }
 
 [data-theme="light"] .car-year,

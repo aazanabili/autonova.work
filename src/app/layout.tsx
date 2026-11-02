@@ -19,6 +19,16 @@ const bebasNeue = localFont({
   fallback: ['sans-serif'],
 });
 
+const playfairDisplay = localFont({
+  src: [
+    { path: './fonts/PlayfairDisplay-latin-var.woff2', style: 'normal', weight: '400 900' },
+    { path: './fonts/PlayfairDisplay-latin-italic-var.woff2', style: 'italic', weight: '400 900' },
+  ],
+  variable: '--font-display',
+  display: 'swap',
+  fallback: ['Georgia', 'serif'],
+});
+
 const manrope = localFont({
   src: './fonts/Manrope-latin-200_800.woff2',
   weight: '200 800',
@@ -107,7 +117,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="de" dir="ltr" className={`${bebasNeue.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="de" dir="ltr" className={`${bebasNeue.variable} ${playfairDisplay.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Preconnect to GTM/Analytics to reduce DNS + TCP latency */}
         <link rel="preconnect" href="https://www.googletagmanager.com" />

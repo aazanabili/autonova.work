@@ -3,28 +3,42 @@
    ============================================================ */
 
 .section {
-    padding: 6rem 2rem;
+    padding: 7rem 2rem;
     position: relative;
     z-index: 1;
 }
 
 .section-header {
     text-align: center;
-    margin-bottom: 4rem;
+    margin-bottom: 4.5rem;
 }
 
 .section-title {
-    font-family: var(--font-bebas), sans-serif;
+    font-family: var(--font-display), sans-serif;
     font-size: clamp(2.5rem, 5vw, 4rem);
-    margin-bottom: 1rem;
+    margin-bottom: 1.25rem;
     letter-spacing: 2px;
+    display: inline-block;
+    position: relative;
+}
+
+.section-title::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: -0.65rem;
+    width: 72px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--gradient-primary);
 }
 
 .section-subtitle {
     color: var(--text-light);
     font-size: 1.1rem;
     max-width: 600px;
-    margin: 0 auto;
+    margin: 1.25rem auto 0;
 }
 
 .container {
@@ -35,51 +49,63 @@
 /* ── Buttons ───────────────────────────────────────────────── */
 
 .btn {
-    padding: 1rem 2.5rem;
-    border-radius: 12px;
+    padding: 1rem 2.25rem;
+    border-radius: 14px;
     font-family: inherit;
     font-weight: 600;
     font-size: 1rem;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease, background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;
     border: none;
+    position: relative;
+}
+
+.btn:active { transform: translateY(0) scale(0.98); }
+
+.btn:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 3px;
 }
 
 .btn-primary {
     background: var(--gradient-primary);
     color: var(--text-white);
-    box-shadow: 0 4px 20px rgba(66, 165, 245, 0.4);
+    box-shadow: 0 6px 22px rgba(66, 165, 245, 0.35);
 }
 
 .btn-primary:hover {
     transform: translateY(-3px);
-    box-shadow: 0 8px 30px rgba(66, 165, 245, 0.6);
+    box-shadow: 0 12px 32px rgba(66, 165, 245, 0.5);
 }
 
 .btn-secondary {
-    background: transparent;
+    background: var(--glass-bg);
     color: var(--text-white);
-    border: 2px solid var(--accent-blue);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
 }
 
 .btn-secondary:hover {
     background: var(--accent-blue);
+    border-color: var(--accent-blue);
     transform: translateY(-3px);
+    box-shadow: var(--shadow-glow);
 }
 
 .btn-whatsapp {
     background: #25D366;
     color: white;
-    box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4);
+    box-shadow: 0 6px 22px rgba(37, 211, 102, 0.35);
 }
 
 .btn-whatsapp:hover {
     transform: translateY(-3px);
-    box-shadow: 0 8px 30px rgba(37, 211, 102, 0.6);
+    box-shadow: 0 12px 32px rgba(37, 211, 102, 0.5);
 }
 
 /* ── Animation: Fade-in on scroll ──────────────────────────── */
@@ -91,6 +117,9 @@
     transform: translateY(0);
     transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
 }
+
+/* Staggered card groups — revealed in waves by useAnimations */
+.stagger-card { opacity: 0; transform: translateY(44px); }
 
 /* ── Responsive ─────────────────────────────────────────────── */
 

@@ -25,13 +25,18 @@ export function useAnimations() {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    if (reducedMotion) {
+      gsap.set('.fade-in, .stagger-card, .hero-word', {
+        opacity: 1,
+        y: 0,
+        clearProps: 'transform',
+      });
+      return;
+    }
+
     const ctx = gsap.context(() => {
       // ── Scroll-triggered fade-ins ────────────────────────────────────────
       gsap.utils.toArray<HTMLElement>('.fade-in').forEach(element => {
-        if (reducedMotion) {
-          gsap.set(element, { opacity: 1, y: 0 });
-          return;
-        }
         gsap.fromTo(
           element,
           { opacity: 0, y: 40 },
@@ -46,39 +51,88 @@ export function useAnimations() {
               start: 'top 85%',
               toggleActions: 'play none none none',
             },
-          }
+          },
         );
       });
 
+      // ── Card groups reveal in a staggered wave ───────────────────────────
+      const cards = gsap.utils.toArray<HTMLElement>('.stagger-card');
+      if (cards.length) {
+        ScrollTrigger.batch(cards, {
+          start: 'top 88%',
+          onEnter: batch =>
+            gsap.fromTo(
+              batch,
+              { opacity: 0, y: 44 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.75,
+                ease: 'power3.out',
+                stagger: 0.12,
+                overwrite: true,
+              },
+            ),
+        });
+      }
+
       // ── Hero animations ──────────────────────────────────────────────────
       // Delays kept VERY short so the LCP element (.hero-subtitle) paints fast.
-      // Previous delays: badge 0.2, title 0.4, subtitle 0.6 → were adding ~600ms to LCP.
+      gsap.fromTo(
+        '.hero-word',
+        { opacity: 0, y: 28 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.7,
+          ease: 'power3.out',
+          stagger: 0.055,
+          delay: 0.05,
+        },
+      );
+
       const heroAnimations: Array<[string, number]> = [
-        ['.hero-badge',    0.05],
-        ['.hero-title',    0.10],
+        ['.hero-badge', 0.05],
         ['.hero-subtitle', 0.15], // ← LCP element: must paint ASAP
-        ['.hero-buttons',  0.20],
-        ['.hero-stats',    0.25],
+        ['.hero-buttons', 0.2],
+        ['.hero-stats', 0.35],
+        ['.hero-visual', 0.1],
       ];
 
-      for (const [selector, delay] of heroAnimations) {
+      heroAnimations.forEach(([selector, delay]) => {
         const el = document.querySelector(selector);
-        if (!el) continue;
+        if (!el) return;
+        gsap.fromTo(
+          el,
+          { opacity: 0, y: 26 },
+          { opacity: 1, y: 0, duration: 0.7, delay, ease: 'power3.out' },
+        );
+      });
 
-        if (reducedMotion) {
-          gsap.set(el, { opacity: 1, y: 0 });
-        } else {
-          gsap.from(el, {
-            opacity: 0,
-            y: 20,
-            duration: 0.55,
-            delay,
-            ease: 'power2.out',
-            lazy: true,          // prevents forced reflow
-            clearProps: 'will-change', // clean up compositor hint after animation
-          });
-        }
-      }
+      // ── Navbar condenses once the page scrolls ───────────────────────────
+      ScrollTrigger.create({
+        start: 80,
+        end: 'max',
+        toggleClass: { targets: '.navbar', className: 'navbar--scrolled' },
+      });
+
+      // ── Light parallax for flagged elements ──────────────────────────────
+      gsap.utils.toArray<HTMLElement>('[data-parallax]').forEach(element => {
+        gsap.fromTo(
+          element,
+          { yPercent: -5 },
+          {
+            yPercent: 5,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: element.parentElement ?? element,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          },
+        );
+      });
     });
 
     ctxRef.current = ctx;
@@ -88,40 +142,4 @@ export function useAnimations() {
       ctxRef.current = null;
     };
   }, [pathname]);
-}
-
-export function useCarCardEffects() {
-  useEffect(() => {
-    const cards = document.querySelectorAll<HTMLElement>('.car-card');
-
-    const handleMouseEnter = (e: Event) => {
-      const card = e.currentTarget as HTMLElement;
-      gsap.to(card, { scale: 1.02, duration: 0.4, ease: 'power2.out', lazy: true });
-      const image = card.querySelector<HTMLElement>('.car-image');
-      if (image) {
-        gsap.to(image, { scale: 1.1, duration: 0.5, ease: 'power2.out', lazy: true });
-      }
-    };
-
-    const handleMouseLeave = (e: Event) => {
-      const card = e.currentTarget as HTMLElement;
-      gsap.to(card, { scale: 1, duration: 0.4, ease: 'power2.out', lazy: true });
-      const image = card.querySelector<HTMLElement>('.car-image');
-      if (image) {
-        gsap.to(image, { scale: 1, duration: 0.5, ease: 'power2.out', lazy: true });
-      }
-    };
-
-    cards.forEach(card => {
-      card.addEventListener('mouseenter', handleMouseEnter);
-      card.addEventListener('mouseleave', handleMouseLeave);
-    });
-
-    return () => {
-      cards.forEach(card => {
-        card.removeEventListener('mouseenter', handleMouseEnter);
-        card.removeEventListener('mouseleave', handleMouseLeave);
-      });
-    };
-  }, []);
 }
