@@ -20,7 +20,11 @@
  *  - text the admin already typed is never overwritten;
  *  - failures are logged and leave explicit gaps — never a silent mirror;
  *  - known automotive enum values are filled from the static dictionary
- *    without an API roundtrip and never overwrite admin text (issue #16).
+ *    without an API roundtrip and never overwrite admin text (issue #16);
+ *  - a PARTIAL round (the model dropping specs / technical data / features)
+ *    marks the car as still needing translation, and the sync repair gate
+ *    acts on EVERY recorded gap — those bilingual fields used to stay empty
+ *    or untranslated forever (issue #20).
  */
 
 import { existsSync, statSync } from 'node:fs';
@@ -54,7 +58,7 @@ nodeModule.registerHooks({
   },
 });
 
-const { fillMissingMl, needsMlTranslation, verbatimTitle, isLanguageNeutral } = await import('../src/lib/ml-contract.ts');
+const { fillMissingMl, needsMlTranslation, verbatimTitle, isLanguageNeutral, needsTranslationRepair } = await import('../src/lib/ml-contract.ts');
 const { translateCarFields } = await import('../src/lib/translate-car.ts');
 const { lookupAutomotiveTerm, applyAutomotiveDictionary } = await import('../src/lib/automotive-dictionary.ts');
 type GermanOnlyFields = import('../src/lib/opencode.ts').GermanOnlyFields;
@@ -333,6 +337,56 @@ console.log('\n[12] translateCarFields — the dictionary never overwrites admin
   check('admin-typed English kept even though it differs from the dictionary', value.en === 'Admin term', value.en);
   check('empty Arabic still filled from the dictionary', value.ar === 'بنزين', value.ar);
   check('the slot is no longer a recorded gap', !(result.car.untranslated ?? []).some((k) => k.startsWith('specs.0.value')), JSON.stringify(result.car.untranslated));
+}
+
+// ─── issue #20: partial rounds must mark the car; every gap gets repaired ────
+
+console.log('\n[13] translateCarFields — a PARTIAL round marks the car for repair (issue #20)');
+{
+  // The model translates the description but returns NO specs / technicalData
+  // / features arrays. Those slots keep German with EMPTY en/ar — and the car
+  // must NOT look "done": `translationFailed` is what makes the sync repair
+  // pass retry it (it used to stay false for non-critical gaps, and the
+  // bilingual fields of those sections stayed empty forever).
+  const fake = fakeTranslate({ specs: [], technicalData: [], features: [] });
+  const car = scenarioCar();
+  // A spec value the dictionary does NOT cover — otherwise no gap could remain.
+  car.specs = [
+    { icon: 'fa-gas-pump', labelKey: 'cars.fuel', value: { de: 'Benzin', en: '', ar: '' } },
+    { icon: 'fa-couch', labelKey: 'cars.tech.interior', value: { de: 'Alcantara', en: '', ar: '' } },
+  ];
+  const result = await translateCarFields(car, { translate: fake.translate });
+  const gaps = result.car.untranslated ?? [];
+  check('the translation service WAS called', result.translationRan && fake.calls() === 1);
+  check('description still translated', (result.car.description as { en: string }).en.startsWith('This well-kept'), JSON.stringify(result.car.description).slice(0, 80));
+  check('feature gaps recorded', gaps.some((k) => k.startsWith('features.')), JSON.stringify(gaps));
+  check('technicalData gaps recorded', gaps.some((k) => k.startsWith('technicalData.')), JSON.stringify(gaps));
+  check('spec gaps recorded (unmapped value, empty en/ar)', gaps.some((k) => k.startsWith('specs.1.value')), JSON.stringify(gaps));
+  check('a PARTIAL round marks the car as needing translation', result.translationFailed === true);
+  check('the German source survives untouched', (result.car.features?.[0] as { de: string } | undefined)?.de === 'Sitzheizung');
+}
+
+console.log('\n[14] needsTranslationRepair — the sync repairs EVERY recorded gap (issue #20)');
+{
+  const base = scenarioCar();
+  const clean = { ...base, translationFailed: false, untranslated: [] as string[] };
+  check('a complete car needs no repair', needsTranslationRepair(clean) === false);
+  const failedRound = { ...base, translationFailed: true, untranslated: [] as string[] };
+  check('a failed round needs repair', needsTranslationRepair(failedRound) === true);
+  // THE regression: specs / technicalData / features gaps used to be IGNORED
+  // by the repair gate ("only the CRITICAL fields decide") — the contract had
+  // recorded them and every later sync left them empty or untranslated.
+  for (const gap of ['specs.0.value.en', 'technicalData.3.value.ar', 'features.2.en', 'description.ar']) {
+    const gapped = { ...base, translationFailed: false, untranslated: [gap] };
+    check(`recorded gap "${gap}" triggers the repair`, needsTranslationRepair(gapped) === true);
+  }
+  const mirrored = {
+    ...base,
+    translationFailed: false,
+    untranslated: [] as string[],
+    features: [{ de: 'Sitzheizung', en: 'Sitzheizung', ar: 'Sitzheizung' }],
+  };
+  check('a legacy silent mirror still triggers the repair', needsTranslationRepair(mirrored) === true);
 }
 
 console.log(`\n${failed === 0 ? 'ALL TESTS PASSED' : 'TESTS FAILED'}: ${passed} passed, ${failed} failed`);

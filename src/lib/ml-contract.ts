@@ -23,7 +23,7 @@
  * as a technical row) and attaches a translation to the wrong row.
  */
 
-import type { MultiLingualString } from '@/types';
+import type { Car, MultiLingualString } from '@/types';
 
 export type SlotStatus = 'empty' | 'translated' | 'verbatim' | 'untranslated' | 'partial';
 
@@ -172,6 +172,46 @@ export function isSilentMirror(value: string | MultiLingualString | undefined): 
   const de = String(value.de ?? '').trim();
   if (!de || isLanguageNeutral(de)) return false;
   return String(value.en ?? '').trim() === de && String(value.ar ?? '').trim() === de;
+}
+
+/** Every translatable slot of a car, in one list (the title is never one). */
+function carSlots(car: Car): (string | MultiLingualString | undefined)[] {
+  // `car.title` is deliberately NOT included: the title is `verbatim` by
+  // decree (`verbatimTitle`) — German in all three slots IS the correct
+  // state, and flagging it would send every car through the translation AI
+  // on every run looking for a gap that must never exist.
+  const slots: (string | MultiLingualString | undefined)[] = [car.description, car.brand, car.model];
+  for (const f of car.features ?? []) slots.push(f);
+  for (const s of car.specs ?? []) {
+    slots.push(s.value);
+    if (s.label) slots.push(s.label);
+  }
+  for (const t of car.technicalData ?? []) {
+    slots.push(t.value);
+    if (t.label) slots.push(t.label);
+  }
+  return slots;
+}
+
+/** True when any slot of the car is a legacy silent mirror. */
+export function hasSilentMirror(car: Car): boolean {
+  return carSlots(car).some(isSilentMirror);
+}
+
+/**
+ * True when a car on disk still needs a translation round (issue #20).
+ *
+ * EVERY recorded gap counts — specs, technical data and feature gaps used to
+ * be excluded ("only the CRITICAL fields decide"), which left those bilingual
+ * fields empty or untranslated through every later sync: the contract had
+ * recorded the gap in `Car.untranslated`, and the repair pass ignored it.
+ * `saveCar` strips `title.*` markers (a title is `verbatim` by decree), so a
+ * recorded gap is always a real one.
+ */
+export function needsTranslationRepair(car: Car): boolean {
+  return Boolean(car.translationFailed) ||
+    (car.untranslated ?? []).length > 0 ||
+    hasSilentMirror(car);
 }
 
 // ─── row pairing ─────────────────────────────────────────────────────────────
