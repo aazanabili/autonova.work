@@ -51,8 +51,8 @@ export async function GET(
           'Cache-Control': 'public, max-age=31536000, immutable',
         },
       });
-    } catch (err: any) {
-      if (err.code === 'ENOENT') {
+    } catch (err) {
+      if (err instanceof Error && (err as NodeJS.ErrnoException).code === 'ENOENT') {
         return new NextResponse('Not Found', { status: 404 });
       }
       throw err;

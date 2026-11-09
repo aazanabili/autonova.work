@@ -18,7 +18,9 @@
  *  - the car TITLE and universal values (numbers, units, codes, brand
  *    names) are bypassed by the auto-translation logic (AC);
  *  - text the admin already typed is never overwritten;
- *  - failures are logged and leave explicit gaps — never a silent mirror.
+ *  - failures are logged and leave explicit gaps — never a silent mirror;
+ *  - known automotive enum values are filled from the static dictionary
+ *    without an API roundtrip and never overwrite admin text (issue #16).
  */
 
 import { existsSync, statSync } from 'node:fs';
@@ -54,6 +56,7 @@ nodeModule.registerHooks({
 
 const { fillMissingMl, needsMlTranslation, verbatimTitle, isLanguageNeutral } = await import('../src/lib/ml-contract.ts');
 const { translateCarFields } = await import('../src/lib/translate-car.ts');
+const { lookupAutomotiveTerm, applyAutomotiveDictionary } = await import('../src/lib/automotive-dictionary.ts');
 type GermanOnlyFields = import('../src/lib/opencode.ts').GermanOnlyFields;
 type Car = import('../src/types/index.ts').Car;
 
@@ -263,6 +266,73 @@ console.log('\n[9] translateCarFields — universal-only gaps are filled locally
   check('service NOT called (only universal gaps)', result.translationRan === false && fake.calls() === 0);
   check('"136 PS" filled verbatim', (result.car.specs[0].value as { en: string }).en === '136 PS');
   check('"64.000 km" filled verbatim', (result.car.technicalData![0].value as { ar: string }).ar === '64.000 km');
+}
+
+// ─── automotive dictionary (issue #16) ──────────────────────────────────────
+
+console.log('\n[10] automotive dictionary — static mapping for known enum values');
+{
+  const fuel = lookupAutomotiveTerm('Benzin');
+  check('fuel: Benzin → Petrol / بنزين', fuel?.en === 'Petrol' && fuel?.ar === 'بنزين', JSON.stringify(fuel));
+  const trans = lookupAutomotiveTerm('Automatik');
+  check('transmission: Automatik → Automatic / أوتوماتيك', trans?.en === 'Automatic' && trans?.ar === 'أوتوماتيك');
+  check('condition matched despite umlauts', lookupAutomotiveTerm('Unbeschädigtes Fahrzeug')?.en === 'Accident-free vehicle');
+  check('category matched despite "/" spacing', lookupAutomotiveTerm('SUV / Geländewagen')?.en === 'SUV/Off-road vehicle');
+  check('unknown values are left to the translation service', lookupAutomotiveTerm('Elektrische Fensterheber') === undefined);
+
+  const rows = {
+    specs: [{ icon: 'fa-gas-pump', labelKey: 'cars.fuel', value: { de: 'Diesel', en: '', ar: '' } }],
+    technicalData: [{ labelKey: 'cars.transmission', value: { de: 'Manuell', en: 'Custom admin text', ar: '' } }],
+  };
+  const filled = applyAutomotiveDictionary(rows);
+  check('fill: empty slot filled with the standard term', (filled.specs[0].value as { en: string; ar: string }).en === 'Diesel' && (filled.specs[0].value as { ar: string }).ar === 'ديزل');
+  check('fill: admin text kept, empty slot filled', (filled.technicalData[0].value as { en: string; ar: string }).en === 'Custom admin text' && (filled.technicalData[0].value as { ar: string }).ar === 'يدوي');
+  const enforced = applyAutomotiveDictionary(rows, 'enforce');
+  check('enforce: canonical term wins on ingestion paths', (enforced.technicalData[0].value as { en: string }).en === 'Manual');
+  const plain = applyAutomotiveDictionary({ specs: [{ icon: 'x', value: 'Sitzheizung' }] });
+  check('legacy plain strings stay untouched', plain.specs[0].value === 'Sitzheizung');
+}
+
+console.log('\n[11] translateCarFields — known enums are filled WITHOUT a service call (issue #16)');
+{
+  const fake = fakeTranslate();
+  const car = scenarioCar();
+  // Everything lexical is translated except known enum values.
+  car.description = { de: DE_DESC, en: 'Complete English description text.', ar: 'وصف عربي كامل.' };
+  car.brand = { de: 'BMW', en: 'BMW', ar: 'BMW' };
+  car.model = { de: '118', en: '118', ar: '118' };
+  car.features = [{ de: 'Sitzheizung', en: 'Heated seats', ar: 'مقاعد مدفأة' }];
+  car.specs = [{ icon: 'fa-gas-pump', labelKey: 'cars.fuel', value: { de: 'Benzin', en: '', ar: '' } }];
+  car.technicalData = [{
+    label: { de: 'Fahrzeugzustand', en: 'Condition', ar: 'حالة السيارة' },
+    value: { de: 'Unbeschädigtes Fahrzeug', en: '', ar: '' },
+  }];
+  const result = await translateCarFields(car, { translate: fake.translate });
+  check('service NOT called — the dictionary covered every gap', result.translationRan === false && fake.calls() === 0);
+  check('Benzin filled from the dictionary', (result.car.specs[0].value as { en: string; ar: string }).en === 'Petrol' && (result.car.specs[0].value as { ar: string }).ar === 'بنزين');
+  check('condition filled from the dictionary', (result.car.technicalData![0].value as { en: string; ar: string }).en === 'Accident-free vehicle' && (result.car.technicalData![0].value as { ar: string }).ar === 'مركبة غير متضررة');
+  check('no gaps remain', (result.car.untranslated ?? []).length === 0, JSON.stringify(result.car.untranslated));
+  check('not marked failed', result.car.translationFailed === false);
+}
+
+console.log('\n[12] translateCarFields — the dictionary never overwrites admin text');
+{
+  const fake = fakeTranslate({}, true); // the service fails on purpose
+  const errors: string[] = [];
+  const origError = console.error;
+  console.error = (...args: unknown[]) => { errors.push(args.map(String).join(' ')); };
+  let result;
+  try {
+    const car = scenarioCar();
+    car.specs = [{ icon: 'fa-gas-pump', labelKey: 'cars.fuel', value: { de: 'Benzin', en: 'Admin term', ar: '' } }];
+    result = await translateCarFields(car, { translate: fake.translate });
+  } finally {
+    console.error = origError;
+  }
+  const value = result.car.specs[0].value as { en: string; ar: string };
+  check('admin-typed English kept even though it differs from the dictionary', value.en === 'Admin term', value.en);
+  check('empty Arabic still filled from the dictionary', value.ar === 'بنزين', value.ar);
+  check('the slot is no longer a recorded gap', !(result.car.untranslated ?? []).some((k) => k.startsWith('specs.0.value')), JSON.stringify(result.car.untranslated));
 }
 
 console.log(`\n${failed === 0 ? 'ALL TESTS PASSED' : 'TESTS FAILED'}: ${passed} passed, ${failed} failed`);

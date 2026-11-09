@@ -741,6 +741,20 @@
     border-style: solid;
 }
 
+/* ── On-demand auto-translation row (issue #16) ───────────── */
+
+.admin-form__translate {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+}
+
+.admin-form__translate .btn {
+    flex: 0 0 auto;
+}
+
 /* ── Form footer (submit/cancel) ──────────────────────────── */
 
 .admin-form__footer {

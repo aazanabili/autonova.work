@@ -48,6 +48,7 @@ import {
 } from '@/lib/cars-db';
 import { parseKleinanzeigenListing, parsedListingToFields } from '@/lib/kleinanzeigen-parser';
 import { fetchSellerListings, type SellerListing } from '@/lib/kleinanzeigen-seller';
+import { applyAutomotiveDictionary } from '@/lib/automotive-dictionary';
 import { translateFields, type GermanOnlyFields } from '@/lib/opencode';
 import {
   collectUntranslated,
@@ -774,22 +775,36 @@ async function buildCar(
   }
 
   // ── translation (best effort, guarded) ───────────────────────────────────
-  let finalFields: GermanOnlyFields = germanFields;
+  // Dictionary / static mapping (issue #16): known automotive enum values
+  // (fuel, transmission, condition, category …) get their standard en/ar
+  // terms BEFORE the translation service is consulted — consistent
+  // terminology, and no API roundtrip when the dictionary is all it needs.
+  const seededFields = applyAutomotiveDictionary(germanFields);
+  let finalFields: GermanOnlyFields = seededFields;
   let translationComplete = false;
   if (!needTranslation && existing) {
     // Image-repair-only pass: the translations on disk were already judged
     // complete — never call the AI again and never let a German-only rebuild
     // wipe them.
-    finalFields = fieldsFromCar(existing, germanFields);
+    finalFields = fieldsFromCar(existing, seededFields);
     translationComplete = !existing.translationFailed;
+  } else if (collectUntranslated(seededFields).length === 0) {
+    // Only known enum values were missing and the dictionary filled every
+    // one of them — nothing left for the translation service to do. The
+    // contract finalize still fills the language-neutral slots verbatim.
+    finalFields = applyAutomotiveDictionary(finalizeFieldContract(seededFields), 'enforce');
+    translationComplete = true;
   } else {
     try {
-      const translated = await translateFields(germanFields, {
+      const translated = await translateFields(seededFields, {
         signal,
         sessionId: `sync-${listing.externalId}`,
       });
-      const guarded = guardTranslation(germanFields, translated);
-      finalFields = guarded.fields;
+      const guarded = guardTranslation(seededFields, translated);
+      // `enforce`: the dictionary term is canonical for known enum values —
+      // the model must never diverge from the standard terminology (and a
+      // guard-cleared seeded slot is restored here).
+      finalFields = applyAutomotiveDictionary(guarded.fields, 'enforce');
       warnings.push(...guarded.warnings);
       // Only the CRITICAL fields decide whether the car needs another
       // translation round. A single short feature label that the guard kept
@@ -811,7 +826,8 @@ async function buildCar(
       // The translation contract: language-neutral values stay verbatim, every
       // lexical slot keeps German with EMPTY en/ar — shown behind the explicit
       // "original from the seller" badge instead of a silent German mirror.
-      finalFields = finalizeFieldContract(germanFields);
+      // The dictionary still fills the known enum values (issue #16).
+      finalFields = applyAutomotiveDictionary(finalizeFieldContract(seededFields), 'enforce');
       translationComplete = false;
     }
   }

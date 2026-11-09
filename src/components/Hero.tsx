@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, Fragment } from 'react';
+import { Fragment, useSyncExternalStore } from 'react';
+import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCar, faCog, faWrench, faCogs, faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp as faWhatsappBrand } from '@fortawesome/free-brands-svg-icons';
@@ -17,17 +18,24 @@ function splitWords(text: string, keyPrefix: string) {
   ));
 }
 
+const MOBILE_QUERY = '(max-width: 768px)';
+
+function subscribeToMobile(callback: () => void): () => void {
+  const mq = window.matchMedia(MOBILE_QUERY);
+  mq.addEventListener('change', callback);
+  return () => mq.removeEventListener('change', callback);
+}
+
+function readMobile(): boolean {
+  return window.matchMedia(MOBILE_QUERY).matches;
+}
+
+const getServerMobile = (): boolean => false;
+
 export default function Hero() {
   const { t } = useLanguage();
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)');
-    setIsMobile(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
+  // External-store sync (matchMedia) instead of setState inside an effect.
+  const isMobile = useSyncExternalStore(subscribeToMobile, readMobile, getServerMobile);
 
   return (
     <section className="hero" id="home">
@@ -55,10 +63,10 @@ export default function Hero() {
           </h1>
           <p className="hero-subtitle">{t('hero.subtitle')}</p>
           <div className="hero-buttons">
-            <a href="/cars" className="btn btn-primary">
+            <Link href="/cars" className="btn btn-primary">
               <FontAwesomeIcon icon={faCar} />
               <span>{t('hero.btn1')}</span>
-            </a>
+            </Link>
             <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">
               <FontAwesomeIcon icon={faWhatsappBrand} />
               <span>{t('hero.btn2')}</span>

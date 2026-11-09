@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language } from '@/types';
+import { Car, CarSpec, CarTechnicalData, MultiLingualString, Language, Translation } from '@/types';
 import { translations } from '@/lib/translations';
 import { useLanguage } from '@/hooks/useLanguage';
 import { slugify, ensureUniqueSlug } from '@/lib/slug';
 import { streamImport, type ImportStreamEvent } from '@/lib/import-stream';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faDownload, faSpinner, faCircleCheck, faTriangleExclamation, faBan } from '@fortawesome/free-solid-svg-icons';
+import { faDownload, faSpinner, faCircleCheck, faTriangleExclamation, faBan, faLanguage } from '@fortawesome/free-solid-svg-icons';
 
 interface CarFormProps {
   car: Car | null;
@@ -57,34 +57,64 @@ const DEFAULT_SPECS = ICON_SPEC_KEYS.map(key => {
   };
 });
 
-const resolveValue = (item: any): MultiLingualString => {
+/** Typed lookup into the flat dotted-key UI translations dictionary. */
+const translationLookup = (lang: Language, key: string): string => {
+  const entry = (translations[lang] as Record<string, string | Translation | undefined>)[key];
+  return typeof entry === 'string' && entry ? entry : key;
+};
+
+/** The shapes `resolveValue` accepts: rows, `{ valueKey }`, `{ value }` or legacy text. */
+interface ResolvableValue {
+  valueKey?: string;
+  value?: string | MultiLingualString;
+  en?: string;
+  de?: string;
+  ar?: string;
+}
+
+/** One slot of a multilingual value as plain text (legacy strings render empty). */
+const mlSlot = (value: string | MultiLingualString | undefined, lang: Language): string =>
+  value != null && typeof value === 'object' ? value[lang] || '' : '';
+
+const resolveValue = (item: ResolvableValue | string | undefined): MultiLingualString => {
   if (!item) return { ...DEFAULT_MULTILINGUAL };
+  if (typeof item === 'string') return { ...DEFAULT_MULTILINGUAL, en: item, de: item, ar: item };
   if (item.valueKey) {
     return {
-      en: (translations.en as any)[item.valueKey] || item.valueKey,
-      de: (translations.de as any)[item.valueKey] || item.valueKey,
-      ar: (translations.ar as any)[item.valueKey] || item.valueKey
+      en: translationLookup('en', item.valueKey),
+      de: translationLookup('de', item.valueKey),
+      ar: translationLookup('ar', item.valueKey)
     };
   }
   if (typeof item.value === 'string' && item.value.includes('.')) {
     const key = item.value;
     const resolved = {
-      en: (translations.en as any)[key] || key,
-      de: (translations.de as any)[key] || key,
-      ar: (translations.ar as any)[key] || key
+      en: translationLookup('en', key),
+      de: translationLookup('de', key),
+      ar: translationLookup('ar', key)
     };
     if (resolved.en !== key) return resolved;
   }
   if (typeof item.value === 'string') {
     return { en: item.value, de: item.value, ar: item.value };
   }
-  if (typeof item === 'object' && (item.en || item.de || item.ar)) {
-    return { ...DEFAULT_MULTILINGUAL, ...item };
+  if (item.en || item.de || item.ar) {
+    return { ...DEFAULT_MULTILINGUAL, en: item.en ?? '', de: item.de ?? '', ar: item.ar ?? '' };
   }
-  return { ...DEFAULT_MULTILINGUAL, ...(item.value || {}) };
+  return { ...DEFAULT_MULTILINGUAL, ...(typeof item.value === 'object' && item.value ? item.value : {}) };
 };
 
-const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style }: any) => {
+interface AutoExpandingTextareaProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+  style?: React.CSSProperties;
+  readOnly?: boolean;
+  lang?: Language;
+}
+
+const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style, readOnly, lang }: AutoExpandingTextareaProps) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const adjustHeight = () => {
@@ -127,6 +157,8 @@ const AutoExpandingTextarea = ({ value, onChange, placeholder, className, style 
       placeholder={placeholder}
       className={className}
       rows={1}
+      readOnly={readOnly}
+      lang={lang}
       style={{ ...style, overflow: 'hidden', width: '100%' }}
     />
   );
@@ -160,6 +192,8 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
   const [resyncStep, setResyncStep] = useState<string | null>(null);
   const [resyncDetail, setResyncDetail] = useState<string | null>(null);
   const [resyncAbort, setResyncAbort] = useState<AbortController | null>(null);
+  const [autoTranslating, setAutoTranslating] = useState(false);
+  const [autoStatus, setAutoStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>(() => {
     const initial: Record<SectionId, boolean> = {
       general: true,
@@ -186,7 +220,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
       const existingSpecs = seed.specs || [];
       const existingTech = seed.technicalData || [];
 
-      const findItem = (list: any[], key: string) => {
+      const findItem = (list: (CarSpec | CarTechnicalData)[], key: string) => {
         const altKey1 = key.replace('cars.tech.', 'cars.specs.').replace('cars.', 'cars.specs.');
         const altKey2 = key.startsWith('cars.tech.') ? key.replace('cars.tech.', 'cars.') : key.replace('cars.', 'cars.tech.');
         const lastPart = key.split('.').pop();
@@ -258,9 +292,9 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
           return {
             labelKey: prop.key,
             label: {
-              en: (translations.en as any)[prop.key] || prop.key,
-              de: (translations.de as any)[prop.key] || prop.key,
-              ar: (translations.ar as any)[prop.key] || prop.key
+              en: translationLookup('en', prop.key),
+              de: translationLookup('de', prop.key),
+              ar: translationLookup('ar', prop.key)
             },
             value
           };
@@ -284,9 +318,9 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
       technicalData: STANDARD_TECH_PROPS.map(p => ({
         labelKey: p.key,
         label: {
-          en: (translations.en as any)[p.key] || p.key,
-          de: (translations.de as any)[p.key] || p.key,
-          ar: (translations.ar as any)[p.key] || p.key
+          en: translationLookup('en', p.key),
+          de: translationLookup('de', p.key),
+          ar: translationLookup('ar', p.key)
         },
         value: { ...DEFAULT_MULTILINGUAL }
       })),
@@ -301,8 +335,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
-    // @ts-ignore
-    const checked = type === 'checkbox' ? e.target.checked : undefined;
+    const checked = 'checked' in e.target ? e.target.checked : undefined;
     setFormData(prev => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value
@@ -343,8 +376,11 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
   const handleTechDataChange = (idx: number, lang: Language, value: string) => {
     setFormData(prev => {
       const next = [...(prev.technicalData || [])];
-      // @ts-ignore
-      const currentVal = next[idx].value as MultiLingualString;
+      const current = next[idx].value;
+      const currentVal: MultiLingualString =
+        typeof current === 'string'
+          ? { ...DEFAULT_MULTILINGUAL, de: current }
+          : { ...DEFAULT_MULTILINGUAL, ...(current ?? {}) };
       next[idx] = { ...next[idx], value: { ...currentVal, [lang]: value } };
       return { ...prev, technicalData: next };
     });
@@ -528,7 +564,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
       }
 
       const updatedSpecs = DEFAULT_SPECS.map(spec => {
-        const found = formData.technicalData?.find((it: any) => it.labelKey === spec.labelKey || (it.label?.en && it.label.en === (translations.en as any)[spec.labelKey]));
+        const found = formData.technicalData?.find((it) => it.labelKey === spec.labelKey || (it.label?.en && it.label.en === translationLookup('en', spec.labelKey)));
         return {
           ...spec,
           value: found?.value || spec.value
@@ -662,6 +698,71 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
 
   const handleResyncCancel = () => {
     resyncAbort?.abort();
+  };
+
+  /**
+   * On-demand full-form auto-translation (issue #16): the automotive
+   * dictionary first, then the translation service for any unmapped or
+   * custom values — filling the EMPTY en/ar slots of the detailed
+   * description, technical data, specs and features. Text the admin already
+   * typed is never overwritten; the car title is `verbatim` by decree
+   * (ml-contract.ts) and never translated. Nothing is persisted here — the
+   * filled fields come back to the form for review before saving.
+   */
+  const handleAutoTranslate = async () => {
+    setAutoTranslating(true);
+    setAutoStatus(null);
+    try {
+      const res = await fetch('/api/admin/cars/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const filled = data.car as Car;
+
+      const fillMl = (
+        target: string | MultiLingualString | undefined,
+        source: string | MultiLingualString | undefined,
+      ): string | MultiLingualString | undefined => {
+        if (target == null) return source ?? target;
+        if (typeof target === 'string') return target;
+        const s = source != null && typeof source === 'object' ? source : undefined;
+        return {
+          ...DEFAULT_MULTILINGUAL,
+          ...target,
+          en: target.en || s?.en || '',
+          ar: target.ar || s?.ar || '',
+        };
+      };
+      const fillRow = <T extends CarSpec | CarTechnicalData>(target: T, source: T | undefined): T => ({
+        ...target,
+        ...(target.value != null ? { value: fillMl(target.value, source?.value) } : {}),
+        ...(target.label ? { label: fillMl(target.label, source?.label) as MultiLingualString } : {}),
+      });
+
+      setFormData(prev => ({
+        ...prev,
+        brand: fillMl(prev.brand, filled.brand),
+        model: fillMl(prev.model, filled.model),
+        description: fillMl(prev.description, filled.description),
+        specs: (prev.specs ?? []).map((s, i) => fillRow(s, filled.specs?.[i])),
+        technicalData: (prev.technicalData ?? []).map((r, i) => fillRow(r, filled.technicalData?.[i])),
+        features: (prev.features ?? []).map((f, i) => (fillMl(f, filled.features?.[i]) ?? f)),
+        untranslated: filled.untranslated,
+        translationFailed: filled.translationFailed,
+      }));
+
+      setAutoStatus({
+        type: data.translationFailed ? 'error' : 'success',
+        message: t(data.translationFailed ? 'admin.form.autoTranslatePartial' : 'admin.form.autoTranslateDone'),
+      });
+    } catch {
+      setAutoStatus({ type: 'error', message: t('admin.form.autoTranslateFailed') });
+    } finally {
+      setAutoTranslating(false);
+    }
   };
 
   const renderMultilingualField = (label: string, field: keyof Car, isTextArea = false, required = false, verbatim = false) => (
@@ -930,7 +1031,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
           </div>
 
           <div className="admin-tech-table">
-            {(formData.technicalData || []).map((item: any, idx) => {
+            {(formData.technicalData || []).map((item: CarTechnicalData, idx: number) => {
               const standardProp = STANDARD_TECH_PROPS.find(p => p.key === item.labelKey);
 
               return (
@@ -944,7 +1045,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
                     <div key={lang} className="admin-tech-row__cell">
                       <span className="admin-tech-row__lang-tag" aria-hidden="true">{lang}</span>
                       <AutoExpandingTextarea
-                        value={item.value?.[lang] || ''}
+                        value={mlSlot(item.value, lang)}
                         onChange={(val: string) => handleTechDataChange(idx, lang, val)}
                         placeholder={t('admin.form.valuePlaceholder').replace('{lang}', lang.toUpperCase())}
                         className="admin-textarea"
@@ -997,6 +1098,27 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
         <div className="admin-form__section-body" id="section-description">
           {renderMultilingualField(t('admin.form.detailedDescription'), 'description', true)}
         </div>
+      </div>
+
+      <div className="admin-form__translate">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={handleAutoTranslate}
+          disabled={loading || uploading || autoTranslating}
+        >
+          <FontAwesomeIcon icon={faLanguage} spin={autoTranslating} />
+          {autoTranslating ? t('admin.form.autoTranslating') : t('admin.form.autoTranslate')}
+        </button>
+        {autoStatus && (
+          <p
+            className={`admin-import__status ${autoStatus.type === 'success' ? 'admin-import__status--success' : 'admin-import__status--error'}`}
+            role={autoStatus.type === 'error' ? 'alert' : 'status'}
+          >
+            <FontAwesomeIcon icon={autoStatus.type === 'success' ? faCircleCheck : faTriangleExclamation} />
+            {autoStatus.message}
+          </p>
+        )}
       </div>
 
       <div className="admin-form__footer">

@@ -24,6 +24,7 @@
 import type { Car, CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
 import type { GermanOnlyFields } from '@/lib/opencode';
 import { translateFields } from '@/lib/opencode';
+import { applyAutomotiveDictionary } from '@/lib/automotive-dictionary';
 import { collectUntranslated, finalizeFieldContract, guardTranslation } from '@/lib/import-pipeline';
 import { fillMissingMl, needsMlTranslation } from '@/lib/ml-contract';
 
@@ -150,15 +151,21 @@ function fillCarFromFields(car: Car, filled: GermanOnlyFields, translationFailed
 export async function translateCarFields(car: Car, options: TranslateCarOptions = {}): Promise<TranslateCarResult> {
   const translate = options.translate ?? translateFields;
   const warnings: string[] = [];
-  const source = fieldsOf(car, true);
+  // Dictionary / static mapping (issue #16): known automotive enum values
+  // (fuel, transmission, condition, category …) get their standard en/ar
+  // terms immediately — no service roundtrip, consistent terminology. Only
+  // EMPTY slots are filled, so admin-typed text is never touched.
+  const seeded = applyAutomotiveDictionary(car);
+  const source = fieldsOf(seeded, true);
 
   let filled: GermanOnlyFields;
   let translationFailed = false;
   let translationRan = false;
 
-  if (!hasLexicalGap(car)) {
-    // Nothing to ask the model — universal values are filled verbatim and
-    // every lexical slot is already complete.
+  if (!hasLexicalGap(seeded)) {
+    // Nothing to ask the model — universal values are filled verbatim, the
+    // dictionary covers the known enum values, and every remaining lexical
+    // slot is already complete.
     filled = finalizeFieldContract(source);
   } else {
     translationRan = true;
@@ -189,7 +196,9 @@ export async function translateCarFields(car: Car, options: TranslateCarOptions 
     }
   }
 
-  const provisional = fillCarFromFields(car, filled, translationFailed);
+  // Merged onto the dictionary-seeded car so the standard enum terms survive
+  // regardless of what the service returned (fill-only — admin text kept).
+  const provisional = fillCarFromFields(seeded, filled, translationFailed);
   const untranslated = collectUntranslated(fieldsOf(provisional, false));
   return {
     car: { ...provisional, untranslated },

@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 80",
-    "lint": "eslint"
+    "lint": "eslint",
+    "deploy:rebuild": "bash server.sh rebuild",
+    "deploy:down": "bash server.sh down"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^7.2.0",
