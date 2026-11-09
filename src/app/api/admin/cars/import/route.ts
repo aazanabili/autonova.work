@@ -140,7 +140,9 @@ async function runImport(opts: {
   } catch (err) {
     if (signal.aborted) throw new Error('cancelled');
     translationError = err instanceof Error ? err.message : 'translation failed';
-    console.warn(`[import ${importId}] translation failed: ${translationError} — keeping German-only values`);
+    // Error logging (issue #14): a failure of the translation service must be
+    // visible in the server log, not only in the streamed import events.
+    console.error(`[import ${importId}] translation failed: ${translationError} — keeping German-only values`);
   }
 
   // ─── Step 5: populate the form fields + persist the result artifact ───

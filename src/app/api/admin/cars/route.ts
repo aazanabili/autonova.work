@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { isAuthenticated } from '@/lib/auth';
 import { getAllCars, saveCar, deleteCar, finalizeCarDirectory } from '@/lib/cars-db';
+import { translateCarFields } from '@/lib/translate-car';
 import { Car, MultiLingualString } from '@/types';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -18,6 +19,27 @@ function resolveCarTitle(car: Car): string {
   if (typeof car.title === 'string') return car.title.trim();
   const ml = car.title as MultiLingualString | undefined;
   return (ml?.en || ml?.de || ml?.ar || '').trim();
+}
+
+/**
+ * Automatic translation of the fields the admin left empty (the `en` / `ar`
+ * slots of the description and specifications) — the same service and
+ * contract guard the sync and link-import paths use. Best-effort by design:
+ * a failing translation service is logged and recorded on the car
+ * (`translationFailed` / `untranslated`) but never blocks the save.
+ */
+async function translateBeforeSave(car: Car): Promise<Car> {
+  try {
+    const { car: translated } = await translateCarFields(car);
+    return translated;
+  } catch (err) {
+    // translateCarFields is best-effort itself; this only catches programmer
+    // errors — a translation bug must never reject a save.
+    console.error(
+      `[admin/cars] automatic translation error for "${car.id}": ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return car;
+  }
 }
 
 export async function GET() {
@@ -53,7 +75,11 @@ export async function POST(request: Request) {
       finalizeCarDirectory(car, previousId);
     }
 
-    const success = saveCar(car);
+    // The manual save path triggers the automatic translation (issue #14):
+    // missing en/ar description + specification text is generated before the
+    // record is written. The title and universal values stay untranslated.
+    const translatedCar = await translateBeforeSave(car);
+    const success = saveCar(translatedCar);
     if (success) {
       // Best-effort: clean up the import temp dir if one was passed in.
       if (importId && /^[0-9a-f-]{36}$/i.test(importId)) {
@@ -65,7 +91,7 @@ export async function POST(request: Request) {
         revalidatePath(`/cars/${previousId}`);
       }
       revalidatePath('/sitemap.xml');
-      return NextResponse.json({ success: true, car });
+      return NextResponse.json({ success: true, car: translatedCar });
     } else {
       return NextResponse.json({ error: 'Failed to save car' }, { status: 500 });
     }
@@ -100,7 +126,11 @@ export async function PUT(request: Request) {
       finalizeCarDirectory(updatedCar, previousId);
     }
 
-    const success = saveCar(updatedCar);
+    // Editing triggers the same automatic translation as creating (issue
+    // #14): empty en/ar description + specification slots are filled, admin
+    // text is never overwritten.
+    const translatedCar = await translateBeforeSave(updatedCar);
+    const success = saveCar(translatedCar);
     if (success) {
       revalidatePath('/cars');
       revalidatePath(`/cars/${updatedCar.id}`);
@@ -108,7 +138,7 @@ export async function PUT(request: Request) {
         revalidatePath(`/cars/${previousId}`);
       }
       revalidatePath('/sitemap.xml');
-      return NextResponse.json({ success: true, car: updatedCar });
+      return NextResponse.json({ success: true, car: translatedCar });
     } else {
       return NextResponse.json({ error: 'Failed to update car' }, { status: 500 });
     }
