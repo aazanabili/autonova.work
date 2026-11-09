@@ -19,13 +19,15 @@ kleinanzeigen seller link  ──►  sync engine  ──►  public/uploads/car
 2. [Quick start](#quick-start)
 3. [Environment variables](#environment-variables)
 4. [The kleinanzeigen mirror](#the-kleinanzeigen-mirror)
-5. [Storage layout](#storage-layout)
-6. [Admin panel](#admin-panel)
-7. [server.sh — running it for real](#serversh--running-it-for-real)
-8. [Running on WSL](#running-on-wsl)
-9. [Troubleshooting](#troubleshooting)
-10. [Deployment (VPS)](#deployment-vps)
-11. [Quick reference](#quick-reference)
+5. [Translation (DE → EN/AR)](#translation-de--enar)
+6. [Storage layout](#storage-layout)
+7. [Admin panel](#admin-panel)
+8. [server.sh — running it for real](#serversh--running-it-for-real)
+9. [Running on WSL](#running-on-wsl)
+10. [Troubleshooting](#troubleshooting)
+11. [Deployment (VPS)](#deployment-vps)
+12. [Tests & CI](#tests--ci)
+13. [Quick reference](#quick-reference)
 
 ---
 
@@ -66,7 +68,7 @@ Copy `.env.example` → `.env`. Nothing here is optional except where marked.
 | Variable | Purpose |
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL used by metadata, `sitemap.xml` and `robots.txt` |
-| `ADMIN_SECRET` | HMAC key that signs admin session tokens — changing it logs everyone out |
+| `ADMIN_SECRET` | HMAC key that signs admin session tokens — changing it logs everyone out. Also the key for the external-cron signature of the [automatic sync](#automatic-sync-1000--1700). |
 | `ADMIN_PASSWORD` | Initial admin password (only used until a password is stored) |
 | `ADMIN_RESET_WORD` | Recovery keyword: typing it in the password field resets the password |
 | `ADMIN_RESET_PASSWORD` | The password that recovery keyword restores |
@@ -91,6 +93,25 @@ car is flagged for a later retry.
 
 The link is parsed, not trusted: the engine re-builds the URL from the `userId` it extracts and
 only walks `/s-bestandsliste.html`, so no arbitrary host is ever fetched.
+
+### Automatic sync (10:00 & 17:00)
+
+The mirror also runs itself: twice a day, at **10:00 and 17:00 Europe/Berlin** (explicit time
+zone, so the DST shifts never skip or double a run). The schedule is driven by an in-process
+clock that works whenever the Node server is resident (`next start`, PM2). For serverless
+deployments an external cron can poke the same engine instead:
+
+```
+POST /api/admin/cars/sync/scheduled
+x-sync-timestamp: <unix millis>
+x-sync-signature: HMAC-SHA256("v1.<timestamp>") hex, keyed with ADMIN_SECRET
+```
+
+The signature is verified in constant time with a 5-minute replay window. `GET` on the same
+path returns the schedule (no secrets) for cron setup checks.
+
+A **kill switch** in the admin panel stops the automatic runs only — the manual button keeps
+working. The setting survives restarts and is on by default.
 
 ### What the plan decides
 
@@ -151,6 +172,31 @@ served publicly.
 
 ---
 
+## Translation (DE → EN/AR)
+
+Every German field is translated to English and Arabic automatically — on sync, on single-ad
+import, and on manual save in the admin form. Two layers, in order:
+
+1. **Automotive dictionary** (`src/lib/automotive-dictionary.ts`) — standard terms for fuel,
+   transmission, condition, category and drive, mapped to canonical DE/EN/AR wording. In the
+   default `fill` mode only **empty** EN/AR slots are filled and admin-typed text is never
+   overwritten. Everything the dictionary does not recognise goes to the translation service.
+2. **Translation service** (`OPENCODE_GO_*`) — the remaining fields (description, technical
+   data, custom values) under a contract guard.
+
+Rules that hold everywhere:
+
+- The car **title is never translated** (kept verbatim).
+- Text the admin already typed is never overwritten.
+- If translation fails, the German text is published as-is and the gap is flagged for a later
+  retry — never a silent mirror.
+
+The admin form also has an **Auto-Translate All Fields (DE ➔ EN / AR)** button
+(`POST /api/admin/cars/translate`): it runs the same pipeline on the **unpersisted** draft and
+returns the filled fields for review — nothing is saved until the admin saves.
+
+---
+
 ## Storage layout
 
 ```
@@ -178,6 +224,10 @@ app does not open them and `better-sqlite3` is not a dependency — ignore or de
 Static site content (services, gallery, contact details) lives in code:
 `src/lib/constants.ts`. Only cars and the admin password are managed from the panel.
 
+The car catalogue (`/cars`, `/cars/[id]`) and `sitemap.xml` are rendered from live data on every
+request (`revalidate = 0`) — no ISR snapshot — so a car added, edited or deleted in the panel is
+visible immediately, without a rebuild.
+
 ---
 
 ## Admin panel
@@ -185,7 +235,7 @@ Static site content (services, gallery, contact details) lives in code:
 | Path | Purpose |
 |---|---|
 | `/admin/login` | Login; a password field also accepts `ADMIN_RESET_WORD` |
-| `/admin` | Fleet list + add/edit/delete + import from a single ad + kleinanzeigen sync + password change |
+| `/admin` | Fleet list + add/edit/delete + import from a single ad + kleinanzeigen sync (manual & scheduled, with an auto-sync kill switch) + Auto-Translate + password change |
 
 Sessions are HMAC-signed tokens (HttpOnly cookie, `ADMIN_SECRET`), and login is rate-limited to
 5 failed attempts per IP per 15 minutes (`429`).
@@ -207,10 +257,14 @@ chmod +x server.sh
 | `start` | Starts (or restarts, never duplicates) the PM2 process |
 | `stop` | Stops it |
 | `restart` | Restarts it with the current environment |
+| `rebuild` | Deletes `.next`, frozen install, build, restart |
+| `down` | Stops and removes the PM2 process (data is kept), clears the recorded port |
 | `status` | PM2 status |
 | `logs` | Live logs |
-| `deploy` | `git pull --ff-only` → install → build → restart |
+| `deploy` | `git pull --ff-only` → frozen install → build → restart |
 | `setup` | First-time provisioning |
+
+`rebuild` and `down` also have package scripts: `pnpm deploy:rebuild` and `pnpm deploy:down`.
 
 `PORT` is configurable (default `80`):
 
@@ -351,6 +405,24 @@ pm2 logs autonova
 
 ---
 
+## Tests & CI
+
+Regression tests are dependency-free Node scripts (no framework) that exercise the real
+modules with only the third-party APIs faked:
+
+```bash
+node scripts/test-translation-fill.ts    # auto-translation trigger + dictionary rules
+node scripts/test-image-ownership.ts     # photo-ownership rule (real kleinanzeigen fixture)
+```
+
+Pull requests to `master` are validated by GitHub Actions (`.github/workflows/ci.yml`), which
+mirrors the `server.sh deploy` pipeline: `pnpm install --frozen-lockfile` → `pnpm build`, plus
+lint (non-blocking, diagnostics only) and `pnpm test --if-present` (a no-op until a `test`
+script exists). To make a failing check block the merge, mark the workflow as a required status
+check in the branch protection rules for `master`.
+
+---
+
 ## Quick reference
 
 | Task | Command |
@@ -358,9 +430,13 @@ pm2 logs autonova
 | Dev server (3000) | `pnpm dev` |
 | Production build | `pnpm build` |
 | Lint | `pnpm lint` |
+| Regression tests | `node scripts/test-translation-fill.ts`, `node scripts/test-image-ownership.ts` |
 | Start via PM2 | `./server.sh start` |
 | Unprivileged port | `PORT=3000 ./server.sh start` |
 | Deploy | `./server.sh deploy` |
+| Clean rebuild | `pnpm deploy:rebuild` |
+| Stop & remove app | `pnpm deploy:down` |
 | First-time setup | `./server.sh setup` |
 | Admin panel | `/admin` |
 | Sync with kleinanzeigen | `/admin` → Sync |
+| Auto-Translate All Fields | `/admin` → car form → Auto-Translate |
