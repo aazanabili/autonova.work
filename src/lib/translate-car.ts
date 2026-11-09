@@ -40,7 +40,13 @@ export interface TranslateCarOptions {
 
 export interface TranslateCarResult {
   car: Car;
-  /** True when the translation service failed or a critical field was rejected. */
+  /**
+   * True when the car still needs translation after this round: the service
+   * failed, or ANY lexical slot (description, brand/model, specs, technical
+   * data, features) is still missing `en` or `ar` (issue #20). This flag is
+   * what makes the sync repair pass retry the car later — a partial round
+   * must never look "done".
+   */
   translationFailed: boolean;
   /** True when the translation service was actually called. */
   translationRan: boolean;
@@ -177,10 +183,10 @@ export async function translateCarFields(car: Car, options: TranslateCarOptions 
       const guarded = guardTranslation(source, translated);
       filled = guarded.fields;
       warnings.push(...guarded.warnings);
-      // Same rule as the sync path: only CRITICAL rejections mark the car as
-      // still needing translation.
-      const criticalRejections = guarded.rejected.filter((r) => /^(title|description|brand|model)\./.test(r));
-      translationFailed = criticalRejections.length > 0;
+      // Every rejected slot (critical or not) leaves a gap in `untranslated`
+      // below, and the gap list decides the final `translationFailed` — a
+      // partial round must mark the car for repair (issue #20).
+      translationFailed = false;
     } catch (err) {
       if (options.signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
       const message = err instanceof Error ? err.message : String(err);
@@ -200,9 +206,14 @@ export async function translateCarFields(car: Car, options: TranslateCarOptions 
   // regardless of what the service returned (fill-only — admin text kept).
   const provisional = fillCarFromFields(seeded, filled, translationFailed);
   const untranslated = collectUntranslated(fieldsOf(provisional, false));
+  // A round that left ANY gap is not done (issue #20): specs, technical data
+  // and feature gaps used to be recorded but never marked the car as needing
+  // another round — the sync repair pass ignored them forever. The gap list
+  // is the single source of truth: zero gaps ⇔ translation complete.
+  const needsRepair = translationFailed || untranslated.length > 0;
   return {
-    car: { ...provisional, untranslated },
-    translationFailed,
+    car: { ...provisional, translationFailed: needsRepair, untranslated },
+    translationFailed: needsRepair,
     translationRan,
     warnings,
   };

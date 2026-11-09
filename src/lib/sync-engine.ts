@@ -62,7 +62,7 @@ import {
   slugify,
   uniqueSlug,
 } from '@/lib/import-pipeline';
-import { isSilentMirror } from '@/lib/ml-contract';
+import { needsTranslationRepair } from '@/lib/ml-contract';
 import { dedupeImageUrls, imageIdentity } from '@/lib/image-ownership';
 import type { Car, MultiLingualString } from '@/types';
 
@@ -675,24 +675,9 @@ function fieldsFromCar(car: Car, german: GermanOnlyFields): GermanOnlyFields {
   };
 }
 
-/** Legacy "silent mirror" detector — see ml-contract.ts. */
-function hasSilentMirror(car: Car): boolean {
-  // `car.title` is deliberately NOT checked: the title is `verbatim` by
-  // decree (`verbatimTitle`) — German in all three slots IS the correct
-  // state, and flagging it would send every car through the translation AI
-  // on every run looking for a gap that must never exist.
-  const slots: (string | MultiLingualString | undefined)[] = [car.description, car.brand, car.model];
-  for (const f of car.features ?? []) slots.push(f);
-  for (const s of car.specs ?? []) {
-    slots.push(s.value);
-    if (s.label) slots.push(s.label);
-  }
-  for (const t of car.technicalData ?? []) {
-    slots.push(t.value);
-    if (t.label) slots.push(t.label);
-  }
-  return slots.some(isSilentMirror);
-}
+// The translation-repair decision (`needsTranslationRepair`) lives in
+// ml-contract.ts — the translation contract owns "does this car still need
+// a translation round" (issue #20).
 
 /**
  * True when the German source content of `existing` is semantically the same
@@ -806,13 +791,10 @@ async function buildCar(
       // guard-cleared seeded slot is restored here).
       finalFields = applyAutomotiveDictionary(guarded.fields, 'enforce');
       warnings.push(...guarded.warnings);
-      // Only the CRITICAL fields decide whether the car needs another
-      // translation round. A single short feature label that the guard kept
-      // in German must not send the whole car through the AI again.
-      const criticalRejections = guarded.rejected.filter(
-        r => /^(title|description|brand|model)\./.test(r),
-      );
-      translationComplete = criticalRejections.length === 0;
+      // ANY rejected slot marks the car as still needing translation (issue
+      // #20): specs, technical data and feature gaps used to be ignored here,
+      // so those bilingual fields stayed empty or untranslated forever.
+      translationComplete = guarded.rejected.length === 0;
     } catch (err) {
       if (signal?.aborted) throw new Error('cancelled');
       warnings.push(
@@ -832,6 +814,9 @@ async function buildCar(
     }
   }
   const untranslated = collectUntranslated(finalFields);
+  // Zero gaps is the single definition of "translation complete" (issue #20):
+  // in every branch a remaining gap must flag the car for the repair pass.
+  if (untranslated.length > 0) translationComplete = false;
 
   const titleDe = finalFields.title?.de || listing.title;
   const price = formatPrice(finalFields.price || listing.price);
@@ -1122,13 +1107,13 @@ export async function runSyncJob(jobId: string, signal: AbortSignal): Promise<vo
               existing.sourceHash === fields.hash ||
               germanContentUnchanged(existing, fields.germanFields, listing)),
         );
-        // Translation repair: a failed round, a CRITICAL gap the contract
-        // recorded, or a legacy "silent mirror" (German copied into en/ar —
-        // those records LOOK translated but are not).
-        const criticalGap = (existing?.untranslated ?? []).some(k => /^(title|description|brand|model)\./.test(k));
-        const translationMissing = Boolean(
-          existing && (existing.translationFailed || criticalGap || hasSilentMirror(existing)),
-        );
+        // Translation repair (issue #20): a failed round, ANY gap the
+        // contract recorded — specs, technical data and features included;
+        // they used to be excluded here ("only the CRITICAL fields decide")
+        // and stayed empty or untranslated through every later sync — or a
+        // legacy "silent mirror" (German copied into en/ar — those records
+        // LOOK translated but are not).
+        const translationMissing = Boolean(existing && needsTranslationRepair(existing));
         // Image repair (invariant I2): the link is the authority. If the
         // current extraction sees a different owned gallery than the one on
         // record — or a previous run recorded a gap — the gallery is rebuilt
