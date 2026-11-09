@@ -9,7 +9,9 @@ import WhatsAppButton from '@/components/WhatsAppButton';
 import AnimationInitializer from '@/components/AnimationInitializer';
 import CarDetailClient from '@/components/CarDetailClient';
 
-export const revalidate = 900;
+// Car detail pages are admin-mutable too — an edit must show on the next
+// request and a deleted car must 404 on the next request. See /cars/page.tsx.
+export const revalidate = 0;
 
 export async function generateStaticParams() {
   const cars = getCars();

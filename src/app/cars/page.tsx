@@ -13,7 +13,13 @@ type Props = {
   searchParams: { [key: string]: string | string[] | undefined };
 };
 
-export const revalidate = 900;
+// The car catalogue is admin-mutable: every add/edit/delete in the admin
+// panel must be visible on the next request ("immediately", per product
+// expectation). An ISR window here served stale inventories, and cached
+// copies cannot be reliably purged (see /sitemap.xml), so this route
+// renders from disk on every request. The inventory is a handful of small
+// JSON files — the cost is negligible.
+export const revalidate = 0;
 
 export async function generateMetadata(
   { params, searchParams }: Props,
