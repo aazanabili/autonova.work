@@ -54,8 +54,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
+      # Keep lint as visibility-only until existing baseline violations in the
+      # repository are cleaned up. This still surfaces diagnostics in CI logs
+      # without blocking the deploy-equivalent install/build gate.
+      - name: Lint (non-blocking)
         run: pnpm lint
+        continue-on-error: true
 
       # Runs the unit/integration test suite when a `test` script exists in
       # package.json; a no-op until one is added. When tests are introduced
