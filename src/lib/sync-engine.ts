@@ -803,6 +803,11 @@ async function buildCar(
       warnings.push(
         `translation failed: ${err instanceof Error ? err.message : String(err)} — German kept`,
       );
+      // Error logging (issue #14): a failure of the translation service must
+      // be visible in the server log, not only in the job journal.
+      console.error(
+        `[sync:${listing.externalId}] translation failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
       // The translation contract: language-neutral values stay verbatim, every
       // lexical slot keeps German with EMPTY en/ar — shown behind the explicit
       // "original from the seller" badge instead of a silent German mirror.

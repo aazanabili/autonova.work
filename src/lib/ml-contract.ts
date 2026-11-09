@@ -82,6 +82,62 @@ export function verbatimTitle(de: string | undefined): MultiLingualString {
   return { de: text, en: text, ar: text };
 }
 
+/**
+ * Fills ONLY the empty `en` / `ar` slots of `target` from a translated
+ * `source` — the merge rule for the manual save path (admin form), where the
+ * admin may already have typed some languages by hand. Text the admin typed
+ * is NEVER overwritten, `de` always stays the target's, and language-neutral
+ * values bypass translation entirely (the same string is correct in every
+ * language — the model's output is ignored so units/codes can never be
+ * converted). A slot without German source text is left untouched: there is
+ * nothing to translate from.
+ *
+ * A bare-string `source` is treated as an English translation (the same rule
+ * `mergeTranslation` applies to model output).
+ */
+export function fillMissingMl(
+  target: string | MultiLingualString,
+  source: string | MultiLingualString | undefined,
+): MultiLingualString {
+  // Legacy plain strings are language-neutral by definition (see
+  // `classifySlot`) — the same text is correct in every language.
+  if (typeof target === 'string') return { de: target, en: target, ar: target };
+  const t: MultiLingualString = { de: target.de ?? '', en: target.en ?? '', ar: target.ar ?? '' };
+  const de = String(t.de ?? '');
+  if (!de.trim()) return t;
+  const s: MultiLingualString | undefined = source == null
+    ? undefined
+    : typeof source === 'string'
+      ? { de: '', en: source, ar: '' }
+      : source;
+  const keepOr = (own: string, fill: string): string => (own.trim() ? own : fill);
+  if (isLanguageNeutral(de)) {
+    // Universal value — verbatim in every language, never translated.
+    return { de: t.de, en: keepOr(t.en, de), ar: keepOr(t.ar, de) };
+  }
+  return {
+    de: t.de,
+    en: keepOr(t.en, String(s?.en ?? '')),
+    ar: keepOr(t.ar, String(s?.ar ?? '')),
+  };
+}
+
+/**
+ * True when a slot still needs the translation service: German source text,
+ * a LEXICAL (translatable) value, and a missing `en` or `ar` slot. This is
+ * the trigger gate for the automatic translation — the car title is
+ * deliberately excluded (`verbatim` by decree), language-neutral values need
+ * no service (they are filled verbatim by `fillMissingMl`), and legacy
+ * plain-string slots are `verbatim` by definition (see `classifySlot`) and
+ * never translated.
+ */
+export function needsMlTranslation(value: string | MultiLingualString | undefined): boolean {
+  if (value == null || typeof value === 'string') return false;
+  const de = deOf(value);
+  if (!de || isLanguageNeutral(de)) return false;
+  return !String(value.en ?? '').trim() || !String(value.ar ?? '').trim();
+}
+
 /** Classify one multilingual slot per the contract above. */
 export function classifySlot(value: string | MultiLingualString | undefined): SlotStatus {
   const de = deOf(value);

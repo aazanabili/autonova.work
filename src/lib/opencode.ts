@@ -22,7 +22,7 @@
  */
 
 import { randomUUID } from 'crypto';
-import { CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
+import type { CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
 import { pairRows, type PairableRow } from '@/lib/ml-contract';
 import { imageIdentity } from '@/lib/image-ownership';
 
@@ -532,7 +532,12 @@ export async function translateFields(fields: GermanOnlyFields, options: Transla
       if (!retryable) throw err;
     }
   }
-  throw lastError ?? new Error('No OpenCode Go model succeeded for translation');
+  const finalError = lastError ?? new Error('No OpenCode Go model succeeded for translation');
+  // Error logging (issue #14): every failure of the third-party translation
+  // API must be visible in the server log — silent failures left the car
+  // cards without en/ar text.
+  console.error(`[opencode:translate] translation failed entirely: ${finalError.message}`);
+  throw finalError;
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number, externalSignal?: AbortSignal): Promise<Response> {
