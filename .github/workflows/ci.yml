@@ -1,0 +1,72 @@
+# PR validation CI — simulates the `./server.sh deploy` pipeline
+# (install -> build) before a pull request can be merged, so a broken
+# build or runtime error is caught before it reaches the production VPS.
+#
+# server.sh deploy runs: git pull --ff-only -> pnpm install --frozen-lockfile
+#                        -> pnpm build -> restart
+# This workflow reproduces those steps (minus git pull/restart, which are
+# deployment-only) and adds lint + tests as extra quality gates.
+#
+# To block merging on failure, mark this workflow's checks as required in
+# the repository branch protection rules for `master` (Settings ->
+# Branches -> Branch protection). GitHub only blocks merges on failing
+# checks when a required status check is configured there.
+
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - master
+
+# Least privilege: the workflow only needs to read the repository.
+permissions:
+  contents: read
+
+# New pushes to the same PR supersede in-flight runs.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Install, lint, test & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Installs the pnpm version pinned by "packageManager" in package.json
+      # (pnpm@10.33.0), the same one `server.sh deploy` uses.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      # Node 20 matches `server.sh setup` (Node.js 20.x) and Next.js 16's
+      # engines requirement (>=20.9.0).
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      # Mirrors the `install` step of `server.sh deploy`.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Keep lint as visibility-only until existing baseline violations in the
+      # repository are cleaned up. This still surfaces diagnostics in CI logs
+      # without blocking the deploy-equivalent install/build gate.
+      - name: Lint (non-blocking)
+        run: pnpm lint
+        continue-on-error: true
+
+      # Runs the unit/integration test suite when a `test` script exists in
+      # package.json; a no-op until one is added. When tests are introduced
+      # they automatically gate the PR through this same step.
+      - name: Test
+        run: pnpm test --if-present
+
+      # Mirrors the `build` step of `server.sh deploy`.
+      - name: Build
+        run: pnpm build
