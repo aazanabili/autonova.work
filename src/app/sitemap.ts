@@ -1,6 +1,14 @@
 import { MetadataRoute } from 'next';
 import { getCars } from '@/lib/cars-db';
 
+// The sitemap mirrors the car inventory, which the admin panel mutates.
+// Without a time-based revalidation this metadata route is prerendered
+// ONCE (`initialRevalidateSeconds: false`) and `revalidatePath('/sitemap.xml')`
+// does not invalidate metadata-route cache entries — the published sitemap
+// then keeps listing deleted cars and old slugs indefinitely. Rendering on
+// every request keeps it in lockstep with the inventory.
+export const revalidate = 0;
+
 const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
 
 // Safe URL builder — returns null if the path is clearly broken
