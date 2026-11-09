@@ -1,5 +1,4 @@
 import { Metadata, ResolvingMetadata } from 'next';
-import dynamic from 'next/dynamic';
 import CarsSection from '@/components/CarsSection';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -13,7 +12,12 @@ type Props = {
   searchParams: { [key: string]: string | string[] | undefined };
 };
 
-export const revalidate = 900;
+// The inventory is a live local store (public/uploads/cars) that several
+// write paths update (admin CRUD, sync engine apply). The listing must
+// never serve a cached render: a 15-minute ISR window (and any shared cache
+// it feeds) is exactly why cars added or edited in the admin panel stayed
+// invisible on the frontend. Render from the store on every request.
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(
   { params, searchParams }: Props,

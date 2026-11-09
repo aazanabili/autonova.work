@@ -9,12 +9,10 @@ import WhatsAppButton from '@/components/WhatsAppButton';
 import AnimationInitializer from '@/components/AnimationInitializer';
 import CarDetailClient from '@/components/CarDetailClient';
 
-export const revalidate = 900;
-
-export async function generateStaticParams() {
-  const cars = getCars();
-  return cars.map((car) => ({ id: car.id }));
-}
+// Same freshness contract as /cars: the detail page renders from the live
+// inventory store on every request — never from a cached render — so admin
+// edits are immediately visible (see src/app/cars/page.tsx).
+export const dynamic = 'force-dynamic';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
