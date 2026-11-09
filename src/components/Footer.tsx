@@ -1,6 +1,7 @@
 'use client';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import Link from 'next/link';
 import { faCar, faEnvelope, faMapMarkerAlt } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp, faInstagram } from '@fortawesome/free-brands-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -27,10 +28,10 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer-grid">
         <div className="footer-brand">
-          <a href="/" className="logo">
+          <Link href="/" className="logo">
             <FontAwesomeIcon icon={faCar} />
             AUTO<span>NOVA</span>
-          </a>
+          </Link>
           <p>{t('footer.desc')}</p>
           <div className="footer-social">
             <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" aria-label="WhatsApp">

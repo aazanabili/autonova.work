@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCar, faBars, faGlobe, faChevronDown, faMoon, faSun } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -30,7 +31,7 @@ export default function Navbar() {
     setLangDropdownOpen(false);
   };
 
-  const navItems = [
+  const navItems: Array<{ href: string; labelKey: string; isSpecial?: boolean }> = [
     { href: '/#home', labelKey: 'nav.home' },
     { href: '/cars', labelKey: 'nav.cars', isSpecial: true },
     { href: '/#services', labelKey: 'nav.services' },
@@ -41,10 +42,10 @@ export default function Navbar() {
   return (
     <nav className="navbar">
       <div className="nav-container">
-        <a href="/" className="logo">
+        <Link href="/" className="logo">
           <FontAwesomeIcon icon={faCar} />
           AUTO<span>NOVA</span>
-        </a>
+        </Link>
 
         <button 
           className="mobile-menu-btn" 
@@ -55,7 +56,7 @@ export default function Navbar() {
         </button>
 
         <ul className={`nav-menu ${mobileMenuOpen ? 'active' : ''}`}>
-          {navItems.map((item: any) => (
+          {navItems.map((item) => (
             <li key={item.href}>
               <a href={item.href} className={`nav-link ${item.isSpecial ? 'nav-link-special' : ''}`}>
                 {item.isSpecial && (

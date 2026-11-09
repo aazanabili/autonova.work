@@ -4,11 +4,13 @@ import { promises as fs } from 'fs';
 import crypto from 'crypto';
 import { isAuthenticated } from '@/lib/auth';
 import { discardCarDraft } from '@/lib/cars-db';
+import { applyAutomotiveDictionary } from '@/lib/automotive-dictionary';
 import { translateFields, GermanOnlyFields } from '@/lib/opencode';
 import { parseKleinanzeigenListing, parsedListingToFields, ParsedListing } from '@/lib/kleinanzeigen-parser';
 import {
   CAR_ID_REGEX,
   UUID_REGEX,
+  collectUntranslated,
   downloadImage,
   fetchListing,
   isValidHttpUrl,
@@ -121,28 +123,37 @@ async function runImport(opts: {
   if (signal.aborted) throw new Error('cancelled');
   console.log(`[import ${importId}] step 4: AI translation → result.json (best-effort)`);
   emit({ type: 'progress', step: 'translate', progress: 58, message: 'admin.import.progress.translate' });
-  let translated: GermanOnlyFields = baseFields;
+  // Dictionary / static mapping (issue #16): known automotive enum values get
+  // their standard en/ar terms immediately — consistent terminology and no
+  // API roundtrip when the dictionary is all the draft needs.
+  const seededFields = applyAutomotiveDictionary(baseFields);
+  let translated: GermanOnlyFields | undefined;
   let translationStatus: 'success' | 'failed' = 'failed';
   let translationError: string | undefined;
-  try {
-    translated = await translateFields(baseFields, {
-      signal,
-      // One stable OpenCode Go session per import run — required by the gateway
-      // and reused across retries so routing/prompt caching stay effective.
-      sessionId: importId,
-      onStatus: (status) => {
-        if (!signal.aborted) {
-          emit({ type: 'progress', step: 'translate', progress: 58, message: 'admin.import.progress.translate', detail: status });
-        }
-      },
-    });
+  if (collectUntranslated(seededFields).length === 0) {
+    // Nothing beyond the dictionary's standard terms was missing.
     translationStatus = 'success';
-  } catch (err) {
-    if (signal.aborted) throw new Error('cancelled');
-    translationError = err instanceof Error ? err.message : 'translation failed';
-    // Error logging (issue #14): a failure of the translation service must be
-    // visible in the server log, not only in the streamed import events.
-    console.error(`[import ${importId}] translation failed: ${translationError} — keeping German-only values`);
+  } else {
+    try {
+      translated = await translateFields(seededFields, {
+        signal,
+        // One stable OpenCode Go session per import run — required by the gateway
+        // and reused across retries so routing/prompt caching stay effective.
+        sessionId: importId,
+        onStatus: (status) => {
+          if (!signal.aborted) {
+            emit({ type: 'progress', step: 'translate', progress: 58, message: 'admin.import.progress.translate', detail: status });
+          }
+        },
+      });
+      translationStatus = 'success';
+    } catch (err) {
+      if (signal.aborted) throw new Error('cancelled');
+      translationError = err instanceof Error ? err.message : 'translation failed';
+      // Error logging (issue #14): a failure of the translation service must be
+      // visible in the server log, not only in the streamed import events.
+      console.error(`[import ${importId}] translation failed: ${translationError} — keeping German-only values`);
+    }
   }
 
   // ─── Step 5: populate the form fields + persist the result artifact ───
@@ -151,10 +162,12 @@ async function runImport(opts: {
   // Apply the same translation contract as the sync path: the guard merges the
   // model's rows back row-by-row (never mirroring German into en/ar), and a
   // failed translation ends as explicit `untranslated` slots, not fake text.
+  // The dictionary is enforced LAST so known enum values keep their standard
+  // terminology (`enforce` — this path holds machine text only).
   const finalFields: GermanOnlyFields =
-    translationStatus === 'success'
-      ? guardTranslation(baseFields, translated).fields
-      : finalizeFieldContract(baseFields);
+    translationStatus === 'success' && translated
+      ? applyAutomotiveDictionary(guardTranslation(seededFields, translated).fields, 'enforce')
+      : applyAutomotiveDictionary(finalizeFieldContract(seededFields), 'enforce');
 
   const resultFile: ImportResultFile = {
     parsed,

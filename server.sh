@@ -25,6 +25,8 @@ usage() {
   echo "  start       Start the application"
   echo "  stop        Stop the application"
   echo "  restart     Restart the application"
+  echo "  rebuild     Clean the build cache, rebuild from scratch, and restart"
+  echo "  down        Stop and remove the running app (data is kept)"
   echo "  status      Show application status"
   echo "  logs        Tail application logs (Ctrl+C to exit)"
   echo "  deploy      Pull latest code, rebuild, and restart"
@@ -92,6 +94,39 @@ case "$1" in
     echo "Restarting $APP_NAME..."
     pm2 restart "$APP_NAME" --update-env
     echo "$APP_NAME restarted."
+    ;;
+
+  rebuild)
+    echo "=== Rebuilding $APP_NAME from scratch ==="
+    echo ""
+    echo "Cleaning build cache..."
+    rm -rf .next
+
+    echo "Installing dependencies..."
+    pnpm install --frozen-lockfile
+
+    echo "Building..."
+    pnpm build
+
+    echo "Restarting..."
+    start_app
+
+    echo ""
+    echo "=== Rebuild complete! ==="
+    ;;
+
+  down)
+    echo "=== Stopping $APP_NAME ==="
+    if pm2 describe "$APP_NAME" > /dev/null 2>&1; then
+      pm2 delete "$APP_NAME"
+    else
+      echo "$APP_NAME is not running."
+    fi
+    # Drop the persisted process registration and the port record (orphaned
+    # state) so the next `start` recreates the app cleanly.
+    pm2 save > /dev/null 2>&1 || true
+    rm -f "$PORT_RECORD"
+    echo "$APP_NAME stopped and removed."
     ;;
 
   status)

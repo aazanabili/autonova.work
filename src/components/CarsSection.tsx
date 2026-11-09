@@ -50,7 +50,7 @@ export default function CarsSection({ initialCars }: { initialCars: Car[] }) {
         return prev > 0 ? prev - 1 : images.length - 1;
       }
     });
-  }, [lightboxCarId]);
+  }, [lightboxCarId, cars]);
 
   // Touch handlers for swiping
   const handleTouchStart = (e: React.TouchEvent) => {
