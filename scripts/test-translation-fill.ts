@@ -61,7 +61,7 @@ nodeModule.registerHooks({
 const { fillMissingMl, needsMlTranslation, verbatimTitle, isLanguageNeutral, needsTranslationRepair } = await import('../src/lib/ml-contract.ts');
 const { translateCarFields } = await import('../src/lib/translate-car.ts');
 const { lookupAutomotiveTerm, applyAutomotiveDictionary } = await import('../src/lib/automotive-dictionary.ts');
-type GermanOnlyFields = import('../src/lib/opencode.ts').GermanOnlyFields;
+type GermanOnlyFields = import('../src/lib/translation-service.ts').GermanOnlyFields;
 type Car = import('../src/types/index.ts').Car;
 
 let passed = 0;
