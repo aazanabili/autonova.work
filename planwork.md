@@ -12,8 +12,8 @@ Add a feature that lets an admin paste a `kleinanzeigen.de` URL and auto-fill th
 
 ## 1. Environment & Config
 - Create `.env` (gitignored by existing `*.env*` rule, except `.env.example`) with:
-  - `OPENCODE_GO_BASE_URL=https://opencode.ai/zen/go/v1`
-  - `OPENCODE_GO_API_KEY=your_opencode_go_api_key_here`
+  - `TRANSLATION_BASE_URL=https://opencode.ai/zen/go/v1` (legacy alias: `OPENCODE_GO_BASE_URL`)
+  - `TRANSLATION_API_KEY=your_translation_api_key_here` (legacy alias: `OPENCODE_GO_API_KEY`)
 - Mirror them in `.env.example` with empty placeholders.
 - New server-side wrapper `src/lib/opencode.ts` exporting `extractCarFromListing({ url, html, languageHint })` that returns a typed `Partial<Car>`:
   - Calls `{base}/chat/completions` (OpenAI-compatible — assumption, see Risks) with:

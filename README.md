@@ -72,9 +72,10 @@ Copy `.env.example` → `.env`. Nothing here is optional except where marked.
 | `ADMIN_PASSWORD` | Initial admin password (only used until a password is stored) |
 | `ADMIN_RESET_WORD` | Recovery keyword: typing it in the password field resets the password |
 | `ADMIN_RESET_PASSWORD` | The password that recovery keyword restores |
-| `OPENCODE_GO_BASE_URL` | Translation service endpoint (DE → EN/AR) |
-| `OPENCODE_GO_API_KEY` | Translation service key |
-| `OPENCODE_GO_MODEL` | Model used for translation |
+| `TRANSLATION_BASE_URL` | Translation service endpoint (DE → EN/AR). Legacy alias: `OPENCODE_GO_BASE_URL` |
+| `TRANSLATION_API_KEY` | Translation service key (server-side only, never logged). Legacy alias: `OPENCODE_GO_API_KEY` |
+| `TRANSLATION_MODEL` | Model used for translation (default `mimo-v2.6-flash`). Legacy alias: `OPENCODE_GO_MODEL` |
+| `TRANSLATION_FALLBACK_MODELS` | Optional comma-separated fallback models for transient failures. Legacy alias: `OPENCODE_GO_FALLBACK_MODELS` |
 | `KLEINANZEIGEN_USER_ID` | Default seller id, so the admin can sync without pasting a link |
 
 If translation fails, the sync does **not** fail: the German text is published as-is and the
@@ -181,7 +182,7 @@ import, and on manual save in the admin form. Two layers, in order:
    transmission, condition, category and drive, mapped to canonical DE/EN/AR wording. In the
    default `fill` mode only **empty** EN/AR slots are filled and admin-typed text is never
    overwritten. Everything the dictionary does not recognise goes to the translation service.
-2. **Translation service** (`OPENCODE_GO_*`) — the remaining fields (description, technical
+2. **Translation service** (`TRANSLATION_*`, legacy `OPENCODE_GO_*`) — the remaining fields (description, technical
    data, custom values) under a contract guard.
 
 Rules that hold everywhere:
@@ -340,6 +341,18 @@ cars will be deleted — or press *Apply without deleting* and handle it later.
 **Cars are missing from the site**
 Check `data/sync-state.json` and `data/jobs/`: every run records what it saw, what it changed and
 what it removed. Deletion is permanent, so that job file is the only record of what went.
+
+**Translation fails with 401 "Invalid API Key"**
+Key and endpoint come from different Xiaomi MiMo plans and cannot be mixed (Xiaomi policy):
+pay-as-you-go keys (`sk-`) work only with `https://api.xiaomimimo.com/v1`; Token Plan keys
+(`tp-`/`ttp-`) work only with `token-plan-{cn,sgp,ams}.xiaomimimo.com`. Fix
+`TRANSLATION_API_KEY` and `TRANSLATION_BASE_URL` (legacy `OPENCODE_GO_*`) so the pair matches.
+Also note: Token Plan keys are restricted to coding tools and must not be used for this app
+backend — pay-as-you-go is the correct plan for this use.
+
+**Translation fails with 402 "insufficient_balance"**
+The pay-as-you-go balance is empty — top it up in the Xiaomi MiMo console. This error is never
+retried against fallback models.
 
 ---
 
