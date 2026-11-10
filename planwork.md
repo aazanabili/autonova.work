@@ -15,7 +15,7 @@ Add a feature that lets an admin paste a `kleinanzeigen.de` URL and auto-fill th
   - `TRANSLATION_BASE_URL=https://opencode.ai/zen/go/v1` (legacy alias: `OPENCODE_GO_BASE_URL`)
   - `TRANSLATION_API_KEY=your_translation_api_key_here` (legacy alias: `OPENCODE_GO_API_KEY`)
 - Mirror them in `.env.example` with empty placeholders.
-- New server-side wrapper `src/lib/opencode.ts` exporting `extractCarFromListing({ url, html, languageHint })` that returns a typed `Partial<Car>`:
+- New server-side wrapper `src/lib/translation-service.ts` exporting `extractCarFromListing({ url, html, languageHint })` that returns a typed `Partial<Car>`:
   - Calls `{base}/chat/completions` (OpenAI-compatible — assumption, see Risks) with:
     - `Authorization: Bearer ${key}`
     - `Content-Type: application/json`
@@ -74,11 +74,11 @@ Append to `src/app/styles/admin.css` mirroring the existing `.password-change__*
 - **API shape assumption**: OpenAI-compatible `POST {base}/chat/completions` + `Authorization: Bearer` + `response_format: { type: 'json_object' }` since (a) `sk-` key prefix, (b) `/v1` suffix, (c) earlier `GET {base}` returned 404 which is consistent with `GET /chat/completions` being the only valid path. If the first live call fails, fallback to: alternate path (`/extract`, `/generate`), custom header (`x-api-key`), or non-JSON mode.
 - **Bot blocking**: kleinanzeigen.de may serve a challenge page to headless clients. Mitigation: rotate between 2-3 desktop browser UAs in the server fetch; on failure (no `Anzeige` markers in the body) retry once, then surface a clean error in the UI.
 - **Image hotlinking**: per your choice, the existing `processImage` pipeline downloads and re-hosts. The kleinanzeigen CDN may require `Referer: https://www.kleinanzeigen.de`; add that header.
-- **Field normalization**: `power` (`150 PS`) → `110 kW` for the seed `CarForm` units; mileage `98.210 km` → `98210`; year `Februar 2022` → `02/2022`. These conversions are deterministic and put in the AI prompt + a small post-processor in `opencode.ts` to guarantee the form shape matches `Car`.
+- **Field normalization**: `power` (`150 PS`) → `110 kW` for the seed `CarForm` units; mileage `98.210 km` → `98210`; year `Februar 2022` → `02/2022`. These conversions are deterministic and put in the AI prompt + a small post-processor in `translation-service.ts` to guarantee the form shape matches `Car`.
 - **No part-1 regression**: the new endpoint is additive — does not touch `cars-db.ts` or `seedCars()`.
 
 ## File Touch List
-- new: `src/lib/opencode.ts`
+- new: `src/lib/translation-service.ts`
 - new: `src/app/api/admin/cars/import/route.ts`
 - modified: `.env` (create), `.env.example` (add placeholders)
 - modified: `src/components/AdminDashboard.tsx` (import button + panel + draft state)

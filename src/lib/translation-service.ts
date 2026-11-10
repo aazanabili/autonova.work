@@ -113,6 +113,9 @@ function envHint(pair: { primary: string; legacy: string }): string {
 /** mimo-v2.5* names were retired by the provider on 2026-10-21. */
 const TRANSLATION_DEFAULT_MODEL = 'mimo-v2.6-flash';
 
+/** Per-request cap for the long translate generation (bounded import time). */
+const TRANSLATE_TIMEOUT_MS = 150_000;
+
 /**
  * Every client must identify itself: a generic HTTP-library name (Node sends
  * `undici` by default) is rejected by some gateway policies.
@@ -159,9 +162,18 @@ function firstNonEmpty(...values: Array<string | undefined>): string | undefined
   return undefined;
 }
 
-function isXiaomimimoHost(host: string): boolean {
-  return host === 'xiaomimimo.com' || host.endsWith('.xiaomimimo.com');
+/** Hostname of a `host[:port]` string — host comparisons are port-insensitive. */
+function hostnameOf(host: string): string {
+  return host.replace(/:\d+$/, '').toLowerCase();
 }
+
+function isXiaomimimoHost(host: string): boolean {
+  const hostname = hostnameOf(host);
+  return hostname === 'xiaomimimo.com' || hostname.endsWith('.xiaomimimo.com');
+}
+
+/** B8: the single documented plaintext exception — local development. */
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
  * Resolves the translation-service configuration from an env object.
@@ -172,9 +184,14 @@ function isXiaomimimoHost(host: string): boolean {
  * Coherence (R3): on *.xiaomimimo.com hosts the key shape must match the
  * cluster class — an `sk-` key on a `token-plan-*` cluster and a `tp-`/`ttp-`
  * key on `api.xiaomimimo.com` both fail fast before any request is made.
- * Shape rules are NOT applied to other providers.
+ * Shape rules are NOT applied to other providers. Host comparisons are
+ * port-insensitive (`api.xiaomimimo.com:8443` cannot slip the check).
  *
- * Pure: reads only the injected env object (defaults to process.env).
+ * Endpoint scheme (B8): https only — plain http is accepted exclusively for
+ * local development against localhost / 127.0.0.1 / [::1].
+ *
+ * Reads only the injected env object (defaults to process.env); its single
+ * side effect is the Token Plan restriction warning (console.warn) below.
  * Errors never include the key value.
  */
 export function resolveTranslationConfig(env: TranslationEnv = process.env): TranslationServiceConfig {
@@ -211,21 +228,36 @@ export function resolveTranslationConfig(env: TranslationEnv = process.env): Tra
   const raw = rawBaseUrl.replace(/\/+$/, '');
   const endpoint = /\/chat\/completions$/.test(raw) ? raw : `${raw}/chat/completions`;
 
-  let host: string;
+  let url: URL;
   try {
-    host = new URL(endpoint).host.toLowerCase();
+    url = new URL(endpoint);
   } catch {
     throw new TranslationConfigError(
       'invalid_env',
       `translation service endpoint is not a valid URL — ${envHint(ENV_NAMES.baseUrl)}`,
     );
   }
+  const host = url.host.toLowerCase();
+  const hostname = url.hostname.toLowerCase();
+  // B8: the API key must never travel over plaintext http. Loopback is the
+  // single documented exception (local development against a stub gateway).
+  if (url.protocol !== 'https:' && !LOOPBACK_HOSTNAMES.has(hostname)) {
+    throw new TranslationConfigError(
+      'invalid_env',
+      `translation service endpoint must use https (got "${url.protocol}//${url.host}") — ` +
+        `${envHint(ENV_NAMES.baseUrl)}; plain http is allowed only for local development on ` +
+        `localhost / 127.0.0.1 / [::1]`,
+    );
+  }
 
   if (isXiaomimimoHost(host)) {
     const keyIsPayAsYouGo = apiKey.startsWith('sk-');
     const keyIsTokenPlan = apiKey.startsWith('tp-') || apiKey.startsWith('ttp-');
-    const hostIsTokenPlanCluster = host.startsWith('token-plan-');
-    const hostIsPayAsYouGoEndpoint = host === 'api.xiaomimimo.com';
+    // Port-insensitive cluster checks (SHOULD-1): "api.xiaomimimo.com:8443"
+    // is still the pay-as-you-go endpoint, "token-plan-*:8443" still a
+    // Token Plan cluster.
+    const hostIsTokenPlanCluster = hostname.startsWith('token-plan-');
+    const hostIsPayAsYouGoEndpoint = hostname === 'api.xiaomimimo.com';
     if (keyIsPayAsYouGo && hostIsTokenPlanCluster) {
       throw new TranslationConfigError(
         'key_cluster_mismatch',
@@ -242,6 +274,16 @@ export function resolveTranslationConfig(env: TranslationEnv = process.env): Tra
           `Fix the key/endpoint pair — ${envHint(ENV_NAMES.apiKey)} and ${envHint(ENV_NAMES.baseUrl)}.`,
       );
     }
+    // SHOULD-2 (ToS consistency): even a coherent Token Plan pair is wrong
+    // for this backend. Recorded coordinator decision: warn unmistakably,
+    // never hard-fail. No key value is ever logged.
+    if (keyIsTokenPlan) {
+      console.warn(
+        `translation service WARNING: a Xiaomi MiMo Token Plan key (tp-/ttp-) is in use at ${host}. ` +
+          `Xiaomi restricts Token Plan keys to CODING TOOLS — this app backend must NOT use them; ` +
+          `use a pay-as-you-go key (sk-) with https://api.xiaomimimo.com/v1 instead.`,
+      );
+    }
   }
 
   return {
@@ -250,7 +292,7 @@ export function resolveTranslationConfig(env: TranslationEnv = process.env): Tra
     apiKey,
     requestedModel,
     fallbackModels,
-    sendSessionHeader: host === 'opencode.ai' || host.endsWith('.opencode.ai'),
+    sendSessionHeader: hostname === 'opencode.ai' || hostname.endsWith('.opencode.ai'),
   };
 }
 
@@ -318,6 +360,29 @@ function isRetryableFailure(detail: string, status: number | undefined, profile:
   return region || notFound || timedOut || rateLimited || serverError || modelMissing;
 }
 
+/**
+ * Sanitises untrusted gateway/transport text BEFORE it may enter an operator
+ * message or a log (A11): gateway error bodies are gateway-controlled and may
+ * echo presented credentials ("Incorrect API key provided: sk-…"). Redacts
+ * key-shaped tokens (`sk-`/`tp-`/`ttp-` + ≥6 token chars) and long opaque
+ * token-like strings to `***`, strips control characters (log injection), and
+ * caps at 200 chars AFTER redaction so no partial token survives truncation.
+ *
+ * ONLY ever applied to gateway-derived fragments — never to our own operator
+ * guidance, so env-var names like OPENCODE_GO_FALLBACK_MODELS are not redacted.
+ */
+function sanitizeGatewayText(text: string): string {
+  let stripped = '';
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    stripped += code < 0x20 || code === 0x7f ? ' ' : ch;
+  }
+  return stripped
+    .replace(/\b(?:sk|tp|ttp)-[A-Za-z0-9_-]{6,}/g, '***')
+    .replace(/\b[A-Za-z0-9_-]{24,}\b/g, '***')
+    .slice(0, 200);
+}
+
 function extractErrorDetail(body: string | undefined, status: number | undefined): string {
   if (body) {
     try {
@@ -352,6 +417,9 @@ export function classifyGatewayFailure(input: GatewayFailureInput): GatewayFailu
   const { status, body, host } = input;
   const profile = input.retryProfile ?? 'translate';
   const detail = extractErrorDetail(body, status);
+  // Classification runs on the raw text; everything that LEAVES this function
+  // is sanitised first (FS2/A11) — gateway text may echo presented credentials.
+  const safe = sanitizeGatewayText(detail);
   const xiaomimimo = isXiaomimimoHost(host)
     ? ` ${XIAOMIMIMO_KEY_CLUSTER_GUIDANCE}`
     : '';
@@ -361,10 +429,10 @@ export function classifyGatewayFailure(input: GatewayFailureInput): GatewayFailu
     return {
       kind: 'auth',
       failFast: true,
-      detail,
+      detail: safe,
       message:
         `translation service rejected the API key at ${host} — ${envHint(ENV_NAMES.apiKey)} ` +
-        `and ${envHint(ENV_NAMES.baseUrl)}.${xiaomimimo} Original error: ${detail}`,
+        `and ${envHint(ENV_NAMES.baseUrl)}.${xiaomimimo} Original error: ${safe}`,
     };
   }
 
@@ -373,11 +441,11 @@ export function classifyGatewayFailure(input: GatewayFailureInput): GatewayFailu
     return {
       kind: 'balance',
       failFast: true,
-      detail,
+      detail: safe,
       message:
         `translation service account balance exhausted at ${host} — top up the pay-as-you-go ` +
         `balance before retrying; this error is never retried against fallback models. ` +
-        `${envHint(ENV_NAMES.apiKey)}. Original error: ${detail}`,
+        `${envHint(ENV_NAMES.apiKey)}. Original error: ${safe}`,
     };
   }
 
@@ -385,10 +453,10 @@ export function classifyGatewayFailure(input: GatewayFailureInput): GatewayFailu
     return {
       kind: 'retryable',
       failFast: false,
-      detail,
+      detail: safe,
       message:
         `translation service at ${host} returned a transient error (fallback models are ` +
-        `tried next): ${detail} — endpoint configured via ${ENV_NAMES.baseUrl.primary} ` +
+        `tried next): ${safe} — endpoint configured via ${ENV_NAMES.baseUrl.primary} ` +
         `(legacy ${ENV_NAMES.baseUrl.legacy})`,
     };
   }
@@ -396,9 +464,9 @@ export function classifyGatewayFailure(input: GatewayFailureInput): GatewayFailu
   return {
     kind: 'fatal',
     failFast: false,
-    detail,
+    detail: safe,
     message:
-      `translation service at ${host} returned an error: ${detail} — ${envHint(ENV_NAMES.baseUrl)} ` +
+      `translation service at ${host} returned an error: ${safe} — ${envHint(ENV_NAMES.baseUrl)} ` +
       `and ${envHint(ENV_NAMES.apiKey)}`,
   };
 }
@@ -406,6 +474,41 @@ export function classifyGatewayFailure(input: GatewayFailureInput): GatewayFailu
 // ---------------------------------------------------------------------------
 // Request plumbing
 // ---------------------------------------------------------------------------
+
+/**
+ * Wraps a transport-level fetch rejection (timeout, DNS, reset …) into a
+ * classified TranslationServiceError. Aborts/timeouts are retryable — the
+ * fallback model may respond in time — and every other transport text follows
+ * the call site's historical retry profile (the same regex sets that classify
+ * gateway responses). Raw aborts used to escape unclassified on the translate
+ * path and skip the fallback models entirely (FS1). The message is neutral and
+ * sanitised (A11) and never contains the key.
+ */
+function transportFailure(
+  err: unknown,
+  config: TranslationServiceConfig,
+  profile: 'extract' | 'translate',
+  timeoutMs: number,
+): TranslationServiceError {
+  const msg = err instanceof Error ? err.message : String(err);
+  const timedOut = /aborted|abort|timed out|timeout/i.test(msg);
+  const retryable = timedOut || isRetryableFailure(msg, undefined, profile);
+  const kind: GatewayErrorKind = retryable ? 'retryable' : 'fatal';
+  if (timedOut) {
+    return new TranslationServiceError(
+      kind,
+      false,
+      `translation service request at ${config.host} timed out after ${Math.round(timeoutMs / 1000)}s — ` +
+        `${envHint(ENV_NAMES.baseUrl)}`,
+    );
+  }
+  return new TranslationServiceError(
+    kind,
+    false,
+    `translation service request failed at ${config.host} — ${envHint(ENV_NAMES.baseUrl)}: ` +
+      sanitizeGatewayText(msg),
+  );
+}
 
 function translationHeaders(config: TranslationServiceConfig, sessionId: string): Record<string, string> {
   const headers: Record<string, string> = {
@@ -694,27 +797,13 @@ async function callExtract(
     });
   } catch (err) {
     clearTimeout(timeout);
-    const msg = err instanceof Error ? err.message : String(err);
-    if (/aborted|abort/i.test(msg)) {
-      // Retryable: the fallback model may respond in time.
-      throw new TranslationServiceError(
-        'retryable',
-        false,
-        `translation service request at ${config.host} timed out after ${Math.round(timeoutMs / 1000)}s — ` +
-          `${envHint(ENV_NAMES.baseUrl)}`,
-      );
-    }
-    throw new TranslationServiceError(
-      'fatal',
-      false,
-      `translation service request failed at ${config.host} — ${envHint(ENV_NAMES.baseUrl)}: ${msg}`,
-    );
+    throw transportFailure(err, config, 'extract', timeoutMs);
   }
   clearTimeout(timeout);
 
   const rawText = await response.text();
   if (!response.ok) {
-    console.error(`[translation-service] non-OK response from ${config.host}`, response.status, rawText.slice(0, 500));
+    console.error(`[translation-service] non-OK response from ${config.host}`, response.status, sanitizeGatewayText(rawText));
     const classification = classifyGatewayFailure({
       status: response.status,
       body: rawText,
@@ -728,7 +817,7 @@ async function callExtract(
   try {
     body = JSON.parse(rawText);
   } catch {
-    console.error(`[translation-service] invalid JSON body from ${config.host}`, rawText.slice(0, 500));
+    console.error(`[translation-service] invalid JSON body from ${config.host}`, sanitizeGatewayText(rawText));
     throw new TranslationServiceError(
       'fatal',
       false,
@@ -751,7 +840,7 @@ async function callExtract(
 
   const jsonText = extractJsonContent(body);
   if (!jsonText) {
-    console.error(`[translation-service] missing choices/content from ${config.host}`, JSON.stringify(body).slice(0, 500));
+    console.error(`[translation-service] missing choices/content from ${config.host}`, sanitizeGatewayText(JSON.stringify(body)));
     throw new TranslationServiceError(
       'fatal',
       false,
@@ -763,7 +852,7 @@ async function callExtract(
   try {
     parsed = JSON.parse(jsonText);
   } catch {
-    console.error(`[translation-service] message content is not JSON (${config.host})`, jsonText.slice(0, 500));
+    console.error(`[translation-service] message content is not JSON (${config.host})`, sanitizeGatewayText(jsonText));
     throw new TranslationServiceError(
       'fatal',
       false,
@@ -842,27 +931,37 @@ export async function translateFields(fields: GermanOnlyFields, options: Transla
     console.log(`[translation-service:translate] trying model "${candidate}" via ${config.host}`);
     onStatus?.(`trying model "${candidate}"`);
     try {
-      const response = await fetchWithTimeout(
-        config.endpoint,
-        {
-          method: 'POST',
-          headers: translationHeaders(config, sessionId),
-          body: JSON.stringify({
-            model: candidate,
-            messages: [
-              { role: 'system', content: system },
-              { role: 'user', content: user },
-            ],
-            max_tokens: 16384,
-            response_format: { type: 'json_object' },
-            temperature: 0.1,
-          }),
-        },
-        // Full-description translation into two languages is a long generation;
-        // keep a 150s per-request cap so the import stays bounded.
-        150_000,
-        signal,
-      );
+      let response: Response;
+      try {
+        response = await fetchWithTimeout(
+          config.endpoint,
+          {
+            method: 'POST',
+            headers: translationHeaders(config, sessionId),
+            body: JSON.stringify({
+              model: candidate,
+              messages: [
+                { role: 'system', content: system },
+                { role: 'user', content: user },
+              ],
+              max_tokens: 16384,
+              response_format: { type: 'json_object' },
+              temperature: 0.1,
+            }),
+          },
+          // Full-description translation into two languages is a long generation;
+          // keep a 150s per-request cap so the import stays bounded.
+          TRANSLATE_TIMEOUT_MS,
+          signal,
+        );
+      } catch (err) {
+        // Transport-level rejection (timeout, DNS, reset …). It must become a
+        // classified TranslationServiceError like the extract path's — a raw
+        // abort used to escape unclassified here and skip the fallback models
+        // (FS1). External cancellation stays 'cancelled'.
+        if (signal?.aborted) throw new Error('cancelled');
+        throw transportFailure(err, config, 'translate', TRANSLATE_TIMEOUT_MS);
+      }
 
       const rawText = await response.text();
       if (!response.ok) {
@@ -878,7 +977,7 @@ export async function translateFields(fields: GermanOnlyFields, options: Transla
       try {
         body = JSON.parse(rawText);
       } catch {
-        console.error(`[translation-service:translate] invalid JSON body from ${config.host}`, rawText.slice(0, 500));
+        console.error(`[translation-service:translate] invalid JSON body from ${config.host}`, sanitizeGatewayText(rawText));
         throw new TranslationServiceError(
           'fatal',
           false,

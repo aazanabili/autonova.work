@@ -348,7 +348,8 @@ pay-as-you-go keys (`sk-`) work only with `https://api.xiaomimimo.com/v1`; Token
 (`tp-`/`ttp-`) work only with `token-plan-{cn,sgp,ams}.xiaomimimo.com`. Fix
 `TRANSLATION_API_KEY` and `TRANSLATION_BASE_URL` (legacy `OPENCODE_GO_*`) so the pair matches.
 Also note: Token Plan keys are restricted to coding tools and must not be used for this app
-backend — pay-as-you-go is the correct plan for this use.
+backend — pay-as-you-go is the correct plan for this use. The backend logs an unmistakable
+warning whenever a Token Plan key is used (it does not refuse the request).
 
 **Translation fails with 402 "insufficient_balance"**
 The pay-as-you-go balance is empty — top it up in the Xiaomi MiMo console. This error is never
