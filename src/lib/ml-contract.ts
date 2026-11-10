@@ -27,6 +27,18 @@ import type { Car, MultiLingualString } from '@/types';
 
 export type SlotStatus = 'empty' | 'translated' | 'verbatim' | 'untranslated' | 'partial';
 
+/**
+ * Text at least this long is prose: a real translation of it must differ
+ * from the German source, so an `en` / `ar` value identical with (or much
+ * shorter than) `de` is a lazy model echo, not a translation. Values shorter
+ * than this may be legitimately identical across languages ("Mercedes Benz",
+ * "Bluetooth") and are canonicalised as `verbatim` instead (see
+ * `canonicalizeVerbatim`). One threshold shared by the guard's echo and
+ * truncation checks (`checkMl` in `import-pipeline.ts`) and the verbatim
+ * canonicalisation below.
+ */
+export const MIN_LENGTH_FOR_RATIO_CHECK = 40;
+
 const NEUTRAL_UNITS = new Set([
   'km', 'kg', 'g', 'mg', 'ps', 'kw', 'nm', 'ccm', 'cm', 'mm', 'm', 'l', 'ml',
   'min', 'h', 'std', 'st', 'stk', 'co2', 'wltp', 'nefz', 'eur', 'vb', 'x',
@@ -172,6 +184,39 @@ export function isSilentMirror(value: string | MultiLingualString | undefined): 
   const de = String(value.de ?? '').trim();
   if (!de || isLanguageNeutral(de)) return false;
   return String(value.en ?? '').trim() === de && String(value.ar ?? '').trim() === de;
+}
+
+/**
+ * The canonical `verbatim` state of a SHORT lexical value that is identical
+ * in every language — brand names ("Mercedes Benz"), model codes and
+ * loanwords ("Bluetooth"), exactly the values the translation prompt
+ * mandates the model to keep verbatim: a PLAIN STRING. `classifySlot` reads
+ * plain strings as `verbatim`, `isSilentMirror` never flags them and
+ * `isSourceFallback` never badges them, so this form is at once the filled
+ * EN/AR the UI shows and the end state that stops the repair pass.
+ *
+ * A TRIPLE with three identical German strings is NOT that state — it is
+ * what `isSilentMirror` flags as legacy corruption, and a car carrying one
+ * is re-translated on every sync forever. Every car write path
+ * (`fillCarFromFields`, the sync assembly) therefore runs its value slots
+ * through this function, which also heals legacy mirrors on their next
+ * round.
+ *
+ * Deliberately never applied to LABELS (strictly `MultiLingualString`): a
+ * mirrored label is a model echo that `checkMl` rejects as an explicit gap,
+ * and long text (>= `MIN_LENGTH_FOR_RATIO_CHECK`) is left untouched for the
+ * same reason — both must stay visible for repair instead of being
+ * canonised as done.
+ */
+export function canonicalizeVerbatim(
+  value: string | MultiLingualString | undefined,
+): string | MultiLingualString | undefined {
+  if (value == null || typeof value === 'string') return value;
+  const de = String(value.de ?? '').trim();
+  if (!de || de.length >= MIN_LENGTH_FOR_RATIO_CHECK || isLanguageNeutral(de)) return value;
+  const en = String(value.en ?? '').trim();
+  const ar = String(value.ar ?? '').trim();
+  return en === de && ar === de ? String(value.de) : value;
 }
 
 /** Every translatable slot of a car, in one list (the title is never one). */

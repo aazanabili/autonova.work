@@ -62,9 +62,9 @@ import {
   slugify,
   uniqueSlug,
 } from '@/lib/import-pipeline';
-import { needsTranslationRepair } from '@/lib/ml-contract';
+import { canonicalizeVerbatim, needsTranslationRepair, verbatimMl } from '@/lib/ml-contract';
 import { dedupeImageUrls, imageIdentity } from '@/lib/image-ownership';
-import type { Car, MultiLingualString } from '@/types';
+import type { Car, CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
 
 // The identity / de-duplication primitives live in image-ownership.ts (the
 // ownership extractor needs them and must stay dependency-free). Re-exported
@@ -653,13 +653,32 @@ async function fetchListingFields(
 }
 
 /**
+ * Canonises the value slots of one row family before a car is written: a
+ * short value the translator legitimately kept identical in every language
+ * ("Mercedes Benz", "Bluetooth") becomes a PLAIN STRING — the canonical
+ * `verbatim` state that `isSilentMirror` never flags. Labels stay
+ * multilingual objects: a mirrored label is a model echo the guard rejects
+ * as a gap, never a canonical state.
+ */
+function canonicalizeRows<T extends CarSpec | CarTechnicalData>(rows: T[]): T[] {
+  return rows.map((row) => ({
+    ...row,
+    ...(row.value != null ? { value: canonicalizeVerbatim(row.value) } : {}),
+  }));
+}
+
+/**
  * Rebuilds the German field set from a car on disk, preserving its existing
  * translations — used by image-repair passes that must never wipe en/ar by
  * going through the German source again.
  */
 function fieldsFromCar(car: Car, german: GermanOnlyFields): GermanOnlyFields {
+  // A non-empty plain string is the canonical `verbatim` state — NOT a gap.
+  // Expanding it to the fresh German parse (whose en/ar are empty) used to
+  // fake an "untranslated" gap on every image-repair pass and drag the car
+  // through the translation AI on every sync, forever.
   const ml = (v: string | MultiLingualString | undefined, fallback: MultiLingualString): MultiLingualString =>
-    v && typeof v === 'object' ? v : fallback;
+    v && typeof v === 'object' ? v : typeof v === 'string' && v.trim() ? verbatimMl(v) : fallback;
   return {
     brand: ml(car.brand, german.brand),
     model: ml(car.model, german.model),
@@ -670,7 +689,9 @@ function fieldsFromCar(car: Car, german: GermanOnlyFields): GermanOnlyFields {
     mileage: german.mileage,
     specs: (car.specs?.length ? car.specs : german.specs) as GermanOnlyFields['specs'],
     technicalData: (car.technicalData?.length ? car.technicalData : german.technicalData) as GermanOnlyFields['technicalData'],
-    features: (car.features ?? []).map(f => (typeof f === 'object' ? f : { de: f, en: '', ar: '' })),
+    // Same contract as `ml` above: plain-string features are `verbatim` by
+    // definition — never an empty-en/ar gap.
+    features: (car.features ?? []).map(f => (typeof f === 'object' ? f : verbatimMl(f))),
     images: german.images,
   };
 }
@@ -824,10 +845,13 @@ async function buildCar(
 
   const car: Car = {
     id: existing?.id ?? uniqueSlug(slugify(titleDe) || `car-${listing.externalId}`, []),
-    brand: finalFields.brand,
-    model: finalFields.model,
+    // Value slots are canonised on write (`canonicalizeVerbatim`): a short
+    // value legitimately identical in every language ends as a plain string
+    // instead of a triple mirror the corruption detector would flag forever.
+    brand: canonicalizeVerbatim(finalFields.brand),
+    model: canonicalizeVerbatim(finalFields.model),
     title: finalFields.title,
-    description: finalFields.description,
+    description: canonicalizeVerbatim(finalFields.description),
     badge: undefined,
     price,
     year: finalFields.year || listing.firstRegistration || '',
@@ -848,9 +872,9 @@ async function buildCar(
     imagesHash: (needImages ? (missing.length === 0 && parity.droppedImages === 0) : true)
       ? imagesHash
       : existing?.imagesHash,
-    specs: finalFields.specs,
-    technicalData: finalFields.technicalData,
-    features: finalFields.features,
+    specs: canonicalizeRows(finalFields.specs),
+    technicalData: canonicalizeRows(finalFields.technicalData),
+    features: finalFields.features.map(f => canonicalizeVerbatim(f) ?? f),
     negotiable: isNegotiable(listing.priceDisplay),
     featured: existing?.featured ?? false,
     externalId: listing.externalId,
