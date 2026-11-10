@@ -1,0 +1,39 @@
+Static checks - Work Package T2 (translation-service-config), QA run-20261110-qa-t2
+Executed on H:/projects/autonova-nextjs at branch fix/translation-service-config (f3747b5, base 0915994).
+Outputs transcribed from the commands executed in the QA session.
+
+1) R2 - zero "OpenCode Go" strings in src/
+   Command: case-insensitive ripgrep "opencode go" over src/
+   Result: "No matches found" -> 0 occurrences. PASS
+   Note: the x-opencode-session header name (required by the opencode.ai gateway) and the
+   usage.opencode response field remain in src/lib/translation-service.ts; neither is the
+   "OpenCode Go" product wording R2 forbids.
+
+2) Tracked-diff secret scan (git diff 0915994..HEAD, all 14 changed files incl. .env.example)
+   Pattern: sk-<8+ chars> | tp-<8+ chars> | ttp-<8+ chars> | "Bearer <alnum>" | <40+ base64 chars>
+   Result: 1 hit - the prose phrase "bearer key" in a src/lib/translation-service.ts header
+   comment. NO key-like value anywhere in the diff. .env.example contains only placeholders
+   ("your_translation_api_key_here") and documented prefix shapes (sk-, tp-, ttp-) - non-secret
+   template content (read as the authorized non-secret test-setup template). PASS
+
+3) .env handling
+   - git ls-files matching .env  ->  only ".env.example" is tracked.
+   - git diff --name-only 0915994..HEAD matching .env  ->  only ".env.example" touched.
+   - git status --porcelain --ignored shows ".env" exists locally as IGNORED (not tracked,
+     not part of the diff). Its contents were NEVER opened/read/hashed. PASS
+
+4) Rename verification (R8) - src/lib/opencode.ts -> src/lib/translation-service.ts
+   - git grep "lib/opencode" -- src scripts  ->  no matches (exit 1). No stale importer.
+   - pnpm exec tsc --noEmit  ->  exit 0 BEFORE writing new tests (candidate + all importers,
+     incl. scripts/test-translation-fill.ts) and exit 0 AGAIN on the final tree
+     (incl. scripts/test-translation-service-config.ts). PASS
+   Note: planwork.md (historical planning doc, outside src/) still mentions the old module
+   path in a past-tense design paragraph - docs-only, outside R2/R8 scope, observation only.
+
+5) R8 exported seams (proven by import + behavioural assertions in evidence-test-run.txt)
+   - resolveTranslationConfig(env): blocks [1][2][3][7] - present, pure over injected env.
+   - classifyGatewayFailure(...): block [4] - present, pure over input.
+   - TranslationConfigError / TranslationServiceError: instanceof-checked in [1][3][5][6][8] -
+     present, carrying kind/failFast as specified.
+
+Environment: Node.js v26.13.0, Windows (win32). No packages installed; no production files modified.

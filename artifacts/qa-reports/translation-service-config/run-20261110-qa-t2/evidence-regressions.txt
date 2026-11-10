@@ -1,0 +1,17 @@
+Pre-existing regression scripts - QA run-20261110-qa-t2 (work package item 5)
+Run on H:/projects/autonova-nextjs at f3747b5, one execution each (results transcribed from executed output).
+
+1) node scripts/test-translation-fill.ts
+   Exit code: 0. Result: "ALL TESTS PASSED: 77 passed, 0 failed"
+   Covers: ml-contract fill/bypass/trigger semantics, title-verbatim decree, end-to-end
+   translateCarFields through the real guard (issues #14/#16/#20 semantics). Also proves the
+   renamed module type-import still resolves. Translation-fill behaviour UNCHANGED: PASS.
+
+2) node scripts/test-image-ownership.ts
+   Exit code: 0. Result: "ALL TESTS PASSED: 27 passed, 0 failed"
+   Covers: photo ownership rule, de-dup of rule= variants, real fixture page. PASS
+
+Counting: 104 unique checks, 104 passed, 0 failed, 1 attempt per script.
+Evidence form: full console output was observed in the QA session; this file transcribes the
+executed results (exit codes and final tallies). The scripts are unmodified by this QA run and
+remain the re-runnable evidence.

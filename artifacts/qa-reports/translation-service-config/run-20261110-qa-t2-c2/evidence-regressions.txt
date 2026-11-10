@@ -1,0 +1,12 @@
+Pre-existing regression scripts - QA run-20261110-qa-t2-c2 (re-run on candidate 303b3a5)
+One execution each; results transcribed from executed output (identical to cycle 1).
+
+1) node scripts/test-translation-fill.ts
+   Exit code: 0. Result: "ALL TESTS PASSED: 77 passed, 0 failed"
+   Translation-fill behaviour of the car pipeline still UNCHANGED after the repair. PASS
+
+2) node scripts/test-image-ownership.ts
+   Exit code: 0. Result: "ALL TESTS PASSED: 27 passed, 0 failed"
+   Photo ownership rule intact. PASS
+
+Counting: 104 unique checks, 104 passed, 0 failed, 1 attempt per script.

@@ -1,0 +1,155 @@
+(node:16640) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///H:/projects/autonova-nextjs/scripts/test-translation-service-config.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\H:\projects\autonova-nextjs\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1] R1 — resolveTranslationConfig: precedence, legacy fallback, missing-pair errors
+  ✔ TRANSLATION_BASE_URL wins
+  ✔ TRANSLATION_API_KEY wins
+  ✔ TRANSLATION_MODEL wins
+  ✔ TRANSLATION_FALLBACK_MODELS wins
+  ✔ legacy OPENCODE_GO_* fallback works
+  ✔ legacy fallback list parsed
+  ✔ per-pair precedence (model primary, base/key legacy)
+  ✔ whitespace-only primary falls back to legacy
+  ✔ missing endpoint pair → error names BOTH var names
+  ✔ missing key pair → error names BOTH var names
+  ✔ base URL normalised to the endpoint
+  ✔ full endpoint is not appended twice
+  ✔ invalid URL → invalid_env naming the var pair
+
+[2] R5 — default model is mimo-v2.6-flash (mimo-v2.5 retired 2026-10-21)
+  ✔ default requestedModel is mimo-v2.6-flash
+  ✔ retired mimo-v2.5 is not the default
+  ✔ no fallback models by default
+  ✔ explicit model overrides the default
+  ✔ fallback list trimmed/deduped of blanks
+
+[3] R3 — Xiaomi key/cluster coherence matrix (fail fast, actionable text)
+  ✔ sk- key + token-plan cluster → error
+  ✔ sk+/token-plan error is actionable (names the correct pairing)
+  ✔ sk+/token-plan error names the env vars to fix
+  ✔ sk- key + token-plan-cn cluster → error
+  ✔ tp- key + api.xiaomimimo.com → error
+  ✔ tp+/api host error is the mirror case (names both cluster classes)
+  ✔ ttp- key + api.xiaomimimo.com → error
+  ✔ sk- key + api.xiaomimimo.com → ok
+  ✔ tp- key + token-plan-sgp cluster → ok
+  ✔ ttp- key + token-plan-sgp cluster → ok
+  ✔ non-Xiaomi host + sk- key → no shape error
+  ✔ non-Xiaomi host + tp- key → no shape error
+  ✔ other provider + arbitrary key → no shape error
+
+[4] R4 — classifyGatewayFailure matrix (pure seam, per retryProfile)
+  ✔ 401 → auth, fail fast
+  ✔ 401 on Xiaomi host carries the key/cluster guidance
+  ✔ 401 message names the service, host and env vars
+  ✔ 403 → auth, fail fast (non-Xiaomi)
+  ✔ non-Xiaomi auth error has NO Xiaomi guidance
+  ✔ non-Xiaomi auth error names its host
+  ✔ auth text without status → auth, fail fast
+  ✔ 402 → balance, fail fast
+  ✔ 402 message says top up the pay-as-you-go balance
+  ✔ 402 message says it is never retried
+  ✔ insufficient_balance text without status → balance
+  ✔ timeout text → retryable, NOT fail fast (extract)
+  ✔ 404 → retryable, NOT fail fast (extract)
+  ✔ timeout text → retryable, NOT fail fast (translate)
+  ✔ 404 → retryable, NOT fail fast (translate)
+  ✔ 5xx → retryable on translate profile
+  ✔ 5xx → NOT retryable on extract profile (historical set)
+  ✔ 429 → retryable on translate profile
+  ✔ 429 → NOT retryable on extract profile
+  ✔ region error → retryable on extract profile
+  ✔ unknown 400 → fatal, NOT fail fast
+
+[5] R4 — translate path end-to-end: fail fast, no fallback loop on 401/402; fallback on 5xx/timeout
+  ✔ 401 → exactly ONE request (no fallback loop)
+  ✔ 401 → TranslationServiceError auth/failFast
+  ✔ 401 message carries Xiaomi guidance + env var names
+  ✔ 401 message/logs contain NO key value
+  ✔ 402 → exactly ONE request (never retried)
+  ✔ 402 → TranslationServiceError balance/failFast
+  ✔ 402 message: top up the pay-as-you-go balance
+  ✔ 402 message/logs contain NO key value
+  ✔ 500 on primary → fallback model attempted (2 requests)
+  ✔ fallback request used the fallback model name
+  ✔ 500+fallback → translation result returned
+  ✔ timeout-shaped 504 → fallback model attempted (2 requests)
+  ✔ timeout-shaped 504 → translation result returned
+  ✘ transport timeout → fallback model attempted (2 requests) [R4: preserved per call site] — calls=1, res=none, err=This operation was aborted
+  ✔ all models 500 → one attempt per model, then throw
+  ✔ exhausted retries → classified retryable error surfaced
+
+[6] R4 — extract path end-to-end per its historical retry profile
+  ✔ extract 500 → NO fallback (historical profile: region/404/timeout only)
+  ✔ extract 500 → classified fatal error
+  ✔ extract transport timeout → fallback model attempted (2 requests)
+  ✔ extract 401 → ONE request, fail fast
+  ✔ extract 401 message carries Xiaomi guidance
+
+[7] R6 — request shaping: x-opencode-session only for opencode.ai; non-generic User-Agent always
+  ✔ opencode.ai → sendSessionHeader true
+  ✔ x.opencode.ai subdomain → sendSessionHeader true
+  ✔ api.xiaomimimo.com → sendSessionHeader false
+  ✔ token-plan cluster → sendSessionHeader false
+  ✔ other provider → sendSessionHeader false
+  ✔ x-opencode-session sent to opencode.ai
+  ✔ non-generic User-Agent at opencode.ai
+  ✔ x-opencode-session NOT sent to api.xiaomimimo.com
+  ✔ non-generic User-Agent at api.xiaomimimo.com
+  ✔ x-opencode-session NOT sent to token-plan-ams.xiaomimimo.com
+  ✔ non-generic User-Agent at token-plan-ams.xiaomimimo.com
+  ✔ x-opencode-session NOT sent to gateway.example.com
+  ✔ non-generic User-Agent at gateway.example.com
+  ✔ User-Agent is stable across hosts
+
+[8] R3 — coherence fail-fast happens BEFORE any network call
+  ✔ incoherent pair → TranslationConfigError before any request
+  ✔ config error names env vars, never the key
+
+[9a] translateCarFields — every EN/AR empty slot is filled (full stub)
+  ✔ service was called once
+  ✔ description.en filled
+  ✔ description.ar filled
+  ✔ brand.en filled
+  ✔ brand.ar filled
+  ✔ model.en filled
+  ✔ model.ar filled
+  ✔ specs[0].value en+ar filled
+  ✔ specs[0].label en+ar filled
+  ✔ technicalData[0].value en+ar filled
+  ✔ technicalData[0].label en+ar filled
+  ✔ features[0] en+ar filled
+  ✔ title untouched despite hostile stub output
+  ✔ universal spec stays verbatim (136 PS)
+  ✔ complete round → no gaps
+  ✔ complete round → translationFailed false
+
+[9b] translateCarFields — a PARTIAL round leaves visible gaps and marks the car
+  ✔ partial round marks the car for repair
+  ✔ filled slots survive (description.en)
+  ✔ filled slots survive (brand.ar)
+  ✔ dropped model → gaps model.en/model.ar
+  ✔ dropped spec value → gaps specs.0.value.en/ar
+  ✔ German-echoed label.en is REJECTED as a gap
+  ✔ translated label.ar is kept (no gap)
+  ✔ dropped technicalData → value+label gaps
+  ✔ dropped features → features.0.en/ar gaps
+  ✔ universal spec never becomes a gap
+  ✔ German sources survive untouched
+
+[9c] translateCarFields — a FAILED round: logged, explicit gaps, no silent mirror
+  ✔ failure is logged
+  ✔ failed round marks the car
+  ✔ description en/ar stay EMPTY — never a German mirror
+  ✔ gaps recorded for every lexical slot
+  ✔ universal value filled verbatim despite failure
+  ✔ save is never blocked — a car object is returned
+
+[10] R2 dynamic — operator-facing output: neutral wording, no secrets
+  ✔ zero "OpenCode Go" strings in captured messages/logs
+  ✔ no API key value in any captured message/log
+  ✔ captured output exists (the scan is meaningful)
+
+TESTS FAILED: 124 passed, 1 failed

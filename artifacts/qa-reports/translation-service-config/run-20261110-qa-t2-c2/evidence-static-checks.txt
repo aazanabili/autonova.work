@@ -1,0 +1,38 @@
+Static checks - Work Package T2 re-gate cycle 2 (candidate 303b3a5), QA run-20261110-qa-t2-c2
+Executed on H:/projects/autonova-nextjs at branch fix/translation-service-config (303b3a5, base 0915994, previous gate f3747b5).
+Outputs transcribed from the commands executed in the QA session.
+
+1) SC1 - zero "OpenCode Go" strings in src/
+   Command: git grep -ic "opencode go" -- src   ->  exit 1 (no matches). PASS
+
+2) SC2 - tracked-diff secret scan (cumulative git diff 0915994..303b3a5)
+   Pattern: sk-<8+> | tp-<8+> | ttp-<8+> | "Bearer <alnum>" | <40+ base64 chars>
+   Result: 1 hit - the prose phrase "bearer key" in a src/lib/translation-service.ts header
+   comment (same false positive as cycle 1). NO key-like value anywhere in the diff.
+   The new sanitizeGatewayText test shapes (sk-/tp-/ttp- patterns in source code and
+   .env.example prefix docs) are documentation/code, not credentials. PASS
+
+3) SC3 - .env handling
+   - git diff --name-only 0915994..303b3a5 matching .env  ->  only ".env.example".
+   - git ls-files matching .env  ->  only ".env.example" (tracked).
+   - git status --porcelain --ignored  ->  ".env" exists locally as IGNORED (not tracked,
+     not in any diff). Contents NEVER opened/read/hashed. PASS
+
+4) SC4 - rename integrity (R8)
+   - git grep "lib/opencode|opencode.ts" -- ':!graphify-out'  ->  exit 1 (no matches):
+     planwork.md stale path fixed by 303b3a5; no stale importer or doc reference remains
+     in src/, scripts/ or tracked docs.
+   - pnpm exec tsc --noEmit  ->  exit 0 (candidate + all importers + the extended QA test
+     file). PASS
+
+5) SC5 - exported seams (resolveTranslationConfig, classifyGatewayFailure, error classes)
+   imported and behaviourally exercised across blocks [1]-[14]. PASS
+
+6) SC6 - OBSERVATION (non-blocking, pre-existing): the tracked GENERATED code-graph dump
+   graphify-out/ (graph.html/graph.json/manifest.json, last touched in commit 0e1b86e
+   "after grafity", i.e. before this change) still references the old module path
+   src/lib/opencode.ts throughout. Generated tool output, outside the R2/R8 scope and
+   outside this change's touched files - recommend regeneration by its own tool, not a
+   QA/production edit.
+
+Environment: Node.js v26.13.0, Windows (win32). No packages installed; no production files modified.
