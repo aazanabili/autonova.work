@@ -338,6 +338,7 @@ ABS / ESP
   'admin.form.autoTranslateDone': 'اكتملت الترجمة التلقائية.',
   'admin.form.autoTranslatePartial': 'تعذّرت ترجمة بعض الحقول — تم الاحتفاظ بالنص الألماني الأصلي.',
   'admin.form.autoTranslateFailed': 'فشلت الترجمة التلقائية. يرجى المحاولة مرة أخرى.',
+  'admin.form.translationFailedSave': 'تم حفظ السيارة، لكن الترجمة التلقائية فشلت — تبقى الحقول الإنجليزية والعربية بالألمانية حالياً. السبب:',
   'admin.form.imagesHint': 'اسحب وأفلت الصور هنا، أو انقر للاختيار',
   'admin.form.imagesHint2': 'ضغط تلقائي إلى WebP · يدعم ملفات متعددة',
   'admin.form.uploading': 'جارٍ رفع {done} / {total} من الصور…',

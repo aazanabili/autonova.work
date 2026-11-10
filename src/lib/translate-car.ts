@@ -26,7 +26,7 @@ import type { GermanOnlyFields } from '@/lib/opencode';
 import { translateFields } from '@/lib/opencode';
 import { applyAutomotiveDictionary } from '@/lib/automotive-dictionary';
 import { collectUntranslated, finalizeFieldContract, guardTranslation } from '@/lib/import-pipeline';
-import { fillMissingMl, needsMlTranslation } from '@/lib/ml-contract';
+import { canonicalizeVerbatim, fillMissingMl, needsMlTranslation } from '@/lib/ml-contract';
 
 type Slot = string | MultiLingualString | undefined;
 
@@ -128,12 +128,23 @@ function fillCarFromFields(car: Car, filled: GermanOnlyFields, translationFailed
     source: string | MultiLingualString | undefined,
   ): string | MultiLingualString | undefined => {
     if (target == null || typeof target === 'string') return target;
-    return fillMissingMl(target, source);
+    // A short value the translator legitimately kept identical in every
+    // language ("Mercedes Benz", "Bluetooth") is canonised to a PLAIN STRING
+    // — the canonical `verbatim` state. A triple with three identical German
+    // strings would be flagged by `isSilentMirror` and re-translated on every
+    // sync forever.
+    return canonicalizeVerbatim(fillMissingMl(target, source));
   };
+  // Labels stay multilingual objects — a mirrored label is a model echo the
+  // guard rejects as a gap, never a canonical verbatim state.
+  const labelSlot = (
+    target: MultiLingualString,
+    source: string | MultiLingualString | undefined,
+  ): MultiLingualString => fillMissingMl(target, source) as MultiLingualString;
   const row = <T extends CarSpec | CarTechnicalData>(target: T, source: T | undefined): T => ({
     ...target,
     ...(target.value != null ? { value: slot(target.value, source?.value) } : {}),
-    ...(target.label ? { label: slot(target.label, source?.label) as MultiLingualString } : {}),
+    ...(target.label ? { label: labelSlot(target.label, source?.label) } : {}),
   });
   return {
     ...car,

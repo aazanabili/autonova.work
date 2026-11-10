@@ -607,6 +607,15 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
         savedRef.current = true;
         setSaved(true);
         onSave(data.car, previousId);
+        // The save succeeded but the automatic translation did not — the
+        // en/ar fields stay German until the next repair round. Say so WITH
+        // the reason (e.g. "OpenCode Go rejected the API key — check
+        // OPENCODE_GO_API_KEY in .env") instead of leaving empty fields with
+        // no explanation.
+        if (data.car?.translationFailed) {
+          const reason = (data.translation?.warnings ?? []).find((w: string) => w.startsWith('translation failed:'));
+          alert(`${t('admin.form.translationFailedSave')}${reason ? `\n\n${reason}` : ''}`);
+        }
       } else {
         const error = await res.json();
         alert(`Error saving: ${error.error}`);
@@ -754,9 +763,12 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
         translationFailed: filled.translationFailed,
       }));
 
+      const reason = (data.warnings ?? []).find((w: string) => w.startsWith('translation failed:'));
       setAutoStatus({
         type: data.translationFailed ? 'error' : 'success',
-        message: t(data.translationFailed ? 'admin.form.autoTranslatePartial' : 'admin.form.autoTranslateDone'),
+        message:
+          t(data.translationFailed ? 'admin.form.autoTranslatePartial' : 'admin.form.autoTranslateDone') +
+          (data.translationFailed && reason ? ` — ${reason}` : ''),
       });
     } catch {
       setAutoStatus({ type: 'error', message: t('admin.form.autoTranslateFailed') });

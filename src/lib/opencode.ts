@@ -304,6 +304,24 @@ function buildPrompt(input: ExtractInput): ChatMessage[] {
   ];
 }
 
+/** Auth failures (rejected API key) fail fast — every model needs the same key. */
+function isAuthErrorMessage(msg: string): boolean {
+  return /\b(401|403)\b|unauthor|invalid[_ ]?api[_ ]?key|invalid_key/i.test(msg);
+}
+
+/**
+ * Fallback models tried when the primary model fails with a transient error
+ * (availability, region, rate limit, 5xx, timeout) — comma-separated, e.g.
+ * `OPENCODE_GO_FALLBACK_MODELS=deepseek-v4.1-flash,mimo-v2.5`. Empty by
+ * default: gateway-specific model names are never hardcoded.
+ */
+function fallbackModels(): string[] {
+  return (process.env.OPENCODE_GO_FALLBACK_MODELS ?? '')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+}
+
 export async function extractCarFromListing(
   input: ExtractInput,
   options: { sessionId?: string } = {},
@@ -311,8 +329,9 @@ export async function extractCarFromListing(
   const { endpoint, apiKey, requestedModel } = openCodeGoConfig();
   const sessionId = options.sessionId ?? randomUUID();
   // OpenCode Go model IDs are lowercase; MiMo-V2.5 is `mimo-v2.5`.
-  // Set OPENCODE_GO_MODEL in `.env` to override the default.
-  const modelsToTry: string[] = [requestedModel];
+  // Set OPENCODE_GO_MODEL in `.env` to override the default. Transient
+  // failures fall through to OPENCODE_GO_FALLBACK_MODELS, if any.
+  const modelsToTry: string[] = [requestedModel, ...fallbackModels().filter((m) => m !== requestedModel)];
 
   let lastError: Error | null = null;
   for (const candidate of modelsToTry) {
@@ -327,16 +346,24 @@ export async function extractCarFromListing(
       return result;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      // A rejected API key fails EVERY model the same way — retrying another
+      // model on the same key cannot help. Fail fast with the fix the
+      // operator must apply.
+      if (isAuthErrorMessage(msg)) {
+        throw new Error(
+          `OpenCode Go rejected the API key — check OPENCODE_GO_API_KEY in .env ` +
+            `(and the gateway in OPENCODE_GO_BASE_URL). Original error: ${msg}`,
+        );
+      }
       lastError = err instanceof Error ? err : new Error(msg);
       const isRegionError = /RegionError|china|opt in/i.test(msg);
-      const isAuthError = /401|unauthor/i.test(msg);
       const isMissing = /404|not found/i.test(msg);
       const isTimeout = /timed out|aborted|timeout/i.test(msg);
       console.warn(`[opencode] model "${candidate}" failed: ${msg}`);
-      // Only retry when the failure looks like auth / availability / region
-      // / timeout. A malformed-payload or 5xx model error should bubble up
+      // Only retry when the failure looks like availability / region /
+      // timeout. A malformed-payload or 5xx model error should bubble up
       // immediately so the user sees a real error.
-      if (!isRegionError && !isAuthError && !isMissing && !isTimeout) {
+      if (!isRegionError && !isMissing && !isTimeout) {
         throw err;
       }
     }
@@ -474,7 +501,7 @@ export async function translateFields(fields: GermanOnlyFields, options: Transla
   });
 
   const { endpoint, apiKey, requestedModel } = openCodeGoConfig();
-  const modelsToTry: string[] = [requestedModel];
+  const modelsToTry: string[] = [requestedModel, ...fallbackModels().filter((m) => m !== requestedModel)];
 
   let lastError: Error | null = null;
   for (const candidate of modelsToTry) {
@@ -526,8 +553,22 @@ export async function translateFields(fields: GermanOnlyFields, options: Transla
     } catch (err) {
       if (signal?.aborted) throw new Error('cancelled');
       const msg = err instanceof Error ? err.message : String(err);
+      // A rejected API key fails EVERY model the same way — fail fast with
+      // the fix the operator must apply (a dead key used to leave every car
+      // German-only with nothing but a console line to explain it).
+      if (isAuthErrorMessage(msg)) {
+        const authError = new Error(
+          `OpenCode Go rejected the API key — check OPENCODE_GO_API_KEY in .env ` +
+            `(and the gateway in OPENCODE_GO_BASE_URL). Original error: ${msg}`,
+        );
+        console.error(`[opencode:translate] ${authError.message}`);
+        throw authError;
+      }
       lastError = err instanceof Error ? err : new Error(msg);
-      const retryable = /RegionError|china|opt in|401|unauthor|404|not found|timed out|aborted|timeout/i.test(msg);
+      // Transient / model-specific failures (availability, region, rate
+      // limit, 5xx, timeout) fall through to the next fallback model;
+      // anything else bubbles up immediately.
+      const retryable = /RegionError|china|opt in|404|not found|429|rate limit|returned 5\d\d|unavailable|invalid model|unknown model|model_not_found|timed out|aborted|timeout/i.test(msg);
       console.warn(`[opencode:translate] model "${candidate}" failed: ${msg}`);
       if (!retryable) throw err;
     }

@@ -16,7 +16,7 @@ import { promises as fs } from 'fs';
 import { processImage } from '@/lib/image-processing';
 import type { GermanOnlyFields } from '@/lib/opencode';
 import type { CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
-import { classifySlot, isLanguageNeutral, pairRows, verbatimTitle, type PairableRow } from '@/lib/ml-contract';
+import { classifySlot, isLanguageNeutral, MIN_LENGTH_FOR_RATIO_CHECK, pairRows, verbatimTitle, type PairableRow } from '@/lib/ml-contract';
 
 export const BROWSER_USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
@@ -168,13 +168,8 @@ function lengthRatio(candidate: string, source: string): number {
   return candidate.length / source.length;
 }
 
-/**
- * A short label is legitimately shorter in English or Arabic than in German
- * ("Klimaanlage" → "تكييف" is 45% of the source length). The length ratio is
- * only a useful signal for LONG texts — a truncated description. Below this
- * length any non-empty translation is accepted.
- */
-const MIN_LENGTH_FOR_RATIO_CHECK = 40;
+// `MIN_LENGTH_FOR_RATIO_CHECK` lives in `ml-contract.ts`, shared with
+// `canonicalizeVerbatim` — one threshold for "prose vs. short value".
 
 function checkMl(source: MultiLingualString, candidate: MultiLingualString | undefined, key: string) {
   const result: MultiLingualString = { ...source };
@@ -192,12 +187,24 @@ function checkMl(source: MultiLingualString, candidate: MultiLingualString | und
   // ("98.210 km" must never become "98,210 mi").
   const neutral = isLanguageNeutral(source.de);
 
+  // Labels are strictly multilingual: a label still showing the German word
+  // is a missing translation, never a legitimate verbatim value (unlike short
+  // values such as "Bluetooth", canonised by `canonicalizeVerbatim`).
+  const isLabel = key.endsWith('.label');
+
   for (const lang of ['en', 'ar'] as const) {
     const value = candidate?.[lang];
     const empty = !value || !value.trim();
-    const truncated = !empty && source.de.length >= MIN_LENGTH_FOR_RATIO_CHECK && lengthRatio(value, source.de) < 0.5;
+    // A "translation" identical to the German source is a lazy model echo,
+    // not a translation — for long prose (>= MIN_LENGTH_FOR_RATIO_CHECK) and
+    // for labels it is treated exactly like an empty slot. Short VALUES may
+    // legitimately be identical in every language ("Mercedes Benz",
+    // "Bluetooth"): those pass here and are canonised to plain strings by
+    // `canonicalizeVerbatim` at car-write boundaries.
+    const echoed = !empty && value.trim() === source.de.trim() && (isLabel || source.de.length >= MIN_LENGTH_FOR_RATIO_CHECK);
+    const truncated = !empty && !echoed && source.de.length >= MIN_LENGTH_FOR_RATIO_CHECK && lengthRatio(value, source.de) < 0.5;
 
-    if (empty || truncated) {
+    if (empty || echoed || truncated) {
       if (neutral && source.de.trim()) {
         result[lang] = source.de;
         continue; // verbatim — complete by contract, not a gap
@@ -209,7 +216,9 @@ function checkMl(source: MultiLingualString, candidate: MultiLingualString | und
       warnings.push(
         empty
           ? `${key}.${lang}: untranslated — German shown with badge`
-          : `${key}.${lang}: translation too short (${Math.round(lengthRatio(value, source.de) * 100)}%) — German shown with badge`,
+          : echoed
+            ? `${key}.${lang}: still German (echo of the source) — German shown with badge`
+            : `${key}.${lang}: translation too short (${Math.round(lengthRatio(value, source.de) * 100)}%) — German shown with badge`,
       );
       continue;
     }

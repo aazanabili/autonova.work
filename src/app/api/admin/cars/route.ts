@@ -28,17 +28,16 @@ function resolveCarTitle(car: Car): string {
  * a failing translation service is logged and recorded on the car
  * (`translationFailed` / `untranslated`) but never blocks the save.
  */
-async function translateBeforeSave(car: Car): Promise<Car> {
+async function translateBeforeSave(car: Car): Promise<{ car: Car; warnings: string[] }> {
   try {
-    const { car: translated } = await translateCarFields(car);
-    return translated;
+    const { car: translated, warnings } = await translateCarFields(car);
+    return { car: translated, warnings };
   } catch (err) {
     // translateCarFields is best-effort itself; this only catches programmer
     // errors — a translation bug must never reject a save.
-    console.error(
-      `[admin/cars] automatic translation error for "${car.id}": ${err instanceof Error ? err.message : String(err)}`,
-    );
-    return car;
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[admin/cars] automatic translation error for "${car.id}": ${message}`);
+    return { car, warnings: [`translation failed: ${message} — German kept`] };
   }
 }
 
@@ -78,7 +77,7 @@ export async function POST(request: Request) {
     // The manual save path triggers the automatic translation (issue #14):
     // missing en/ar description + specification text is generated before the
     // record is written. The title and universal values stay untranslated.
-    const translatedCar = await translateBeforeSave(car);
+    const { car: translatedCar, warnings } = await translateBeforeSave(car);
     const success = saveCar(translatedCar);
     if (success) {
       // Best-effort: clean up the import temp dir if one was passed in.
@@ -91,7 +90,14 @@ export async function POST(request: Request) {
         revalidatePath(`/cars/${previousId}`);
       }
       revalidatePath('/sitemap.xml');
-      return NextResponse.json({ success: true, car: translatedCar });
+      return NextResponse.json({
+        success: true,
+        car: translatedCar,
+        // The save succeeded but the automatic translation may not have —
+        // surface the reason (e.g. a rejected API key) to the form instead
+        // of failing silently with empty en/ar fields.
+        translation: { failed: Boolean(translatedCar.translationFailed), warnings },
+      });
     } else {
       return NextResponse.json({ error: 'Failed to save car' }, { status: 500 });
     }
@@ -129,7 +135,7 @@ export async function PUT(request: Request) {
     // Editing triggers the same automatic translation as creating (issue
     // #14): empty en/ar description + specification slots are filled, admin
     // text is never overwritten.
-    const translatedCar = await translateBeforeSave(updatedCar);
+    const { car: translatedCar, warnings } = await translateBeforeSave(updatedCar);
     const success = saveCar(translatedCar);
     if (success) {
       revalidatePath('/cars');
@@ -138,7 +144,13 @@ export async function PUT(request: Request) {
         revalidatePath(`/cars/${previousId}`);
       }
       revalidatePath('/sitemap.xml');
-      return NextResponse.json({ success: true, car: translatedCar });
+      return NextResponse.json({
+        success: true,
+        car: translatedCar,
+        // See the POST handler — the translation failure reason travels to
+        // the form with the success response.
+        translation: { failed: Boolean(translatedCar.translationFailed), warnings },
+      });
     } else {
       return NextResponse.json({ error: 'Failed to update car' }, { status: 500 });
     }

@@ -279,6 +279,7 @@ Viewing & Trade-in: Viewing & Test Drive available by appointment. We are happy 
   'admin.form.autoTranslateDone': 'Automatic translation complete.',
   'admin.form.autoTranslatePartial': 'Some fields could not be translated — the German original is kept.',
   'admin.form.autoTranslateFailed': 'Automatic translation failed. Please try again.',
+  'admin.form.translationFailedSave': 'The car was saved, but the automatic translation failed — the English and Arabic fields stay German for now. Reason:',
   'admin.form.imagesHint': 'Drag & drop images here, or click to select',
   'admin.form.imagesHint2': 'Auto-compressed to WebP · Multiple files supported',
   'admin.form.uploading': 'Uploading {done} / {total} images…',
