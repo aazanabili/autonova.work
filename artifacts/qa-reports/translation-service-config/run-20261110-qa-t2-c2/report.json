@@ -1,0 +1,306 @@
+{
+  "schema_version": "1.0",
+  "task_id": "translation-service-config",
+  "run_id": "run-20261110-qa-t2-c2",
+  "status": "PASS",
+  "secondary_conditions": [
+    "repair cycle 2 of max 3: the cycle-1 failure signature (R4-T5 transport-timeout-no-fallback-on-translate-path) is verified RESOLVED on 303b3a5 - blocks [5] t5 and [11] FS1a/b/c/d all pass; no new failure signature opened",
+    "platform scope: Windows (win32) + Node v26.13.0 only - other platforms/OS not assessed"
+  ],
+  "started_at": "2026-11-10T02:06:02.547Z",
+  "completed_at": "2026-11-10T02:08:09.219Z",
+  "tested_state": {
+    "revision": "303b3a5ab13d6a4b5b268464168860412ffbcec5 (fix/translation-service-config, repair cycle 1: transport errors classified on translate path, gateway text redacted; +168/-64 over f3747b5 across src/lib/translation-service.ts, .env.example, README.md, planwork.md)",
+    "base_revision": "0915994a606f07b73dbf59c29319af25b5ac2ce0 (master); previous gate candidate f3747b5",
+    "dirty_state_fingerprint": "pre-run: tracked tree clean at 303b3a5; untracked = QA-owned artifacts only (scripts/test-translation-service-config.ts from cycle 1, artifacts/qa-reports/...). post-run: tracked tree still clean; untracked adds only QA-owned files (extended test file + artifacts/qa-reports/translation-service-config/run-20261110-qa-t2-c2/). No concurrent modifications observed.",
+    "fingerprint_scope": "git rev-parse HEAD, git status --porcelain (incl. ignored-name metadata for .env - name only, contents never read), git diff f3747b5..303b3a5 (repair review) and 0915994..303b3a5 (cumulative secret scan)",
+    "stable": true
+  },
+  "environments": [
+    {
+      "os": "Windows (win32), version not instrumented",
+      "runtime": "Node.js v26.13.0",
+      "tooling": "standalone dependency-free test scripts (node scripts/test-*.ts, project convention); pnpm exec tsc (typescript ^5 preinstalled devDependency). eslint not run - no lint gate declared by the work package. No packages installed.",
+      "execution_mode": "console; no browser; no external network; fake transport (stubbed global fetch) + injected fake env objects; ambient TRANSLATION_*/OPENCODE_GO_* variables scrubbed per process"
+    }
+  ],
+  "scope": {
+    "changed_functionalities": [
+      "FS1 (repair of cycle-1 R4-T5): transport-level fetch rejections on the translate call site are classified (transportFailure) - timeout/abort-shaped errors are retried against fallback models per base 0915994 fidelity, non-timeout transport errors are not; surfaced errors are classified and neutral; external abort/cancel still surfaces \"cancelled\"",
+      "FS2 (SecOps MUST): gateway-derived text is sanitised at source (sanitizeGatewayText) - key-shaped tokens (sk-/tp-/ttp-) and long opaque tokens surface as *** in classified messages, detail, and every captured log line on both call paths; env-var NAMES in guidance stay intact; control chars stripped, 200-char cap",
+      "SHOULD-1: https enforced for endpoints (http allowed only for localhost/127.0.0.1/[::1]); port-insensitive hostname coherence checks (api.xiaomimimo.com:8443 cannot slip); port-insensitive sendSessionHeader",
+      "SHOULD-2: tp-/ttp- key on a xiaomimimo host emits the Token Plan ToS console.warn (never a hard fail); sk- and non-Xiaomi combinations stay silent",
+      "Regression scope from cycle 1 re-run in full: R1 config precedence, R2 messaging/secret hygiene, R3 coherence matrix + fail-fast-before-call, R4 classification matrix + per-retryProfile behaviour, R5 default model, R6 request headers, R8 seams/rename, translation-fill behaviour unchanged"
+    ],
+    "impacted_areas": [
+      "src/lib/translation-service.ts (the repair: +168/-64 cumulative over the branch; transportFailure, sanitizeGatewayText, https/loopback check, hostnameOf port-insensitive checks, ToS warn)",
+      "docs updated by the repair: .env.example (https + ToS warning notes), README.md (ToS warning note), planwork.md (stale module path fixed)",
+      "QA-owned: scripts/test-translation-service-config.ts (extended 125 -> 164 checks)"
+    ],
+    "required_checks": [
+      "[1]-[9c] cycle-1 checks re-run in full (122 checks): R1/R3/R4/R5/R6 seams, fake-gateway end-to-end, translation-fill coverage",
+      "[5] t5 regression check for the cycle-1 defect (transport timeout -> fallback) preserved and now passing",
+      "[11] FS1 x10: timeout -> fallback + classified neutral error + cancelled + non-timeout no-retry base fidelity",
+      "[12] FS2 x14: sk-/tp-/ttp-/opaque-token redaction in classify seams and end-to-end on both call paths; env-var names intact",
+      "[13] SHOULD-1 x9: https rejection, 3 loopback exceptions, 2 port-slip rejections, coherent port pair, port-insensitive session header",
+      "[14] SHOULD-2 x5: ToS warn on tp-/ttp- + xiaomimimo (incl. no key leak), silence for sk- and non-Xiaomi",
+      "[15] R2 dynamic x4: captured-output scans (wording, fake key, gateway-echoed tokens)",
+      "static: SC1-SC6 (grep, secret scan, .env handling, rename integrity incl. tsc x1, seams, graphify-out observation)",
+      "regression: scripts/test-translation-fill.ts (77), scripts/test-image-ownership.ts (27)"
+    ],
+    "selection_rationale": "Repair-cycle scope: extend the existing 125-check suite for the repaired behaviours (transport classification, redaction, https/coherence hardening, ToS warn) with expectations derived from the acceptance text and the BASE revision (0915994) semantics - not from the builder description - then re-run every prior check, the pre-existing regressions and the static greps on 303b3a5. Full re-run required because the repair touched the shared transport/classification core used by both call sites.",
+    "excluded_areas": [
+      "live gateway integration (real Xiaomi MiMo / opencode.ai endpoints): no nonproduction credentials authorized - NOT RUN, fake transport used instead",
+      "browser/UI rendering of the 'original from the seller' badge (no UI runner in repo; not requested)",
+      "kleinanzeigen.de network flows of sync-engine / import route (external service; covered indirectly via the translateCarFields seam and tsc)",
+      "graphify-out/ generated code-graph regeneration (pre-existing generated tool output, outside this change)",
+      "deployment/CI configuration (outside QA authority)"
+    ],
+    "incomplete_required_checks": []
+  },
+  "traceability": [
+    {
+      "requirement": "R1",
+      "checks": "[1] x13",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R2",
+      "checks": "SC1 + [15] x4",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R3",
+      "checks": "[3] x13 + [8] x2",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R4",
+      "checks": "[4] x21 + [5] x16 + [6] x5",
+      "outcome": "PASS - cycle-1 FS1 signature resolved ([5] t5 now passing)"
+    },
+    {
+      "requirement": "R5",
+      "checks": "[2] x5",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R6",
+      "checks": "[7] x14",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R8",
+      "checks": "SC4/SC5 + tsc",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "fill-behaviour-unchanged",
+      "checks": "regression x77 + [9a/b/c] x33",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "FS1 (repair acceptance)",
+      "checks": "[11] x10",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "FS2 (SecOps MUST)",
+      "checks": "[12] x14 + [15] x1",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "SHOULD-1",
+      "checks": "[13] x9",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "SHOULD-2",
+      "checks": "[14] x5",
+      "outcome": "PASS"
+    }
+  ],
+  "test_changes": {
+    "created": [],
+    "updated": [
+      "scripts/test-translation-service-config.ts - extended 125 -> 164 checks: new blocks [11] FS1 transport classification/base fidelity (incl. external-cancel and non-timeout no-retry), [12] FS2 redaction end-to-end on both call paths, [13] https/loopback/port-slip, [14] ToS warn; captureConsole now records console.warn separately; final scan [15] extended to cover gateway-echoed token shapes"
+    ],
+    "removed": []
+  },
+  "static_checks": [
+    {
+      "id": "SC1",
+      "name": "zero 'OpenCode Go' strings in src/",
+      "result": "PASS",
+      "detail": "git grep -ic over src/: no matches"
+    },
+    {
+      "id": "SC2",
+      "name": "tracked-diff secret scan (cumulative 0915994..303b3a5)",
+      "result": "PASS",
+      "detail": "0 secrets; 1 false positive (prose phrase 'bearer key')"
+    },
+    {
+      "id": "SC3",
+      "name": ".env untracked and untouched by the diff",
+      "result": "PASS",
+      "detail": "only .env.example tracked/touched; local .env ignored, contents never read (secret blackout)"
+    },
+    {
+      "id": "SC4",
+      "name": "rename integrity (R8) incl. docs",
+      "result": "PASS",
+      "detail": "no lib/opencode or opencode.ts references outside the pre-existing generated graphify-out/ dump; tsc --noEmit exit 0; planwork.md fix verified"
+    },
+    {
+      "id": "SC5",
+      "name": "R8 exported seams present",
+      "result": "PASS",
+      "detail": "resolveTranslationConfig + classifyGatewayFailure + error classes imported and behaviourally exercised"
+    },
+    {
+      "id": "SC6",
+      "name": "graphify-out generated index staleness",
+      "result": "OBSERVATION",
+      "detail": "tracked generated code-graph (commit 0e1b86e, pre-existing) still references src/lib/opencode.ts; regenerate via its own tool - non-blocking, outside change scope"
+    }
+  ],
+  "commands_executed": [
+    {
+      "command": "git status / git log / git rev-parse / git diff --stat f3747b5..303b3a5 + full repair diff review",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "state revalidation + repair discovery",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": false,
+      "retries": 0,
+      "outcome": "clean tracked tree at 303b3a5; repair verified in src/lib/translation-service.ts + 3 doc files",
+      "evidence": "evidence-static-checks.txt"
+    },
+    {
+      "command": "pnpm exec tsc --noEmit",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "type check candidate + extended QA test file",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 240000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "exit 0",
+      "evidence": "evidence-static-checks.txt item 4"
+    },
+    {
+      "command": "node scripts/test-translation-service-config.ts",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "full QA suite (164 checks: cycle-1 re-run + FS1/FS2/S1/S2)",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "164 passed, 0 failed (1 execution; blocks [11]-[15] verified non-empty)",
+      "evidence": "evidence-test-run.txt"
+    },
+    {
+      "command": "node scripts/test-translation-fill.ts",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "pre-existing regression: translation-fill behaviour unchanged",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "77 passed, 0 failed",
+      "evidence": "evidence-regressions.txt"
+    },
+    {
+      "command": "node scripts/test-image-ownership.ts",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "pre-existing regression: image ownership",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "27 passed, 0 failed",
+      "evidence": "evidence-regressions.txt"
+    },
+    {
+      "command": "git grep / git diff / git ls-files static checks (SC1-SC6)",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "R2 wording, cumulative secret scan, .env handling, rename integrity",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "see SC1-SC6",
+      "evidence": "evidence-static-checks.txt"
+    }
+  ],
+  "test_results": {
+    "unique_tests_executed": 268,
+    "passed": 268,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "not_run": 0,
+    "timed_out": 0,
+    "total_execution_attempts": 3
+  },
+  "coverage": {
+    "available": false,
+    "metric": null,
+    "unit": null,
+    "scope": null,
+    "comparable": false,
+    "before": null,
+    "after": null,
+    "delta": null,
+    "notes": "No coverage instrumentation in the repository (dependency-free standalone scripts) - line/branch coverage UNAVAILABLE (not measured, not zero). Functional coverage mapped via traceability; behavioural gaps listed in coverage_gaps."
+  },
+  "failures": [],
+  "pre_existing_failures": [],
+  "flaky_tests": [],
+  "coverage_gaps": [
+    "R6 request-shaping helper (translationHeaders) still not exported as a unit-level seam; header behaviour verified end-to-end over a stubbed transport plus the exported sendSessionHeader flag (unchanged cycle-1 position, optional testability improvement, not demanded)",
+    "live-gateway integration (real Xiaomi MiMo / opencode.ai endpoints): NOT RUN - no nonproduction credentials authorized; all gateway behaviour proven against a fake transport",
+    "UI rendering of untranslated slots ('original from the seller' badge): not covered - no UI test runner exists in the repository",
+    "line/branch coverage numbers: unavailable (no instrumentation) - not measured, not zero",
+    "graphify-out/ generated code-graph still references the pre-rename module path (SC6 observation) - generated tool output, not code or docs under this change"
+  ],
+  "resource_usage": {
+    "elapsed_seconds": null,
+    "budget_seconds": 1800,
+    "artifact_bytes": 13721,
+    "limitations": "started_at is the first machine-recorded cycle-2 timestamp (creation time of evidence-test-run.txt); the QA session began earlier and the exact start was not instrumented, so elapsed_seconds is null (unavailable, not zero). Per-command timeouts (120s-240s) were enforced and never hit. artifact_bytes counts the three evidence files at report-write time and excludes report.json itself."
+  },
+  "cleanup": {
+    "completed": true,
+    "remaining_resources": []
+  },
+  "artifacts": [
+    "H:/projects/autonova-nextjs/artifacts/qa-reports/translation-service-config/run-20261110-qa-t2-c2/report.json",
+    "H:/projects/autonova-nextjs/artifacts/qa-reports/translation-service-config/run-20261110-qa-t2-c2/evidence-test-run.txt",
+    "H:/projects/autonova-nextjs/artifacts/qa-reports/translation-service-config/run-20261110-qa-t2-c2/evidence-static-checks.txt",
+    "H:/projects/autonova-nextjs/artifacts/qa-reports/translation-service-config/run-20261110-qa-t2-c2/evidence-regressions.txt"
+  ],
+  "report_detail": {
+    "mode": "full",
+    "evidence_shortened": false,
+    "omitted_counts": {}
+  },
+  "delivery": {
+    "destination": "artifacts/qa-reports/translation-service-config/run-20261110-qa-t2-c2/report.json",
+    "state": "generated"
+  },
+  "confidence": "high",
+  "confidence_rationale": "Confidence in the VERDICT within the declared scope: every required check (including the previously failing one) executed and passed on a stable, clean candidate; the repair was reviewed at diff level and its behaviours proven at the exported seams and end-to-end over a deterministic fake transport (flakiness not possible); expectations were derived from the acceptance text and base 0915994 semantics, not from the builder description; pre-existing regressions and tsc are green. Limits: one platform (win32 / Node 26.13.0), no live gateway, no coverage numbers. This is a scoped PASS on the declared checks - not a claim of defect-free software.",
+  "manager_action_required": false,
+  "recommended_manager_actions": [
+    "Cycle-1 failure signature R4-T5 is closed (repair verified); the QA gate for T2 is PASS within the declared scope - proceed to the next gate of the release flow (SecOps review / release per the kernel two-phase protocol).",
+    "Optional: regenerate the graphify-out/ code-graph so the generated index stops referencing the renamed module (SC6 observation; generated tool output, do not hand-edit).",
+    "Optional testability improvement (NOT a demand): export the request-shaping seam / header builder for unit-level R6 assertions without transport stubbing."
+  ]
+}

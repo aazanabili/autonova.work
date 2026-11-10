@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { isAuthenticated } from '@/lib/auth';
 import { discardCarDraft } from '@/lib/cars-db';
 import { applyAutomotiveDictionary } from '@/lib/automotive-dictionary';
-import { translateFields, GermanOnlyFields } from '@/lib/opencode';
+import { translateFields, GermanOnlyFields } from '@/lib/translation-service';
 import { parseKleinanzeigenListing, parsedListingToFields, ParsedListing } from '@/lib/kleinanzeigen-parser';
 import {
   CAR_ID_REGEX,
@@ -137,8 +137,9 @@ async function runImport(opts: {
     try {
       translated = await translateFields(seededFields, {
         signal,
-        // One stable OpenCode Go session per import run — required by the gateway
-        // and reused across retries so routing/prompt caching stay effective.
+        // One stable translation-service session per import run — required by
+        // opencode.ai gateways and reused across retries so routing/prompt
+        // caching stay effective (other gateways never see the header).
         sessionId: importId,
         onStatus: (status) => {
           if (!signal.aborted) {

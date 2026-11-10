@@ -14,7 +14,7 @@
 import path from 'path';
 import { promises as fs } from 'fs';
 import { processImage } from '@/lib/image-processing';
-import type { GermanOnlyFields } from '@/lib/opencode';
+import type { GermanOnlyFields } from '@/lib/translation-service';
 import type { CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
 import { classifySlot, isLanguageNeutral, MIN_LENGTH_FOR_RATIO_CHECK, pairRows, verbatimTitle, type PairableRow } from '@/lib/ml-contract';
 

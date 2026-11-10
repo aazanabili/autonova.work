@@ -609,9 +609,9 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
         onSave(data.car, previousId);
         // The save succeeded but the automatic translation did not — the
         // en/ar fields stay German until the next repair round. Say so WITH
-        // the reason (e.g. "OpenCode Go rejected the API key — check
-        // OPENCODE_GO_API_KEY in .env") instead of leaving empty fields with
-        // no explanation.
+        // the reason (e.g. "translation service rejected the API key at
+        // api.example.com — check TRANSLATION_API_KEY in .env") instead of
+        // leaving empty fields with no explanation.
         if (data.car?.translationFailed) {
           const reason = (data.translation?.warnings ?? []).find((w: string) => w.startsWith('translation failed:'));
           alert(`${t('admin.form.translationFailedSave')}${reason ? `\n\n${reason}` : ''}`);

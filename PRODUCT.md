@@ -25,7 +25,7 @@ The inventory is a one-way mirror of the dealer's public kleinanzeigen.de seller
 - The dealer keeps his stock on kleinanzeigen.de. One button in `/admin` ("Sync with kleinanzeigen") reads the seller link and adds, updates, or permanently deletes cars so the site matches the link exactly. The link is the only written source of truth for inventory.
 - Deletion is permanent (no archive, no undo) and guarded four ways: completeness proof of the walk, zero-fetch-error rule, a numeric guard (>40% inventory loss requires typing the count), and one explicit plan-level confirmation — plus "Apply without deleting" so adds/updates never depend on saying yes.
 - Everything scraped (HTML, parsed JSON, staged photos) lives in a temp workspace (`data/sync-tmp/<jobId>/`) and is deleted when the run ends; `public/` is touched only at apply time.
-- Translations DE→EN/AR are model output (OPENCODE_GO_* service). Failed translation publishes German as-is and flags the car for retry. Units, numbers and proper terms are never translated or converted.
+- Translations DE→EN/AR are model output (translation service, `TRANSLATION_*` env / legacy `OPENCODE_GO_*`). Failed translation publishes German as-is and flags the car for retry. Units, numbers and proper terms are never translated or converted.
 - Static content (services, gallery, contact details) lives in `src/lib/constants.ts`; only cars and the admin password are managed from the panel. Storage is files on disk (`car.json` per car) — no database.
 - Deployment: VPS via `server.sh` (PM2, port 80); local dev via `pnpm dev` (port 3000). The project also supports a WSL workflow.
 

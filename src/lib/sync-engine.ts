@@ -49,7 +49,7 @@ import {
 import { parseKleinanzeigenListing, parsedListingToFields } from '@/lib/kleinanzeigen-parser';
 import { fetchSellerListings, type SellerListing } from '@/lib/kleinanzeigen-seller';
 import { applyAutomotiveDictionary } from '@/lib/automotive-dictionary';
-import { translateFields, type GermanOnlyFields } from '@/lib/opencode';
+import { translateFields, type GermanOnlyFields } from '@/lib/translation-service';
 import {
   collectUntranslated,
   downloadImage,

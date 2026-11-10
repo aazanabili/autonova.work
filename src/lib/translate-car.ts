@@ -22,8 +22,8 @@
  */
 
 import type { Car, CarSpec, CarTechnicalData, MultiLingualString } from '@/types';
-import type { GermanOnlyFields } from '@/lib/opencode';
-import { translateFields } from '@/lib/opencode';
+import type { GermanOnlyFields } from '@/lib/translation-service';
+import { translateFields } from '@/lib/translation-service';
 import { applyAutomotiveDictionary } from '@/lib/automotive-dictionary';
 import { collectUntranslated, finalizeFieldContract, guardTranslation } from '@/lib/import-pipeline';
 import { canonicalizeVerbatim, fillMissingMl, needsMlTranslation } from '@/lib/ml-contract';
@@ -32,9 +32,9 @@ type Slot = string | MultiLingualString | undefined;
 
 export interface TranslateCarOptions {
   signal?: AbortSignal;
-  /** Stable OpenCode Go session id — one per car, reused across saves/retries. */
+  /** Stable translation-service session id — one per car, reused across saves/retries. */
   sessionId?: string;
-  /** Test seam: replaces the OpenCode Go call — the guard/merge stay real. */
+  /** Test seam: replaces the translation-service call — the guard/merge stay real. */
   translate?: typeof translateFields;
 }
 

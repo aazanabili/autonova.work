@@ -1,0 +1,315 @@
+{
+  "schema_version": "1.0",
+  "task_id": "translation-service-config",
+  "run_id": "run-20261110-qa-t2",
+  "status": "FAIL",
+  "secondary_conditions": [
+    "test_layer_defect_corrected: QA execution 1 used a stub that returned a non-Response object instead of rejecting (masked transport-timeout behaviour and crashed block [6]); corrected before the evidence executions",
+    "platform scope: Windows (win32) + Node v26.13.0 only - other platforms/OS not assessed"
+  ],
+  "started_at": "2026-11-10T02:27:45+01:00",
+  "completed_at": "2026-11-10T01:37:33.625Z",
+  "tested_state": {
+    "revision": "f3747b51e264d67e932cf26bf064c3980d384601 (fix/translation-service-config; candidate commits aeec05f code + f3747b5 docs)",
+    "base_revision": "0915994a606f07b73dbf59c29319af25b5ac2ce0 (master)",
+    "dirty_state_fingerprint": "pre-run: tracked tree clean, zero untracked files. post-run: tracked tree still clean (git status --porcelain shows only QA-owned untracked artifacts: scripts/test-translation-service-config.ts and artifacts/qa-reports/translation-service-config/run-20261110-qa-t2/). No concurrent modifications observed.",
+    "fingerprint_scope": "git rev-parse HEAD + 0915994, git status --porcelain (incl. ignored-name metadata for .env - name only, contents never read), git diff 0915994..HEAD (14 files) for change discovery and secret scan",
+    "stable": true
+  },
+  "environments": [
+    {
+      "os": "Windows (win32), version not instrumented",
+      "runtime": "Node.js v26.13.0",
+      "tooling": "standalone dependency-free test scripts (node scripts/test-*.ts, project convention); pnpm exec tsc (typescript ^5 preinstalled devDependency). eslint not run - no lint gate declared by the work package. No packages installed.",
+      "execution_mode": "console; no browser; no external network; fake transport (stubbed global fetch) + injected fake env objects; ambient TRANSLATION_*/OPENCODE_GO_* variables scrubbed per process"
+    }
+  ],
+  "scope": {
+    "changed_functionalities": [
+      "R1 config precedence: TRANSLATION_* overrides OPENCODE_GO_* per pair; legacy fallback; missing pair errors naming BOTH variable names",
+      "R2 operator messaging: zero 'OpenCode Go' wording in src/; 'translation service' + endpoint host + env var names; no secret values in any message/log",
+      "R3 Xiaomi key/cluster coherence fail-fast before any call (sk- with token-plan-*, tp-/ttp- with api.xiaomimimo.com); no shape rules for other providers",
+      "R4 error classification: 401/403 fail fast with Xiaomi guidance; 402 insufficient_balance fail fast 'top up pay-as-you-go balance', never retried; timeout/404/5xx retry behaviour preserved per call site (retryProfile extract vs translate)",
+      "R5 default model mimo-v2.6-flash (mimo-v2.5 retired upstream)",
+      "R6 x-opencode-session header ONLY for opencode.ai hosts; non-generic User-Agent always",
+      "R8 exported pure seams resolveTranslationConfig / classifyGatewayFailure (+ error classes); module rename src/lib/opencode.ts -> src/lib/translation-service.ts with all importers updated and compiling",
+      "translation-fill behaviour of the car pipeline UNCHANGED (description, specs value+label, technicalData value+label, features, brand, model EN/AR slots; translationFailed/untranslated semantics on partial/failed rounds)"
+    ],
+    "impacted_areas": [
+      "src/lib/translation-service.ts (renamed from src/lib/opencode.ts, +620/-168)",
+      "importers/messaging: src/lib/translate-car.ts, src/lib/sync-engine.ts, src/lib/import-pipeline.ts, src/app/api/admin/cars/import/route.ts, src/components/CarForm.tsx, src/lib/translations/{en,de,ar}.ts",
+      "scripts/test-translation-fill.ts (import path updated)",
+      "docs (content-checked only): .env.example, README.md, PRODUCT.md, planwork.md"
+    ],
+    "required_checks": [
+      "[1] R1 precedence + legacy fallback + missing-pair error text (13 checks)",
+      "[2] R5 default model + fallback list parsing (5 checks)",
+      "[3] R3 coherence matrix incl. actionable error text (13 checks)",
+      "[4] R4 classifyGatewayFailure matrix incl. per-retryProfile differences (21 checks)",
+      "[5] R4 translate path end-to-end fake gateway: 401/402 fail fast + no secret + fallback on 5xx/timeout (16 checks)",
+      "[6] R4 extract path end-to-end per historical profile (5 checks)",
+      "[7] R6 header shaping per host end-to-end + sendSessionHeader seam (14 checks)",
+      "[8] R3 coherence fail-fast before any network call (2 checks)",
+      "[9a/b/c] translation-fill coverage via the translate test seam: full/partial/failed rounds (33 checks)",
+      "[10] R2 dynamic scan of captured operator messages/logs (3 checks)",
+      "static: R2 grep, diff secret scan, .env tracking, rename/importer compile (tsc x2), exported seams",
+      "regression: scripts/test-translation-fill.ts (77), scripts/test-image-ownership.ts (27)"
+    ],
+    "selection_rationale": "Risk-based smallest-sufficient scope: config resolution and gateway error handling are operator-remediation and secret-hygiene critical; the rename touches every consumer so compile + behavioural regression evidence is required; translation-fill semantics are the reported user symptom. Direct seam/unit tests first, then end-to-end over a stubbed transport, then the pre-existing script regressions. The repository has no broader test suite beyond scripts/test-*.ts; all three were executed.",
+    "excluded_areas": [
+      "live gateway integration (real Xiaomi MiMo / opencode.ai endpoints): no nonproduction credentials authorized - NOT RUN, fake transport used instead",
+      "browser/UI rendering of the 'original from the seller' badge (no UI runner in repo; not requested)",
+      "kleinanzeigen.de network flows of sync-engine / import route (external service; covered indirectly via the translateCarFields seam and tsc)",
+      "deployment/CI configuration (outside QA authority)"
+    ],
+    "incomplete_required_checks": []
+  },
+  "traceability": [
+    {
+      "requirement": "R1",
+      "checks": "[1] x13",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R2",
+      "checks": "static SC1 + [10] x3",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R3",
+      "checks": "[3] x13 + [8] x2",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R4",
+      "checks": "[4] x21 + [5] x16 + [6] x5",
+      "outcome": "FAIL (1 of 42: transport-timeout retry not preserved on translate call site)"
+    },
+    {
+      "requirement": "R5",
+      "checks": "[2] x5",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R6",
+      "checks": "[7] x14",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "R8",
+      "checks": "SC4/SC5 + tsc x2",
+      "outcome": "PASS"
+    },
+    {
+      "requirement": "fill-behaviour-unchanged",
+      "checks": "regression x77 + [9a/b/c] x33",
+      "outcome": "PASS"
+    }
+  ],
+  "test_changes": {
+    "created": [
+      "scripts/test-translation-service-config.ts - 125 checks following the repo's dependency-free scripts/test-*.ts convention (R1/R3/R4/R5/R6 seams, end-to-end over stubbed transport, translation-fill coverage via the translate test seam, dynamic R2/no-secret scan)"
+    ],
+    "updated": [],
+    "removed": []
+  },
+  "static_checks": [
+    {
+      "id": "SC1",
+      "name": "zero 'OpenCode Go' strings in src/",
+      "result": "PASS",
+      "detail": "case-insensitive ripgrep over src/: 0 matches"
+    },
+    {
+      "id": "SC2",
+      "name": "tracked-diff secret scan",
+      "result": "PASS",
+      "detail": "key-like pattern scan over git diff 0915994..HEAD: 0 secrets; 1 false positive (prose phrase 'bearer key')"
+    },
+    {
+      "id": "SC3",
+      "name": ".env untracked and untouched by the diff",
+      "result": "PASS",
+      "detail": "git ls-files + diff name-only: only .env.example; local .env is ignored, contents never read (secret blackout)"
+    },
+    {
+      "id": "SC4",
+      "name": "rename + importers compile (R8)",
+      "result": "PASS",
+      "detail": "tsc --noEmit exit 0 before and after test authoring; git grep 'lib/opencode' over src+scripts: no matches"
+    },
+    {
+      "id": "SC5",
+      "name": "R8 exported seams present",
+      "result": "PASS",
+      "detail": "resolveTranslationConfig + classifyGatewayFailure + TranslationConfigError/TranslationServiceError imported and behaviourally exercised"
+    }
+  ],
+  "commands_executed": [
+    {
+      "command": "git status / git log / git rev-parse / git diff --stat 0915994..HEAD",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "state fingerprint + change discovery",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": false,
+      "retries": 0,
+      "outcome": "clean tree at f3747b5; 14 changed files vs base",
+      "evidence": "evidence-static-checks.txt"
+    },
+    {
+      "command": "pnpm exec tsc --noEmit",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "preflight type check incl. every importer of the renamed module (R8) and, on the second run, the new QA test file",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 240000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "exit 0 both runs (2 runs: pre-authoring and final tree)",
+      "evidence": "evidence-static-checks.txt item 4"
+    },
+    {
+      "command": "node scripts/test-translation-fill.ts",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "pre-existing regression: translation-fill behaviour unchanged",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "77 passed, 0 failed",
+      "evidence": "evidence-regressions.txt"
+    },
+    {
+      "command": "node scripts/test-image-ownership.ts",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "pre-existing regression: image ownership",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "27 passed, 0 failed",
+      "evidence": "evidence-regressions.txt"
+    },
+    {
+      "command": "ripgrep/grep static checks (opencode go in src/, key-patterns over tracked diff, env tracking)",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "R2 + secret scan + .env handling",
+      "exit_code": 0,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "see SC1-SC3",
+      "evidence": "evidence-static-checks.txt"
+    },
+    {
+      "command": "node scripts/test-translation-service-config.ts",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "new QA gate tests (R1/R3/R4/R5/R6/R8 + fill coverage)",
+      "exit_code": 1,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": true,
+      "retries": 2,
+      "outcome": "3 executions: run 1 aborted in block [6] by a QA test-layer stub defect (non-Response returned, corrected); runs 2 and 3 complete with identical results 124 passed / 1 failed (deterministic); run 3 executed after a typing-only repair of the QA test file so the recorded evidence corresponds to the final tested file",
+      "evidence": "evidence-test-run.txt (run 3)"
+    },
+    {
+      "command": "git grep lib/opencode -- src scripts",
+      "workdir": "H:/projects/autonova-nextjs",
+      "purpose": "stale importer check after rename (R8)",
+      "exit_code": 1,
+      "duration_seconds": null,
+      "timeout_ms": 120000,
+      "fail_fast": true,
+      "retries": 0,
+      "outcome": "no matches (exit 1 as expected)",
+      "evidence": "evidence-static-checks.txt item 4"
+    }
+  ],
+  "test_results": {
+    "unique_tests_executed": 229,
+    "passed": 228,
+    "failed": 1,
+    "flaky": 0,
+    "skipped": 0,
+    "not_run": 0,
+    "timed_out": 0,
+    "total_execution_attempts": 5
+  },
+  "coverage": {
+    "available": false,
+    "metric": null,
+    "unit": null,
+    "scope": null,
+    "comparable": false,
+    "before": null,
+    "after": null,
+    "delta": null,
+    "notes": "No coverage instrumentation in the repository (dependency-free standalone scripts, no runner/coverage config) - line/branch coverage is UNAVAILABLE (not measured, not zero). Functional coverage is mapped via traceability instead; behavioural gaps are listed in coverage_gaps."
+  },
+  "failures": [
+    {
+      "id": "R4-T5-transport-timeout-no-fallback-on-translate-path",
+      "requirement": "R4 - timeout/404/5xx retry behaviour preserved per call site (retryProfile extract vs translate)",
+      "test_id": "scripts/test-translation-service-config.ts block [5] t5 'transport timeout -> fallback model attempted'",
+      "file_line": "production point: src/lib/translation-service.ts, translateFields model-loop catch (rethrow of non-TranslationServiceError errors, approx. line 919); test: scripts/test-translation-service-config.ts block [5]",
+      "expected_behavior": "After a transport-level timeout/abort on the translate call site the configured fallback models are attempted (2 requests). Derivation: R4 acceptance text ('fake timeout/500 on translate path -> fallback model attempted; same on extract path per its historical profile') and base behaviour (0915994 src/lib/opencode.ts retried raw errors whose message matched /timed out|aborted|timeout/).",
+      "actual_behavior": "Exactly 1 request is made; the raw abort error ('This operation was aborted') escapes translateFields' model loop unclassified and the fallback model is never attempted. Contrast in the same code: a timeout-shaped HTTP 504 response IS classified retryable and the fallback runs (block [5] t4 passes), and the extract call site converts transport errors inside callExtract and retries them (block [6] e2 passes).",
+      "classification": "current regression vs base behaviour (mechanism analysis: translateFields rethrows any non-TranslationServiceError before the retryable check, unlike callExtract which wraps fetch rejections into classified TranslationServiceError). Deterministic - no flakiness involved.",
+      "reproduction": "node scripts/test-translation-service-config.ts -> block [5] t5 (fake transport, no network)",
+      "attempt_history": "identical outcome in the 2 complete executions (runs 2 and 3); run 1 obscured by a QA test-layer stub defect that was corrected",
+      "artifacts": [
+        "evidence-test-run.txt block [5]",
+        "base comparison: git show 0915994:src/lib/opencode.ts (retryable regex over raw error text)"
+      ],
+      "likely_affected_area_analysis": "Translation availability only. Callers (translate-car / sync-engine / import route) still catch the error, keep German with explicit gaps and translationFailed=true - no silent mirror, no data corruption (block [9c]). But configured fallback models cannot help after network timeouts / DNS / connection-refused failures on the translate path (admin save, link import and sync all use translateFields).",
+      "manager_action": "Builder repair + re-run of this gate (recommended_manager_actions[0])"
+    }
+  ],
+  "pre_existing_failures": [],
+  "flaky_tests": [],
+  "coverage_gaps": [
+    "R6 request-shaping helper (translationHeaders) is NOT exported as a unit-level seam; header behaviour was verified end-to-end through translateFields over a stubbed transport plus the exported sendSessionHeader flag - boundary coverage is complete, a seam export would be an optional testability improvement (not demanded of production code)",
+    "live-gateway integration (real Xiaomi MiMo / opencode.ai endpoints): NOT RUN - no nonproduction credentials were authorized; all gateway behaviour is proven against a fake transport",
+    "UI rendering of untranslated slots ('original from the seller' badge): not covered - no UI test runner exists in the repository",
+    "line/branch coverage numbers: unavailable (no instrumentation) - not measured, not zero"
+  ],
+  "resource_usage": {
+    "elapsed_seconds": null,
+    "budget_seconds": 1800,
+    "artifact_bytes": 11373,
+    "limitations": "started_at is the first machine-recorded timestamp (02:27:45+01:00); the QA session began earlier and the exact start was not instrumented, so elapsed_seconds is null (unavailable, not zero). No explicit overall time budget was declared in advance; per-command timeouts (120s-240s) were enforced and never hit. artifact_bytes counts the three evidence files at report-write time and excludes report.json itself."
+  },
+  "cleanup": {
+    "completed": true,
+    "remaining_resources": []
+  },
+  "artifacts": [
+    "H:/projects/autonova-nextjs/artifacts/qa-reports/translation-service-config/run-20261110-qa-t2/report.json",
+    "H:/projects/autonova-nextjs/artifacts/qa-reports/translation-service-config/run-20261110-qa-t2/evidence-test-run.txt",
+    "H:/projects/autonova-nextjs/artifacts/qa-reports/translation-service-config/run-20261110-qa-t2/evidence-static-checks.txt",
+    "H:/projects/autonova-nextjs/artifacts/qa-reports/translation-service-config/run-20261110-qa-t2/evidence-regressions.txt"
+  ],
+  "report_detail": {
+    "mode": "full",
+    "evidence_shortened": false,
+    "omitted_counts": {}
+  },
+  "delivery": {
+    "destination": "artifacts/qa-reports/translation-service-config/run-20261110-qa-t2/report.json",
+    "state": "generated"
+  },
+  "confidence": "high",
+  "confidence_rationale": "Confidence in the VERDICT within the declared scope: all required checks executed on a stable, clean candidate; deterministic pure-seam and stubbed-transport tests (flakiness not possible); tsc clean twice; all pre-existing regressions pass; the single failure is deterministic, reproduced identically in two complete executions, and corroborated by base-revision comparison. Limits: one platform (win32 / Node 26.13.0), no live gateway, no coverage numbers. This says nothing about defect-free software beyond the declared checks.",
+  "manager_action_required": true,
+  "recommended_manager_actions": [
+    "Route to the core backend builder (production code): in translateFields (src/lib/translation-service.ts) convert transport-level fetch rejections (timeout/abort/DNS/connection refused) into TranslationServiceError with retryable classification exactly as callExtract already does, so the timeout retry behaviour is preserved per call site (R4) and configured fallback models are attempted - then re-run this QA gate.",
+    "Optional testability improvement (NOT a demand): export the request-shaping seam / header builder so R6 header behaviour can be asserted at unit level without stubbing the transport.",
+    "Observation (docs, non-blocking): planwork.md still references the old module path src/lib/opencode.ts in a historical paragraph."
+  ]
+}
