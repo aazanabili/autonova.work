@@ -421,13 +421,8 @@ pm2 logs autonova
 
 ## Tests & CI
 
-Regression tests are dependency-free Node scripts (no framework) that exercise the real
-modules with only the third-party APIs faked:
-
-```bash
-node scripts/test-translation-fill.ts    # auto-translation trigger + dictionary rules
-node scripts/test-image-ownership.ts     # photo-ownership rule (real kleinanzeigen fixture)
-```
+The manual dependency-free regression scripts (formerly under the `scripts` directory) were removed
+in the December 2026 repo cleanup: no test runner is configured in this project yet.
 
 Pull requests to `master` are validated by GitHub Actions (`.github/workflows/ci.yml`), which
 mirrors the `server.sh deploy` pipeline: `pnpm install --frozen-lockfile` → `pnpm build`, plus
@@ -444,7 +439,6 @@ check in the branch protection rules for `master`.
 | Dev server (3000) | `pnpm dev` |
 | Production build | `pnpm build` |
 | Lint | `pnpm lint` |
-| Regression tests | `node scripts/test-translation-fill.ts`, `node scripts/test-image-ownership.ts` |
 | Start via PM2 | `./server.sh start` |
 | Unprivileged port | `PORT=3000 ./server.sh start` |
 | Deploy | `./server.sh deploy` |
