@@ -52,3 +52,13 @@ next-env.d.ts
 /data/sync-state.json
 /public/uploads/cars/*
 !/data/.gitkeep
+
+# generated code-graph output + dead data artifacts (repo-hygiene-cleanup)
+/graphify-out/
+/data/*.db
+/data/*.db-*
+/data/*.sqlite
+/data/*.sqlite-*
+/data/audit/
+/data/migrations/
+/data/ops-room-debate.md
