@@ -22,10 +22,6 @@ export function slugify(input: string | null | undefined): string {
   return normalized || 'car';
 }
 
-export function isValidSlug(s: string): boolean {
-  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
-}
-
 export function ensureUniqueSlug(
   base: string,
   existingIds: Iterable<string>,

@@ -1,18 +1,35 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
+import net from 'net';
 import { getAdminSettings, verifyPassword, updateAdminPassword } from '@/lib/admin/admin_auth';
-import { createSession } from '@/lib/admin/sessions';
+import { createSession, invalidateAllSessions } from '@/lib/admin/sessions';
 
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
+// Hard cap on tracked buckets so a flood of distinct forwarded-header values
+// cannot grow `loginAttempts` without bound. A per-process bucket map for a
+// single-dealer admin panel never needs more than this.
+const MAX_TRACKED_IPS = 1000;
+
+// Single fallback bucket: every value that is not a valid IP collapses here,
+// so an arbitrary header value can never mint a bucket of its own.
+const UNKNOWN_IP = 'unknown';
+
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function getClientIP(request: Request): string {
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-         request.headers.get('x-real-ip') ||
-         'unknown';
+  // The LEFTMOST `x-forwarded-for` entry is fully client-controlled, so the
+  // LAST entry is the only one a trusted proxy is guaranteed to have appended.
+  const candidate =
+    request.headers.get('cf-connecting-ip')?.trim() ||
+    request.headers.get('x-real-ip')?.trim() ||
+    request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() ||
+    UNKNOWN_IP;
+
+  // Validated BEFORE it can become a map key.
+  return net.isIP(candidate) !== 0 ? candidate : UNKNOWN_IP;
 }
 
 function isRateLimited(ip: string): boolean {
@@ -27,13 +44,45 @@ function isRateLimited(ip: string): boolean {
   return attempt.count >= MAX_ATTEMPTS;
 }
 
+function deleteExpiredAttempts(now: number): void {
+  for (const [key, attempt] of loginAttempts) {
+    if (attempt.resetAt <= now) loginAttempts.delete(key);
+  }
+}
+
+/** Evicts the bucket whose window ends soonest. Eviction is by `resetAt`, never by Map insertion order. */
+function deleteSoonestExpiringAttempt(): boolean {
+  let evictKey: string | null = null;
+  let earliestResetAt = Number.POSITIVE_INFINITY;
+
+  for (const [key, attempt] of loginAttempts) {
+    if (attempt.resetAt < earliestResetAt) {
+      earliestResetAt = attempt.resetAt;
+      evictKey = key;
+    }
+  }
+
+  if (evictKey === null) return false;
+  loginAttempts.delete(evictKey);
+  return true;
+}
+
+function enforceAttemptCap(): void {
+  deleteExpiredAttempts(Date.now());
+  while (loginAttempts.size >= MAX_TRACKED_IPS) {
+    if (!deleteSoonestExpiringAttempt()) return;
+  }
+}
+
 function recordFailedAttempt(ip: string): void {
   const attempt = loginAttempts.get(ip);
   if (attempt) {
     attempt.count++;
-  } else {
-    loginAttempts.set(ip, { count: 1, resetAt: Date.now() + RATE_LIMIT_WINDOW_MS });
+    return;
   }
+
+  enforceAttemptCap();
+  loginAttempts.set(ip, { count: 1, resetAt: Date.now() + RATE_LIMIT_WINDOW_MS });
 }
 
 function clearAttempts(ip: string): void {
@@ -71,6 +120,7 @@ export async function POST(request: Request) {
 
     if (recoveryWord && recoveryPassword && timingSafeCompare(password, recoveryWord)) {
       await updateAdminPassword(recoveryPassword);
+      await invalidateAllSessions();
       console.log(`[ADMIN] Password reset via recovery keyword from IP=${ip} at ${new Date().toISOString()}`);
       return NextResponse.json(
         { error: 'تم إعادة تعيين كلمة المرور. يرجى تسجيل الدخول بكلمة المرور الجديدة.' },

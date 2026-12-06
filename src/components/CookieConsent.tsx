@@ -7,7 +7,7 @@ import styles from './CookieConsent.module.css';
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
   const [fadeOut, setFadeOut] = useState(false);
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
 
   useEffect(() => {
     const consent = localStorage.getItem('autonova-cookie-consent');

@@ -11,7 +11,6 @@
  * style ("€7,499"); every car created from here on uses one format.
  */
 
-import path from 'path';
 import { promises as fs } from 'fs';
 import { processImage } from '@/lib/image-processing';
 import type { GermanOnlyFields } from '@/lib/translation-service';
@@ -453,8 +452,4 @@ export function uniqueSlug(base: string, taken: Iterable<string>): string {
   let i = 2;
   while (used.has(`${base}-${i}`)) i += 1;
   return `${base}-${i}`;
-}
-
-export function uploadsDirFor(carId: string): string {
-  return path.join(process.cwd(), 'public', 'uploads', 'cars', carId);
 }

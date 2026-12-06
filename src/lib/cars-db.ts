@@ -73,16 +73,6 @@ export function getAllCars(): Car[] {
   return cars;
 }
 
-export function getCarById(id: string): Car | undefined {
-  const filePath = getCarFilePath(id);
-  if (!fs.existsSync(filePath)) return undefined;
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-  } catch {
-    return undefined;
-  }
-}
-
 export function saveCar(car: Car): boolean {
   ensureCarsDir();
   const carDir = path.join(UPLOADS_DIR, car.id);
@@ -166,13 +156,6 @@ export function deleteCar(id: string): boolean {
 export function findCarByExternalId(externalId: string): Car | undefined {
   if (!externalId) return undefined;
   return getAllCars().find(c => c.externalId === externalId);
-}
-
-export function saveCars(cars: Car[]): boolean {
-  for (const car of cars) {
-    saveCar(car);
-  }
-  return true;
 }
 
 /**

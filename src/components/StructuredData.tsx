@@ -1,4 +1,5 @@
-import { ADDRESS, PHONE, EMAIL } from '@/lib/constants';
+import { PHONE, EMAIL } from '@/lib/constants';
+import { toSafeJsonLd } from '@/lib/safe-json-ld';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
 
@@ -48,7 +49,6 @@ const StructuredData = () => {
     ],
     "sameAs": [
       siteUrl
-      // Add social links here if provided (e.g. Facebook/Instagram)
     ],
     "priceRange": "$$"
   };
@@ -56,7 +56,7 @@ const StructuredData = () => {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: toSafeJsonLd(jsonLd) }}
     />
   );
 };

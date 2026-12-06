@@ -1,5 +1,4 @@
-import { Metadata, ResolvingMetadata } from 'next';
-import dynamic from 'next/dynamic';
+import { Metadata } from 'next';
 import CarsSection from '@/components/CarsSection';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -7,11 +6,6 @@ import BackToTopButton from '@/components/BackButton';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import AnimationInitializer from '@/components/AnimationInitializer';
 import { getCars } from '@/lib/cars-db';
-
-type Props = {
-  params: { lang?: string };
-  searchParams: { [key: string]: string | string[] | undefined };
-};
 
 // The car catalogue is admin-mutable: every add/edit/delete in the admin
 // panel must be visible on the next request ("immediately", per product
@@ -21,10 +15,7 @@ type Props = {
 // JSON files — the cost is negligible.
 export const revalidate = 0;
 
-export async function generateMetadata(
-  { params, searchParams }: Props,
-  parent: ResolvingMetadata
-): Promise<Metadata> {
+export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
   return {
     title: 'Gebrauchtwagen in Aurich | AutoNova — Faire Preise & Topauswahl',

@@ -354,7 +354,6 @@
     color: inherit;
 }
 
-.admin-form__section-title .fa-icon,
 .admin-form__section-title svg {
     color: var(--accent-blue);
     font-size: 1.1rem;

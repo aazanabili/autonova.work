@@ -8,6 +8,19 @@ import { processImage, validateImage } from '@/lib/image-processing';
 // path injection while allowing human-readable car IDs.
 const CAR_ID_REGEX = /^[a-z0-9]+(-[a-z0-9]+)*$/i;
 
+// A deletable name must be a bare `.webp` image filename: no path separators,
+// no traversal, no hidden files, and no non-image sidecars such as `car.json`
+// that the static `public/` handler would otherwise serve.
+const SAFE_FILENAME_REGEX = /^[A-Za-z0-9._-]+$/;
+
+function isSafeWebpFilename(value: string): boolean {
+  return (
+    SAFE_FILENAME_REGEX.test(value) &&
+    !value.startsWith('.') &&
+    value.endsWith('.webp')
+  );
+}
+
 export async function POST(request: Request) {
   if (!(await isAuthenticated())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -80,16 +93,33 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, error: 'Car ID and filename are required' }, { status: 400 });
     }
 
-    if (carId.includes('..') || filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
+    if (typeof carId !== 'string' || !CAR_ID_REGEX.test(carId)) {
+      return NextResponse.json({ success: false, error: 'Invalid car ID or filename' }, { status: 400 });
+    }
+
+    if (typeof filename !== 'string' || !isSafeWebpFilename(filename)) {
+      return NextResponse.json({ success: false, error: 'Invalid car ID or filename' }, { status: 400 });
+    }
+
+    // `thumbnailFilename` stays optional, but the unlink below is guarded by
+    // exactly this condition — so it is validated exactly when it is used.
+    const thumbnailProvided = Boolean(thumbnailFilename);
+
+    if (thumbnailProvided && (typeof thumbnailFilename !== 'string' || !isSafeWebpFilename(thumbnailFilename))) {
       return NextResponse.json({ success: false, error: 'Invalid car ID or filename' }, { status: 400 });
     }
 
     const carDir = path.join(process.cwd(), 'public', 'uploads', 'cars', carId);
     const filePath = path.join(carDir, filename);
+    const thumbnailPath = thumbnailProvided ? path.join(carDir, thumbnailFilename) : null;
 
-    const resolvedPath = path.resolve(filePath);
+    // Both paths must be contained by the car directory BEFORE any unlink is
+    // attempted. A 400 that still deleted a file is not a fix.
     const resolvedCarDir = path.resolve(carDir);
-    if (!resolvedPath.startsWith(resolvedCarDir + path.sep) && resolvedPath !== resolvedCarDir) {
+    const isInsideCarDir = (candidate: string): boolean =>
+      path.resolve(candidate).startsWith(resolvedCarDir + path.sep);
+
+    if (!isInsideCarDir(filePath) || (thumbnailPath !== null && !isInsideCarDir(thumbnailPath))) {
       return NextResponse.json({ success: false, error: 'Invalid file path' }, { status: 400 });
     }
 
@@ -98,8 +128,8 @@ export async function DELETE(request: Request) {
         const e = err as { code?: string };
         if (e.code !== 'ENOENT') throw err;
       }),
-      thumbnailFilename
-        ? fs.unlink(path.join(carDir, thumbnailFilename)).catch((err: unknown) => {
+      thumbnailPath
+        ? fs.unlink(thumbnailPath).catch((err: unknown) => {
           const e = err as { code?: string };
           if (e.code !== 'ENOENT') throw err;
         })

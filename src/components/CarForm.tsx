@@ -181,7 +181,7 @@ export default function CarForm({ car, importedDraft, importId, existingIds, onS
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [discarding, setDiscarding] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [, setSaved] = useState(false);
   const savedRef = useRef(false);
   const [dragActive, setDragActive] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);

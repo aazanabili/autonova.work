@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getCars } from '@/lib/cars-db';
+import { toSafeJsonLd } from '@/lib/safe-json-ld';
 import { Car } from '@/types';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -204,11 +205,11 @@ export default async function CarDetailPage({
       <WhatsAppButton />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(carJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: toSafeJsonLd(carJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: toSafeJsonLd(breadcrumbJsonLd) }}
       />
     </>
   );

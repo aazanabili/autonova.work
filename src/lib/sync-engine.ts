@@ -932,11 +932,6 @@ export function evaluateRemovalGuard(
 
 // ─── the job ──────────────────────────────────────────────────────────────────
 
-export interface StartSyncOptions {
-  userId: string;
-  signal?: AbortSignal;
-}
-
 /** True when a sync job is currently running (fetching / planning / applying). */
 export async function isSyncRunning(): Promise<boolean> {
   if (existsSync(LOCK_FILE)) return true;
@@ -1595,11 +1590,6 @@ export async function applySyncPlan(jobId: string, options: ApplyOptions): Promi
     await releaseLock(job.id);
     await pruneJobs();
   }
-}
-
-/** Removes every staged directory the job left behind. */
-export async function cleanupJobStaging(job: SyncJob): Promise<void> {
-  await cleanupJobTemp(job.id);
 }
 
 export async function cancelSyncJob(jobId: string): Promise<SyncJob | null> {

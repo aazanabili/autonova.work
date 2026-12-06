@@ -142,17 +142,3 @@ export async function validateImage(file: File): Promise<{ valid: boolean; error
 
   return { valid: true };
 }
-
-export async function getImageMetadata(buffer: Buffer): Promise<{ width: number; height: number; format: string } | null> {
-  try {
-    const metadata = await sharp(buffer).metadata();
-    if (!metadata.width || !metadata.height) return null;
-    return {
-      width: metadata.width,
-      height: metadata.height,
-      format: metadata.format || 'unknown',
-    };
-  } catch {
-    return null;
-  }
-}

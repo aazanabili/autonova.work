@@ -245,37 +245,6 @@ function parseExternalId(url: string): string | undefined {
   return m?.[1];
 }
 
-/**
- * The German spec labels we recognise. Map them to the labelKey values the
- * CarForm expects. (Kept as a reference table for future extension — the
- * parser below already constructs the right `technicalData` entries directly
- * from the recognised fields.)
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const _SPEC_LABEL_MAP_DOC: Record<string, string> = {
-  marke: 'cars.brand',
-  modell: 'cars.model',
-  kilometerstand: 'cars.tech.mileage',
-  fahrzeugzustand: 'cars.tech.condition',
-  erstzulassung: 'cars.registration',
-  kraftstoffart: 'cars.fuel',
-  leistung: 'cars.tech.power',
-  getriebe: 'cars.transmission',
-  fahrzeugtyp: 'cars.tech.category',
-  'anzahl tueren': 'cars.tech.doors',
-  umweltplakette: 'cars.tech.environmentalBadge',
-  'material innenausstattung': 'cars.tech.interior',
-  schadens: 'cars.tech.condition',
-  hubraum: 'cars.tech.engine',
-  antriebsart: 'cars.tech.drive',
-  sitzplaetze: 'cars.tech.seats',
-  airbag: 'cars.tech.airbags',
-  hu: 'cars.tech.inspection',
-  klimatisierung: 'cars.tech.ac',
-  einparkhilfe: 'cars.tech.parking',
-  farbe: 'cars.tech.color',
-};
-
 const ICON_HINTS: Record<string, string> = {
   'cars.fuel': 'fa-gas-pump',
   'cars.transmission': 'fa-cogs',

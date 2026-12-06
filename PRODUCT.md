@@ -62,3 +62,13 @@ The inventory is a one-way mirror of the dealer's public kleinanzeigen.de seller
 
 - RTL layout support when Arabic is selected (public site and admin).
 - Language switching is a core, always-available affordance on the public site.
+
+## Search & AI Visibility Baseline (adopted 2026-12-04)
+
+- **Rendering strategy (per route class):** Homepage `/` — ISR (`revalidate = 900`); `/cars` and `/cars/[id]` — dynamic (`revalidate = 0`) with `generateStaticParams` + `revalidatePath` on every car mutation; `/admin` — `force-dynamic`; `sitemap.xml` — dynamic with `revalidatePath` on mutations; `robots.txt` — static route.
+- **Indexing surface:** `sitemap.ts`, `robots.ts`, canonical `NEXT_PUBLIC_SITE_URL`, JSON-LD via `StructuredData.tsx` (Organization/LocalBusiness + car data; social `sameAs` hook present but unpopulated).
+- **Locales:** trilingual DE/EN/AR on shared URLs (context-based language switching); DE is the source-of-truth content language; `impressum`/`datenschutz` German legal pages required and present.
+- **Off-page/social channels:** **none.** The Instagram publishing channel (albums 1080×1350, German captions) was cancelled and permanently removed on 2026-12-06, and the Instagram profile link was removed from `Footer.tsx` the same day — **no Meta (Facebook/Instagram) presence remains in code, markup or content** (owner decision). WhatsApp stays a first-class contact channel; its German privacy disclosure naming Meta Platforms Ireland remains legally required and must not be removed while the WhatsApp CTAs exist.
+- **AI Crawler Matrix licensing decision:** UNDECIDED (default: no explicit AI-crawler licensing declared; revisit with the user before adding `llms.txt`/crawler directives).
+- **KPIs:** buyer contact events (WhatsApp/phone/visit) about genuinely available cars; inventory freshness is the standing promise.
+- **User-owned off-page tasks:** none recorded yet (business listings/social profile upkeep is the dealer's own).

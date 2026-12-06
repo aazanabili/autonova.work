@@ -10,7 +10,7 @@ import { languageNames } from '@/lib/translations';
 import { Language } from '@/types';
 
 export default function Navbar() {
-  const { language, setLanguage, t, isRTL } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

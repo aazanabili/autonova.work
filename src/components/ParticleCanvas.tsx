@@ -1,9 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCar, faCog, faWrench, faCogs } from '@fortawesome/free-solid-svg-icons';
-import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { useLanguage } from '@/hooks/useLanguage';
 
 /** The pointer state the particle physics reads (shared with the effect). */
