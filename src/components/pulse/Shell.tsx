@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { content } from './content';
 import { Icon } from './icons';
+import { useReveal } from './useReveal';
 import s from './Pulse.module.css';
 
 export default function PulseShell({children}:{children:ReactNode}) {
@@ -13,7 +14,9 @@ export default function PulseShell({children}:{children:ReactNode}) {
   const [open,setOpen]=useState(false);
   const toggle=useRef<HTMLButtonElement>(null);
   const header=useRef<HTMLElement>(null);
+  const shell=useRef<HTMLDivElement>(null);
   const anchor=useRef<{node:Element;top:number}|null>(null);
+  useReveal(shell);
   useEffect(()=>{
     const saved=anchor.current;
     if(saved) window.scrollBy({top:saved.node.getBoundingClientRect().top-saved.top,behavior:'instant'});
@@ -45,7 +48,7 @@ export default function PulseShell({children}:{children:ReactNode}) {
       document.removeEventListener('focusin',dismiss);
     };
   },[open]);
-  return <div className={s.shell} lang={language} dir={isRTL?'rtl':'ltr'} id="top">
+  return <div className={s.shell} ref={shell} lang={language} dir={isRTL?'rtl':'ltr'} id="top">
     <a className={s.skip} href="#main">{c.t('Zum Inhalt','انتقل إلى المحتوى','Skip to content')}</a>
     <header ref={header}>
       <Link href="/" className={s.brand} dir="ltr">
@@ -64,6 +67,7 @@ export default function PulseShell({children}:{children:ReactNode}) {
         aria-controls="nav" aria-expanded={open} onClick={()=>setOpen(!open)}>
         <Icon name={open?'close':'menu'}/>
       </button>
+      <i className={s.progress} data-progress aria-hidden="true"/>
     </header>
     <main id="main" tabIndex={-1}>{children}</main>
     <footer>

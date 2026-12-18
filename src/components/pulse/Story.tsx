@@ -43,7 +43,7 @@ export default function Story({book}:{book:(index:number)=>void}) {
       <div className={`${s.copy} ${side}`} ref={copy}>
         <h1>{first}{second && <> <br/>{second}</>}<em>.</em></h1>
         <p>{text}</p>
-        <button className={s.primary} onClick={()=>book(id)}><Icon name="calendar"/>{c.book}</button>
+        <button className={s.primary} data-magnet onClick={()=>book(id)}><Icon name="calendar"/>{c.book}</button>
       </div>
       <div className={s.track}>
         <Link href="/#services"><Icon name="down"/>{c.t('Alle Leistungen','كل الخدمات','All services')}</Link>

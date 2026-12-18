@@ -10,13 +10,20 @@ import "./globals.css";
 // downloads them from fonts.gstatic.com at BUILD time, which made
 // `pnpm build` fail intermittently — and `server.sh deploy` aborts on a
 // failed build. Local files make the build hermetic.
+// Every variable must hold ONLY its real family. A generic or metric-adjusted
+// fallback inside the variable (the next/font default is `Arial`/`sans-serif`)
+// is expanded in place, so `var(--font-manrope), var(--font-noto-sans-arabic)`
+// resolved Arabic glyphs to Arial before the stack ever reached Noto Sans
+// Arabic. `adjustFontFallback: false` + `fallback: []` keeps the stack honest:
+// the generic family is declared once, at the end of each rule.
 const bebasNeue = localFont({
   src: './fonts/BebasNeue-latin-400.woff2',
   weight: '400',
   style: 'normal',
   variable: '--font-bebas',
   display: 'swap',
-  fallback: ['sans-serif'],
+  adjustFontFallback: false,
+  fallback: [],
 });
 
 const playfairDisplay = localFont({
@@ -26,7 +33,8 @@ const playfairDisplay = localFont({
   ],
   variable: '--font-display',
   display: 'swap',
-  fallback: ['Georgia', 'serif'],
+  adjustFontFallback: false,
+  fallback: [],
 });
 
 const manrope = localFont({
@@ -35,7 +43,8 @@ const manrope = localFont({
   style: 'normal',
   variable: '--font-manrope',
   display: 'swap',
-  fallback: ['sans-serif'],
+  adjustFontFallback: false,
+  fallback: [],
 });
 
 const notoSansArabic = localFont({
@@ -44,7 +53,8 @@ const notoSansArabic = localFont({
   style: 'normal',
   variable: '--font-noto-sans-arabic',
   display: 'swap',
-  fallback: ['sans-serif'],
+  adjustFontFallback: false,
+  fallback: [],
 });
 
 export const metadata: Metadata = {

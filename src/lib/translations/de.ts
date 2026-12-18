@@ -30,7 +30,7 @@ export const de: Translation = {
   'cars.whatsappMessage': 'Ich interessiere mich für {title}',
   'cars.negotiable': 'Verhandelbar',
   'cars.mileage': 'Kilometerstand',
-  'cars.registration': 'Erstzul.',
+  'cars.registration': 'Erstzulassung',
   'cars.owners': 'Halter',
   'cars.value.gasoline': 'Benzin',
   'cars.value.manual': 'Schaltgetriebe',

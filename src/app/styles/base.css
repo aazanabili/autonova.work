@@ -11,7 +11,7 @@
 html { scroll-behavior: smooth; }
 
 body {
-    font-family: var(--font-manrope), 'Noto Sans Arabic', sans-serif;
+    font-family: var(--font-manrope), var(--font-noto-sans-arabic), sans-serif;
     background: var(--primary-dark);
     color: var(--text-white);
     overflow-x: hidden;
@@ -19,7 +19,10 @@ body {
     transition: background 0.5s ease, color 0.3s ease;
 }
 
-[dir="rtl"] body { font-family: 'Noto Sans Arabic', var(--font-manrope), sans-serif; }
+/* The Arabic face comes from the next/font variable, never from a literal name:
+   a literal family is not declared anywhere in the document, so the browser
+   resolved it to a system face instead of the repo-hosted Noto Sans Arabic. */
+[dir="rtl"] body { font-family: var(--font-noto-sans-arabic), var(--font-manrope), sans-serif; }
 
 #particle-canvas {
     position: fixed;

@@ -32,7 +32,7 @@ async function server(t:TestContext){
 }
 
 function schemas(html:string){
-  return [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)]
+  return [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
     .map(match=>JSON.parse(match[1]));
 }
 
@@ -61,7 +61,7 @@ test('Pulse production', {timeout:110000}, async t=>{
       const res=await getPage(path);
       assert.equal(res.status,200);
       const html=await res.text();
-      const markup=html.replace(/<script\b.*?<\/script>/gs,'');
+      const markup=html.replace(/<script\b[\s\S]*?<\/script>/g,'');
       for(const re of [/<html lang="de" dir="ltr"/,/<title>[^<]+/,/name="description" content="[^"]+/,
         /property="og:title"/,/href="\/#services"/,/href="\/#about"/,/href="\/#contact"/,
         /href="\/impressum\/"/,/href="\/datenschutz\/"/]) assert.ok(re.test(markup),String(re));
@@ -234,8 +234,15 @@ async function exercise(mobile:boolean,path:string){
   const settle=()=>new Promise(resolve=>setTimeout(resolve,150));
   const root=document.documentElement;
   const header=el('header');
-  check(getComputedStyle(header).backgroundColor==='rgb(16, 40, 63)','nav palette');
-  check(getComputedStyle(header.parentElement!).backgroundColor==='rgb(22, 50, 79)','main palette');
+  // Step 1.1 replaced the opaque `rgb(16, 40, 63)` navbar fill with a
+  // translucent raised bar carrying a blur and a hairline bottom border.
+  const bar=getComputedStyle(header);
+  const fill=bar.backgroundColor.match(/[\d.]+/g)?.map(Number)??[];
+  const opacity=fill.length>3?fill[3]:1;
+  check(opacity<1&&opacity>=0.5,'translucent nav fill '+bar.backgroundColor);
+  check(bar.getPropertyValue('backdrop-filter').includes('blur('),'nav blur');
+  check(bar.borderBottomWidth==='1px','nav hairline border');
+  check(getComputedStyle(header.parentElement!).backgroundColor==='rgb(22, 50, 79)','shell surface');
   check(!document.querySelector('iframe,script[src*="googletagmanager"]'),'early consent');
   if(!mobile && path==='/'){
     check(root.lang==='de','German default');
@@ -261,7 +268,7 @@ async function exercise(mobile:boolean,path:string){
   await Promise.all(photos.map(async img=>{
     img.loading='eager';
     await img.decode();
-    check(img.naturalWidth>0 && (path==='/' || img.pathname===undefined && img.src.includes('/uploads/cars/')),'missing live photo '+img.getAttribute('src'));
+    check(img.naturalWidth>0 && (path==='/' || img.src.includes('/uploads/cars/')),'missing live photo '+img.getAttribute('src'));
   }));
   if(path==='/'){
     check(document.querySelectorAll('#services article img').length===6,'six service photos');
