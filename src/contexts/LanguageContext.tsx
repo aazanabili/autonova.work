@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { Language } from '@/types';
 import { translations } from '@/lib/translations';
 
@@ -16,21 +16,20 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>('en');
+  const [language, setLanguageState] = useState<Language>('de');
   const [mounted, setMounted] = useState(false);
-  const initialized = useRef(false);
 
   useEffect(() => {
-    if (initialized.current) return;
-    initialized.current = true;
-    
-    const savedLang = localStorage.getItem('autonova-lang') as Language | null;
-    if (savedLang && ['en', 'de', 'ar'].includes(savedLang)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLanguageState(savedLang);
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
+    const frame = requestAnimationFrame(() => {
+      try {
+        const saved = localStorage.getItem('autonova-lang');
+        if (saved === 'en' || saved === 'ar' || saved === 'de') setLanguageState(saved);
+      } catch {
+        setLanguageState('de');
+      }
+      setMounted(true);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
@@ -43,16 +42,22 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       document.documentElement.setAttribute('dir', 'ltr');
       document.documentElement.setAttribute('lang', language);
     }
-    localStorage.setItem('autonova-lang', language);
   }, [language, mounted]);
 
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);
+    try {
+      localStorage.setItem('autonova-lang', lang);
+    } catch {
+      // Private browsing: retain the choice in this provider only.
+      return;
+    }
   }, []);
 
   const t = useCallback((key: string): string => {
     const translation = translations[language];
-    return (translation[key] as string) || key;
+    const text = Object.hasOwn(translation, key) ? translation[key] : undefined;
+    return typeof text === 'string' ? text : key;
   }, [language]);
 
   const m = useCallback((val: string | Record<Language, string> | undefined): string => {

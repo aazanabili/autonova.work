@@ -1,10 +1,6 @@
 import { Metadata } from 'next';
-import CarsSection from '@/components/CarsSection';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import BackToTopButton from '@/components/BackButton';
-import WhatsAppButton from '@/components/WhatsAppButton';
-import AnimationInitializer from '@/components/AnimationInitializer';
+import PulseShell from '@/components/pulse/Shell';
+import Showroom from '@/components/pulse/Showroom';
 import { getCars } from '@/lib/cars-db';
 
 // The car catalogue is admin-mutable: every add/edit/delete in the admin
@@ -50,15 +46,6 @@ export default async function CarsPage() {
   const initialCars = getCars();
   
   return (
-    <>
-      <AnimationInitializer />
-      <Navbar />
-      <BackToTopButton />
-      <main style={{ paddingTop: '80px', minHeight: '100vh' }}>
-        <CarsSection initialCars={initialCars} />
-      </main>
-      <Footer />
-      <WhatsAppButton />
-    </>
+    <PulseShell><Showroom cars={initialCars} /></PulseShell>
   );
 }

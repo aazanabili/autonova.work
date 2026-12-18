@@ -9,7 +9,10 @@ import { getCars } from '@/lib/cars-db';
 // every request keeps it in lockstep with the inventory.
 export const revalidate = 0;
 
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
+// Trailing-slash canonical policy: `trailingSlash: true` makes every
+// slash-less URL 308-redirect, so sitemap entries must match the canonicals
+// the pages emit (root normalized to `…/` as well).
+const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work').replace(/\/+$/, '');
 
 // Safe URL builder — returns null if the path is clearly broken
 function buildImageUrl(img: string): string | null {
@@ -25,25 +28,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ─── Static pages ──────────────────────────────────────────────────────────
   const staticPages: MetadataRoute.Sitemap = [
     {
-      url: baseUrl,
+      url: `${baseUrl}/`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/cars`,
+      url: `${baseUrl}/cars/`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/impressum`,
+      url: `${baseUrl}/impressum/`,
       lastModified: new Date('2025-01-01'),
       changeFrequency: 'yearly',
       priority: 0.2,
     },
     {
-      url: `${baseUrl}/datenschutz`,
+      url: `${baseUrl}/datenschutz/`,
       lastModified: new Date('2025-01-01'),
       changeFrequency: 'yearly',
       priority: 0.2,
@@ -66,7 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((url): url is string => url !== null);
 
     return {
-      url: `${baseUrl}/cars/${car.id}`,
+      url: `${baseUrl}/cars/${car.id}/`,
       lastModified,
       changeFrequency: 'weekly' as const,
       priority: 0.8,

@@ -109,7 +109,6 @@ export const metadata: Metadata = {
 
 import StructuredData from "@/components/StructuredData";
 import CookieConsent from "@/components/CookieConsent";
-import Script from "next/script";
 
 export default function RootLayout({
   children,
@@ -118,22 +117,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de" dir="ltr" className={`${bebasNeue.variable} ${playfairDisplay.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
-      <head>
-        {/* Preconnect to GTM/Analytics to reduce DNS + TCP latency */}
-        <link rel="preconnect" href="https://www.googletagmanager.com" />
-        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-      </head>
       <body>
-        {/* lazyOnload = loads after page is fully interactive, does not block FCP/LCP/TBT */}
-        <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17954267162" strategy="lazyOnload" />
-        <Script id="google-tag" strategy="lazyOnload">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'AW-17954267162', { send_page_view: true });
-          `}
-        </Script>
         <LanguageProvider>
           <StructuredData />
           <CookieConsent />

@@ -3,12 +3,10 @@ import { notFound } from 'next/navigation';
 import { getCars } from '@/lib/cars-db';
 import { toSafeJsonLd } from '@/lib/safe-json-ld';
 import { Car } from '@/types';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import BackToTopButton from '@/components/BackButton';
-import WhatsAppButton from '@/components/WhatsAppButton';
-import AnimationInitializer from '@/components/AnimationInitializer';
-import CarDetailClient from '@/components/CarDetailClient';
+import { translations } from '@/lib/translations';
+import PulseShell from '@/components/pulse/Shell';
+import Vehicle from '@/components/pulse/Vehicle';
+import { extractPrice, mileage, vehicleImages, vehiclePath, source } from '@/components/pulse/vehicleData';
 
 // Car detail pages are admin-mutable too — an edit must show on the next
 // request and a deleted car must 404 on the next request. See /cars/page.tsx.
@@ -22,16 +20,11 @@ export async function generateStaticParams() {
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function getTitle(car: Car): string {
+  if (car.titleKey) {
+    const text = translations.de[car.titleKey];
+    if (typeof text === 'string') return text;
+  }
   return typeof car.title === 'string' ? car.title : car.title.de || car.title.en;
-}
-
-/** Extract a numeric price string safe for schema.org ("14990.00") */
-function extractPrice(priceStr: string): string | undefined {
-  const digits = priceStr.replace(/[^\d,\.]/g, '');
-  // Handle German format "14.990,00" → "14990.00"
-  const normalized = digits.replace(/\.(?=\d{3})/g, '').replace(',', '.');
-  const num = parseFloat(normalized);
-  return isNaN(num) ? undefined : num.toFixed(2);
 }
 
 /** Find a spec value by its labelKey or label text (case-insensitive) */
@@ -47,7 +40,7 @@ function getSpecValue(car: Car, ...keys: string[]): string | undefined {
       const v = spec.value;
       // MultiLingualString values carry the German source — schema.org must
       // not silently lose every synced car's specs to `undefined`.
-      return typeof v === 'string' ? v : (v?.de || v?.en || undefined);
+      return source(v) || undefined;
     }
   }
   return undefined;
@@ -75,12 +68,8 @@ export async function generateMetadata({
     `Ihr zuverlässiger Gebrauchtwagenhändler in Ostfriesland.`;
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
-  const carUrl = `${baseUrl}/cars/${car.id}`;
-  const imageUrl = car.images?.[0]
-    ? `${baseUrl}${car.images[0].startsWith('/') ? '' : '/'}${car.images[0]}`
-    : car.image
-      ? `${baseUrl}${car.image.startsWith('/') ? '' : '/'}${car.image}`
-      : `${baseUrl}/og-image.jpg`;
+  const carUrl = `${baseUrl}${vehiclePath(car.id)}`;
+  const imageUrl = `${baseUrl}${vehicleImages(car)[0]}`;
 
   return {
     title: `${title} ${car.year} kaufen | AutoNova Aurich`,
@@ -126,8 +115,9 @@ export default async function CarDetailPage({
 
   const title = getTitle(car);
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://autonova.work';
-  const carUrl = `${baseUrl}/cars/${car.id}`;
+  const carUrl = `${baseUrl}${vehiclePath(car.id)}`;
   const priceValue = extractPrice(car.price);
+  const km = mileage(car.mileage);
 
   // ─── CarForSale JSON-LD ─────────────────────────────────────────────────
   const carJsonLd = {
@@ -135,20 +125,13 @@ export default async function CarDetailPage({
     '@type': 'Car',
     name: `${title} ${car.year}`,
     url: carUrl,
-    image: [
-      ...(car.images?.map(img =>
-        `${baseUrl}${img.startsWith('/') ? '' : '/'}${img}`
-      ) || []),
-      ...(car.image && !car.images?.includes(car.image)
-        ? [`${baseUrl}${car.image.startsWith('/') ? '' : '/'}${car.image}`]
-        : []),
-    ].filter(Boolean),
-    brand: { '@type': 'Brand', name: title.split(' ')[0] },
+    image: vehicleImages(car).map(path=>`${baseUrl}${path}`),
+    brand: { '@type': 'Brand', name: source(car.brand) || title.split(' ')[0] },
     modelDate: car.year,
-    ...(car.mileage && {
+    ...(km !== undefined && {
       mileageFromOdometer: {
         '@type': 'QuantitativeValue',
-        value: parseInt(car.mileage.replace(/\D/g, ''), 10),
+        value: km,
         unitCode: 'KMT',
       },
     }),
@@ -195,14 +178,7 @@ export default async function CarDetailPage({
 
   return (
     <>
-      <AnimationInitializer />
-      <Navbar />
-      <BackToTopButton />
-      <main style={{ paddingTop: '80px', minHeight: '100vh' }}>
-        <CarDetailClient car={car} />
-      </main>
-      <Footer />
-      <WhatsAppButton />
+      <PulseShell><Vehicle key={car.id} car={car} /></PulseShell>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toSafeJsonLd(carJsonLd) }}
