@@ -1,0 +1,52 @@
+#workshop{background:var(--surface);position:relative}
+#workshop section{margin-inline:var(--edge);padding-block:clamp(3rem,7vw,9rem);border-block-start:1px solid var(--line)}
+h2{font-size:clamp(2.6rem,5vw,6rem)}
+h3{font-size:clamp(1.625rem,2.4vw,3rem);margin-block:1.2rem .65rem}
+#workshop p,dialog p{margin-block:1rem;font-size:clamp(1rem,1.17vw,1.3rem)}
+.grid,#contact{display:grid;gap:4vw 2.3vw;grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid{margin-block-start:3.6rem}
+#services article{display:grid;grid-template-columns:40% 1fr;gap:2vw;align-items:center}
+img{display:block;inline-size:100%;aspect-ratio:1.65;object-fit:cover}
+#services img{aspect-ratio:.86}
+.seen{animation:enter .86s cubic-bezier(.16,1,.3,1)}
+@keyframes enter{from{clip-path:inset(12% 0 42%);opacity:.25}to{clip-path:inset(0);opacity:1}}
+#about .grid{grid-template-columns:repeat(4,1fr)}
+#about img{aspect-ratio:.86}
+figcaption{margin-block-start:.8rem}
+#workshop :is(article,address,#map) :is(button,a),dialog button:not(.primary){color:var(--accent)}
+#workshop :is(article,address,#map) :is(button,a):hover,dialog button:not(.primary):hover{color:var(--ink)}
+address{display:grid;justify-items:start;gap:.25rem;font-style:normal;margin-block:1.5rem;color:var(--muted)}
+#contact{align-items:center;column-gap:5vw}
+#contact h2{font-size:clamp(2rem,4vw,5rem)}
+#contact img{aspect-ratio:1.35;border-radius:.65rem}
+#contact strong,.reach{display:flex;align-items:center;gap:.75rem;color:var(--ink)}
+#contact strong svg,.reach button{color:var(--accent)}
+.hours{border-block:1px solid var(--line);padding-block:1.25rem}
+.hours div{display:flex;flex-wrap:wrap;justify-content:space-between;color:var(--muted);gap:.5rem;margin-block-start:.6rem}
+.hours div :is(span,bdi){color:var(--ink)}
+.reach{flex-wrap:wrap;margin-block-start:1.2rem;gap:.6rem 1rem}
+.reach:has(.primary) a{flex:auto}
+.reach:last-child{justify-content:space-between;font-size:.94rem}
+.outline{border-radius:3rem;padding:.76em 1.5em;border:1px solid var(--line);min-block-size:50px}
+.outline:hover{border-color:var(--accent)}
+#workshop #map p{font-size:.9rem;margin-block-end:0}
+iframe{border:0;inline-size:100%;min-block-size:25rem}
+footer{background:var(--raised);padding-block:2rem}
+dialog{background:var(--raised);border:1px solid var(--line);color:var(--ink);inline-size:min(94vw,32rem);
+  padding:clamp(1.6rem,4vw,3rem);border-radius:1rem}
+dialog::backdrop{background:rgb(0 3 8 / .81)}
+dialog h2{font-size:2rem;margin-block:1.5rem}
+#close{position:absolute;inset-block-start:.4rem;inset-inline-end:.8rem;inline-size:44px}
+select{display:block;inline-size:100%;padding:.85rem;font:inherit;background:var(--surface);color:var(--ink);
+  border:1px solid var(--muted);margin-block:.65rem 2rem;border-radius:.35rem}
+dialog a.primary{margin-inline-start:1rem}
+@media(max-width:1060px){
+  #services article{display:block}
+  #services img{aspect-ratio:1.5}
+  #about .grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:680px){
+  #contact,.grid{grid-template-columns:1fr;row-gap:2rem}
+  #about img{aspect-ratio:1}
+  dialog a.primary{margin:0}
+}

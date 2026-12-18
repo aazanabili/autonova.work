@@ -1,0 +1,101 @@
+@font-face{font-family:Manrope;src:url(../../../src/app/fonts/Manrope-latin-200_800.woff2);font-weight:200 800}
+@font-face{font-family:Arabic;src:url(../../../src/app/fonts/NotoSansArabic-arabic-var.woff2);font-weight:100 900}
+:root{
+  color-scheme:dark;--surface:#020509;--raised:#0b141f;--ink:#f4f9ff;
+  --muted:#b0c1d5;--accent:#69d4ff;--amber:#ffb857;--line:#24303d;
+  --edge:5.4vw;--bar:clamp(68px,10svh,106px);
+  scrollbar-color:var(--accent) var(--raised);caret-color:var(--accent);
+  scroll-padding-block-start:var(--bar)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body:lang(ar){font-weight:500;line-height:1.85}
+body:has(dialog[open]){overflow:hidden}
+::selection{background:var(--accent);color:var(--surface)}
+body{background:var(--surface);color:var(--ink);font:450 1rem/1.65 Manrope,Arabic,sans-serif;
+  font-variant-numeric:tabular-nums;margin:0}
+a,button{display:inline-flex;justify-content:center;align-items:center;gap:.7em;text-decoration:none;
+  font:inherit;font-weight:550;min-block-size:44px;background:none;border:0;padding:0;color:inherit;
+  cursor:pointer;transition:color .25s,background .25s}
+button:hover,a:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
+svg{inline-size:1.28em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+:dir(rtl)>.arrow{scale:-1 1}
+header,footer,#track{display:flex;align-items:center;justify-content:space-between;padding-inline:var(--edge)}
+header{position:fixed;inset:0 0 auto;z-index:4;block-size:var(--bar);gap:3vw;
+  background:linear-gradient(var(--surface) 30%,transparent);font-size:.955rem}
+.brand{gap:.38em;font-weight:800;font-size:clamp(1.16rem,1.66vw,1.85rem);letter-spacing:-.055em}
+header:dir(rtl) .brand{margin-inline-start:auto}
+header:dir(ltr) .brand{margin-inline-end:auto}
+.brand svg{fill:var(--accent);stroke:none;inline-size:1.66em}
+nav{display:flex;gap:3vw}
+.cars{color:var(--amber)}
+.cars svg{rotate:-40deg}
+:dir(rtl)>.cars svg{rotate:40deg}
+#language{padding:0;padding-inline-start:1vw;border:0;border-inline-start:1px solid var(--line);font-size:.9rem;
+  margin:0;inline-size:auto;min-block-size:44px;background:transparent;cursor:pointer}
+option{background:var(--raised);color:var(--ink)}
+#menu{display:none}
+.primary{background:var(--accent);color:var(--surface);font-weight:750;
+  border-radius:3em;padding:.82em 1.65em;min-block-size:50px}
+.primary:hover{color:var(--surface);background:var(--ink)}
+#home{block-size:500svh}
+.stage{position:sticky;inset-block-start:0;block-size:100svh;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 49%,#050d18,transparent 71%)}
+canvas{position:absolute;inset:0;inline-size:100%;block-size:100%}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{text-wrap:balance;font-weight:650;line-height:1.12;letter-spacing:-.04em;overflow-wrap:anywhere;hyphens:auto}
+:is(h1,h2,h3):lang(ar){letter-spacing:normal;line-height:1.5;font-weight:760}
+:is(h1,h2)[tabindex="-1"]:focus{outline:none}
+em{color:var(--accent);font-style:normal}
+p{color:var(--muted);max-inline-size:58ch;text-wrap:pretty;line-height:1.8}
+#copy{position:absolute;inset-block-start:49%;inset-inline-start:var(--edge);
+  inline-size:34%;pointer-events:none}
+#copy.opposite{inset-inline-start:61%}
+#copy.center{inset-inline:5%;inline-size:90%;text-align:center;inset-block-start:50%}
+#copy :is(h1,h2):not(:lang(ar)){font:400 min(7.1vw,12svh)/.98 Bebas,"Arial Narrow",Manrope,sans-serif;letter-spacing:.01em}
+#copy :is(h1,h2):lang(ar){font-size:min(5.55vw,9.5svh);line-height:1.45}
+#copy p{font-size:clamp(1rem,1.28vw,1.45rem);margin-block:2.8svh 4svh;max-inline-size:30ch}
+#copy.center p{margin-inline:auto;max-inline-size:42ch}
+#copy button{pointer-events:auto}
+#track{position:absolute;inset-inline:0;inset-block-end:3svh;color:var(--muted);font-size:.9rem}
+#track div{display:flex;align-items:center;gap:1em;font-size:.81rem}
+#track svg,#number{color:var(--accent)}
+.rail{inline-size:10vw;background:var(--line)}
+.rail i{display:block;block-size:2px;background:var(--accent)}
+@media(max-width:900px){
+  #menu{display:flex;font-size:1.2rem;inline-size:40px}
+  header{gap:3.5vw;font-size:.875rem}
+  #language{padding-inline-start:1vw}
+  nav{display:none}
+  nav.open{display:grid;position:absolute;inset-inline:0;inset-block-start:100%;background:var(--raised);padding:1.5rem}
+}
+@media(max-width:760px) and (orientation:portrait){
+  :root{--edge:6vw}
+  .brand{font-size:1rem}
+  .cars svg,#track>a:last-child{display:none}
+  #copy,#copy.opposite{inset-inline:var(--edge);inline-size:auto;inset-block-start:72%;text-align:center}
+  #copy :is(h1,h2):not(:lang(ar)),#copy :is(h1,h2):lang(ar){font-size:min(9vw,5.45svh);line-height:1.43}
+  #copy br{display:none}
+  #copy p{font-size:clamp(.875rem,2svh,1.125rem);margin:1.5svh auto 2.4svh;max-inline-size:36ch;line-height:1.65}
+  #track{inset-block-end:1svh;font-size:.82rem}
+  .rail{inline-size:19vw}
+}
+@media(max-height:520px) and (orientation:landscape){
+  :root{--bar:48px}
+  #copy p{font-size:.8rem;margin-block:1.8svh;line-height:1.4}
+  #copy :is(h1,h2):not(:lang(ar)),#copy :is(h1,h2):lang(ar){font-size:8svh}
+  .primary{font-size:.84rem;min-block-size:40px;padding:.5em 1em}
+  #track{inset-block-end:0;font-size:.75rem}
+}
+@media(max-width:420px){
+  header{gap:2vw;padding-inline:3vw}
+  #menu{inline-size:30px}
+  .brand{font-size:.92rem}
+  #language{font-size:.8rem}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  #home{block-size:300svh}
+}
+@font-face{font-family:Bebas;src:url(../../../src/app/fonts/BebasNeue-latin-400.woff2);font-weight:400;font-display:swap}
