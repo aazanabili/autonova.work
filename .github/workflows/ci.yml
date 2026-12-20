@@ -61,11 +61,8 @@ jobs:
         run: pnpm lint
         continue-on-error: true
 
-      # Runs the unit/integration test suite when a `test` script exists in
-      # package.json; a no-op until one is added. When tests are introduced
-      # they automatically gate the PR through this same step.
       - name: Test
-        run: pnpm test --if-present
+        run: pnpm test
 
       # Mirrors the `build` step of `server.sh deploy`.
       - name: Build
