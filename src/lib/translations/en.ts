@@ -30,7 +30,7 @@ export const en: Translation = {
   'cars.whatsappMessage': "I'm interested in the {title}",
   'cars.negotiable': 'Negotiable',
   'cars.mileage': 'Mileage',
-  'cars.registration': 'First Reg.',
+  'cars.registration': 'First registration',
   'cars.owners': 'Owners',
   'cars.tech.fabric_black': 'Fabric, Black',
   'cars.brand': 'Brand',

@@ -1,0 +1,259 @@
+.shell{
+  color-scheme:dark;
+  --surface:#16324F;--raised:#10283F;--ink:#ffffff;--body:#dbe7f5;--muted:#b0c1d5;
+  --accent:#69d4ff;--amber:#ffb857;--line:#52708e;--badge-color:#ffb5ad;
+  --edge:5.4vw;--bar:clamp(72px,9svh,120px);
+  --u:clamp(1rem,.42vw + .72rem,1.7rem);
+  --maxw:1800px;--gutter:max(var(--edge),calc((100vw - var(--maxw))/2));
+  --grid:rgb(173 216 255 / .055);
+  --ease:cubic-bezier(.16,1,.3,1);
+  scrollbar-color:var(--accent) var(--raised);caret-color:var(--accent);
+  scroll-padding-block-start:var(--bar);overflow-wrap:anywhere;
+  background-color:var(--surface);color:var(--ink);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:56px 56px;background-attachment:fixed;
+  font:520 calc(var(--u)*1)/1.65 var(--font-manrope),var(--font-noto-sans-arabic),sans-serif;
+  font-variant-numeric:tabular-nums;margin:0
+}
+.shell *{box-sizing:border-box}
+.shell [hidden]{display:none!important}
+.shell:lang(ar){font-weight:500;line-height:1.9}
+html:has(.shell dialog[open]){overflow:hidden}
+.shell ::selection{background:var(--accent);color:var(--surface)}
+:where(.shell) :where(a,button){display:inline-flex;justify-content:center;align-items:center;gap:.7em;text-decoration:none;
+  font:inherit;font-weight:650;min-block-size:44px;background:none;border:0;padding:0;color:inherit;
+  cursor:pointer;transition:color .25s,background .25s,border-color .25s}
+:where(.shell) :where(button,a):hover{color:var(--accent)}
+.shell :focus-visible{outline:2px solid var(--amber);outline-offset:4px}
+.shell svg{inline-size:1.28em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+:dir(rtl)>.arrow{scale:-1 1}
+.shell header,.shell footer,.track{display:flex;align-items:center;justify-content:space-between;padding-inline:var(--gutter)}
+
+/* ── Navbar ─────────────────────────────────────────────────────────────── */
+.shell header{position:fixed;inset:0 0 auto;z-index:4;block-size:var(--bar);gap:2vw;
+  background:color-mix(in srgb,var(--raised) 76%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+  border-block-end:1px solid rgb(105 212 255 / .26);font-size:calc(var(--u)*1.02)}
+.brand{gap:.36em;font-weight:800;font-size:calc(var(--u)*1.5);letter-spacing:-.035em;color:var(--ink)}
+.shell header:dir(rtl) .brand{margin-inline-start:auto}
+.shell header:dir(ltr) .brand{margin-inline-end:auto}
+.brand svg{fill:var(--accent);stroke:none;inline-size:1.66em}
+.shell nav{display:flex;gap:2.6vw}
+.shell nav a{position:relative;color:var(--ink);min-block-size:calc(var(--u)*2.9)}
+.shell nav a::after{content:"";position:absolute;inset-inline:0;inset-block-end:calc(var(--u)*.22);block-size:2px;
+  background:linear-gradient(90deg,var(--accent),var(--amber));transform:scaleX(0);transform-origin:left;
+  transition:transform .45s var(--ease)}
+.shell nav a:is(:hover,:focus-visible)::after{transform:scaleX(1)}
+.shell nav a:dir(rtl)::after{transform-origin:right}
+.cars{color:var(--amber);border:1.5px solid var(--amber);border-radius:999px;
+  padding-inline:calc(var(--u)*1.15);min-block-size:calc(var(--u)*2.9)}
+.cars:hover{color:var(--surface);background:var(--amber)}
+.cars svg{rotate:-40deg}
+:dir(rtl)>.cars svg{rotate:40deg}
+.language{margin:0;inline-size:auto;min-block-size:calc(var(--u)*2.9);padding-inline:calc(var(--u)*.9);
+  border:1px solid var(--line);border-radius:999px;background:rgb(255 255 255 / .05);color:var(--ink);
+  font-size:calc(var(--u)*.95);cursor:pointer}
+.shell option{background:var(--raised);color:var(--ink)}
+.menu{display:none}
+.progress{position:absolute;inset-inline:0;inset-block-end:-1px;block-size:3px;transform-origin:left;
+  transform:scaleX(0);pointer-events:none;
+  background:linear-gradient(90deg,var(--accent),#ffffff 55%,var(--amber))}
+.shell:dir(rtl) .progress{transform-origin:right}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.primary{background:var(--accent);color:var(--surface);font-weight:650;border-radius:999px;
+  padding:.8em 1.65em;min-block-size:calc(var(--u)*3.1);box-shadow:0 0 0 0 rgb(105 212 255 / 0);
+  transition:color .25s,background .25s,box-shadow .4s}
+.primary:hover{color:var(--surface);background:var(--ink);box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.8) rgb(105 212 255 / .5)}
+.outline{border-radius:999px;padding:.8em 1.5em;border:1.5px solid var(--muted);min-block-size:calc(var(--u)*3.1)}
+.outline:hover{border-color:var(--accent)}
+
+/* ── Hero stage ─────────────────────────────────────────────────────────── */
+.home{block-size:500svh}
+.stage{position:sticky;inset-block-start:0;block-size:100svh;overflow:hidden;background:transparent}
+.shell canvas{pointer-events:none;position:absolute;inset:0;inline-size:100%;block-size:100%}
+:where(.shell) :where(h1,h2,h3,p,figure){margin:0}
+:where(.shell) :where(h1,h2,h3){text-wrap:balance;font-weight:800;line-height:1.12;letter-spacing:-.02em;overflow-wrap:normal;word-break:keep-all;hyphens:none}
+.shell :is(h1,h2,h3):lang(ar){letter-spacing:normal;line-height:1.35;font-weight:800}
+.shell :is(h1,h2)[tabindex="-1"]:focus{outline:none}
+.shell :is(h1,h2,h3):not(:lang(ar)){font-family:var(--font-display),Georgia,serif}
+.shell em{color:var(--accent);font-style:normal}
+.shell :is(h1,h2,h3) em:not(:lang(ar)){font-style:italic}
+:where(.shell) p{color:var(--body);max-inline-size:58ch;text-wrap:pretty;line-height:1.8}
+/* The hero headline renders in Playfair Display on purpose. The repo-hosted
+   Bebas Neue file carries no Latin coverage in its cmap (only U+0020), so a
+   Bebas stack silently fell back to Arial and the display face was never on
+   screen. The size comes from the copy column (`cqi`), never from the
+   viewport, so the longest word of every scene fits and never breaks. */
+.copy{position:absolute;inset-block-start:49%;inset-inline-start:var(--gutter);
+  inline-size:34%;pointer-events:none;translate:0 -50%;container-type:inline-size}
+.copy.opposite{inset-inline-start:61%}
+.copy.center{inset-inline:5%;inline-size:90%;text-align:center;inset-block-start:50%}
+.copy :is(h1,h2):not(:lang(ar)){font:800 min(21cqi,17svh)/1.02 var(--font-display),Georgia,serif;
+  letter-spacing:-.02em;color:transparent;-webkit-text-fill-color:transparent;
+  background:linear-gradient(100deg,#ffffff 0%,#ffffff 44%,var(--accent) 100%);
+  -webkit-background-clip:text;background-clip:text}
+.copy :is(h1,h2):not(:lang(ar)) em{color:var(--accent);-webkit-text-fill-color:var(--accent);font-style:normal}
+.copy :is(h1,h2):lang(ar){font-size:min(18cqi,14svh);line-height:1.4}
+.copy p{font-size:calc(var(--u)*1.25);margin-block:2.8svh 4svh;max-inline-size:30ch}
+.copy.center p{margin-inline:auto;max-inline-size:42ch}
+.copy button{pointer-events:auto}
+.copy:focus-within{opacity:1!important}
+.track{position:absolute;inset-inline:0;inset-block-end:3svh;color:var(--body);font-size:calc(var(--u)*.95)}
+.track div{display:flex;align-items:center;gap:1em;font-size:calc(var(--u)*.88)}
+.track svg,.number{color:var(--accent)}
+.number{font-family:var(--font-bebas),var(--font-manrope),sans-serif;font-size:calc(var(--u)*1.35);letter-spacing:.04em}
+.rail{inline-size:10vw;background:var(--line)}
+.rail i{display:block;block-size:2px;inline-size:20%;background:var(--accent)}
+.pause{min-inline-size:44px}
+
+/* ── Reveal — inert until `motion.ts` sets `.js` on the shell ─────────────
+   Wrapped in `:where()` so every reveal rule has zero specificity: a component
+   always wins over the engine, and no component has to fight it. */
+:where(.js [data-reveal]:not([data-reveal="mask"])){opacity:0;translate:0 calc(var(--u)*2.4);scale:.96}
+:where(.js [data-reveal]:not([data-reveal="mask"]).in){opacity:1;translate:0 0;scale:1}
+:where(.js [data-reveal="mask"]){overflow:hidden;padding-block-end:.16em}
+:where(.js [data-reveal="mask"] > *){display:block;translate:0 108%;
+  transition:translate .9s var(--ease);transition-delay:calc(var(--i)*70ms)}
+:where(.js [data-reveal="mask"].in > *){translate:0 0}
+
+/* ── Frame — the one image surface ─────────────────────────────────────── */
+.frame{--px:50;--py:50;--par:0;--i:0;
+  position:relative;display:block;isolation:isolate;overflow:hidden;
+  border:1px solid transparent;border-radius:calc(var(--u)*1.1);
+  background:
+    linear-gradient(var(--raised),var(--raised)) padding-box,
+    linear-gradient(140deg,var(--accent) 0%,rgb(105 212 255 / .3) 34%,rgb(105 212 255 / .08) 50%,
+      rgb(255 184 87 / .3) 66%,var(--amber) 100%) border-box;
+  box-shadow:0 calc(var(--u)*1.3) calc(var(--u)*3) -1rem rgb(1 6 14 / .72);
+  transition:translate .8s var(--ease),scale .8s var(--ease),opacity .7s var(--ease),
+    box-shadow .5s var(--ease),transform .18s ease-out}
+.frame::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  box-shadow:inset 0 0 0 1px rgb(255 255 255 / .14);
+  background:linear-gradient(180deg,rgb(255 255 255 / .17),transparent 22%)}
+.frame::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at calc(var(--px)*1%) calc(var(--py)*1%),rgb(105 212 255 / .32),transparent 58%);
+  transition:opacity .45s var(--ease)}
+.shine{position:absolute;inset-block:0;inset-inline-start:-65%;inline-size:42%;z-index:3;pointer-events:none;opacity:0;
+  background:linear-gradient(100deg,transparent,rgb(255 255 255 / .34),transparent);transform:skewX(-18deg)}
+.frame:is(:hover,.hot)::after{opacity:1}
+.frame:is(:hover,.hot) .shine{animation:frameShine .95s var(--ease)}
+@keyframes frameShine{0%{opacity:0;transform:translateX(0) skewX(-18deg)}18%{opacity:1}
+  100%{opacity:0;transform:translateX(380%) skewX(-18deg)}}
+.frame:is(:hover,.hot){box-shadow:0 calc(var(--u)*1.6) calc(var(--u)*3.6) -1rem rgb(1 6 14 / .86),
+  0 0 calc(var(--u)*2.2) rgb(105 212 255 / .26)}
+.frame[data-frame="card"]{transition-delay:calc(var(--i)*70ms)}
+.frame[data-frame="card"] img{transition:transform .8s var(--ease);
+  transform:translate3d(0,calc(var(--par)*5.6%),0) scale(1.13)}
+.frame[data-frame="card"]:is(:hover,.hot){transform:perspective(calc(var(--u)*46))
+  rotateX(calc((50 - var(--py))*.1deg)) rotateY(calc((var(--px) - 50)*.1deg))}
+.frame[data-frame="card"]:is(:hover,.hot) img{transform:translate3d(0,calc(var(--par)*5.6%),0) scale(1.21)}
+.frame[data-frame="viewer"] img,.frame[data-frame="thumb"] img{transition:none;transform:none}
+.frame > :is(figcaption,.caption){position:absolute;inset-block-end:0;inset-inline:0;z-index:4;
+  display:flex;align-items:baseline;gap:calc(var(--u)*.65);
+  padding:calc(var(--u)*1.6) calc(var(--u)*.95) calc(var(--u)*.7);
+  background-color:rgb(2 10 20 / .93);
+  background-image:linear-gradient(180deg,rgb(2 10 20 / .6),rgb(2 10 20 / .96) 60%);
+  color:var(--ink);font-size:calc(var(--u)*.98);font-weight:650}
+.frame > :is(figcaption,.caption) b{font:400 calc(var(--u)*1.5)/1 var(--font-bebas),var(--font-manrope),sans-serif;
+  letter-spacing:.04em;color:var(--accent)}
+
+/* ── Shell furniture ────────────────────────────────────────────────────── */
+.shell main{min-block-size:85svh}
+.shell footer{background:var(--raised);padding-block:calc(var(--u)*2);gap:1rem;flex-wrap:wrap;
+  border-block-start:1px solid rgb(105 212 255 / .16)}
+:where(.shell) img{display:block;inline-size:100%;block-size:auto;object-fit:cover}
+.shell :is(section,[href],button,select){scroll-margin-block-start:calc(var(--bar) + var(--u)*.6)}
+.skip{position:fixed;inset-block-start:-10rem;inset-inline-start:1rem;background:var(--raised);padding:1rem;z-index:6}
+.skip:focus{inset-block-start:.5rem}
+.shell :global(.source-badge){font-size:max(.7rem,calc(var(--u)*.74));padding:.18em .6em;letter-spacing:.05em}
+
+/* ── Dialogs ────────────────────────────────────────────────────────────── */
+:where(.shell) dialog{margin:auto;background:var(--raised);border:1px solid var(--line);color:var(--ink);
+  inline-size:min(94vw,calc(var(--u)*32));padding:clamp(1.6rem,4vw,3rem);border-radius:calc(var(--u)*1.1)}
+.shell dialog::backdrop{background:rgb(0 3 8 / .81)}
+.shell dialog h2{font-size:calc(var(--u)*1.9);margin-block:1.2rem}
+.shell dialog p{margin-block:1rem}
+.shell dialog button:not(.primary){color:var(--accent)}
+.close{position:absolute;inset-block-start:.4rem;inset-inline-end:.8rem;inline-size:44px}
+:where(.shell) select{display:block;inline-size:100%;padding:calc(var(--u)*.85);font:inherit;background:var(--surface);
+  color:var(--ink);border:1px solid var(--muted);margin-block:calc(var(--u)*.65) calc(var(--u)*2);border-radius:calc(var(--u)*.45)}
+.shell dialog a.primary{margin-inline-start:1rem}
+
+/* ── Light theme ────────────────────────────────────────────────────────── */
+:global([data-theme="light"]) .shell{color-scheme:light;--surface:#f8fafc;--raised:#fff;--ink:#10283f;
+  --body:#1f3550;--accent:#065887;--muted:#36516b;--amber:#884300;--grid:rgb(22 50 79 / .055);--badge-color:#8f2019}
+:global([data-theme="light"]) .shell header{background:color-mix(in srgb,var(--raised) 82%,transparent);
+  border-block-end-color:rgb(6 88 135 / .24)}
+:global([data-theme="light"]) .frame{box-shadow:0 calc(var(--u)*1.3) calc(var(--u)*3) -1rem rgb(16 40 63 / .28)}
+:global([data-theme="light"]) .frame::before{box-shadow:inset 0 0 0 1px rgb(16 40 63 / .18);
+  background:linear-gradient(180deg,rgb(16 40 63 / .08),transparent 22%)}
+:global([data-theme="light"]) .frame > :is(figcaption,.caption){background-color:rgb(248 250 252 / .95);
+  background-image:linear-gradient(180deg,rgb(248 250 252 / .72),rgb(248 250 252 / .98) 60%);color:var(--ink)}
+:global([data-theme="light"]) .frame > :is(figcaption,.caption) b{color:var(--accent)}
+:global([data-theme="light"]) .progress{background:linear-gradient(90deg,var(--accent),var(--ink) 55%,var(--amber))}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media(max-width:1000px){
+  .menu{display:flex;font-size:calc(var(--u)*1.25);inline-size:44px}
+  .shell header{gap:2.4vw}
+  .shell nav{display:none}
+  .shell nav.open{display:grid;position:absolute;inset-inline:0;inset-block-start:100%;background:var(--raised);
+    padding:calc(var(--u)*1.5);gap:calc(var(--u)*.6);max-block-size:calc(100svh - var(--bar));overflow:auto;
+    border-block-end:1px solid rgb(105 212 255 / .26)}
+  .shell nav.open a{justify-content:flex-start}
+}
+@media(max-width:760px) and (orientation:portrait){
+  .shell{--edge:6vw}
+  .cars svg,.track>a:last-child{display:none}
+  .copy,.copy.opposite{inset-inline:var(--gutter);inline-size:auto;inset-block-start:72%;text-align:center}
+  .copy :is(h1,h2):not(:lang(ar)),.copy :is(h1,h2):lang(ar){font-size:min(20cqi,5.6svh);line-height:1.42}
+  .copy p{font-size:calc(var(--u)*1.05);margin:1.5svh auto 2.4svh;max-inline-size:36ch;line-height:1.7}
+  .track{inset-block-end:1svh}
+  .rail{inline-size:19vw}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .shell{--bar:56px}
+  .copy p{font-size:calc(var(--u)*1);margin-block:1.8svh;line-height:1.5}
+  .copy :is(h1,h2):not(:lang(ar)),.copy :is(h1,h2):lang(ar){font-size:min(21cqi,8svh)}
+  .primary{font-size:calc(var(--u)*.9);min-block-size:40px;padding:.5em 1em}
+  .track{inset-block-end:0}
+}
+@media(max-width:520px){
+  .shell header{gap:2vw}
+  .brand{font-size:calc(var(--u)*1.05);gap:.3em}
+  .brand svg{display:none}
+  .cars{padding-inline:calc(var(--u)*.6);font-size:calc(var(--u)*.92)}
+  .language{padding-inline:calc(var(--u)*.5);font-size:calc(var(--u)*.9)}
+  .menu{inline-size:40px}
+  .track div{gap:.4em}
+  .rail{inline-size:11vw}
+  .shell dialog a.primary{margin:0}
+}
+@media(max-width:359px){
+  .shell{--edge:4vw}
+  .brand{font-size:calc(var(--u)*.95)}
+  .cars{padding-inline:calc(var(--u)*.45)}
+  .language{padding-inline:calc(var(--u)*.4)}
+}
+@media(max-height:330px),(max-width:520px) and (max-height:540px){
+  .home{block-size:auto}
+  .stage{position:relative;block-size:auto;padding-block:calc(var(--bar) + 32svh) 4rem}
+  .stage .copy{position:static;inline-size:auto;text-align:center;translate:none!important;padding-inline:var(--gutter)}
+  .stage .copy p{margin-inline:auto}
+  .stage canvas{block-size:46%}
+}
+@media(scripting:none){
+  .home{block-size:100svh}
+  .shell :is(button,select,.rail){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .shell *{animation:none!important;transition:none!important}
+  .js [data-reveal]{opacity:1!important;translate:none!important;scale:none!important}
+  .js [data-reveal="mask"] > *{translate:none!important}
+  .frame[data-frame="card"] img{transform:none!important}
+  .frame[data-frame="card"]:is(:hover,.hot){transform:none!important}
+  .home{block-size:300svh}
+  .pause{display:none}
+  html:has(.shell){scroll-behavior:auto}
+}

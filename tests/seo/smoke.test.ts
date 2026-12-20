@@ -60,33 +60,41 @@ describe('SEO smoke: robots()', () => {
 // ─── 2. sitemap.xml route smoke ───────────────────────────────────────────────
 
 describe('SEO smoke: sitemap()', () => {
-  it('lists the public pages + /cars + /cars/{id} with valid absolute URLs and NEVER /admin', async () => {
+  it('lists the public pages + /cars/ + /cars/{id}/ with valid absolute canonical URLs and NEVER /admin', async () => {
     const entries = await sitemap();
     const urls = entries.map(entry => entry.url);
+    // `next.config.ts` sets `trailingSlash: true`, so every slash-less page URL
+    // 308-redirects: the sitemap must publish the slash form the pages emit.
+    const base = BASE.replace(/\/+$/, '');
 
-    expect(urls).toContain(BASE); // homepage
-    expect(urls).toContain(`${BASE}/cars`);
-    expect(urls).toContain(`${BASE}/impressum`);
-    expect(urls).toContain(`${BASE}/datenschutz`);
-    expect(urls).toContain(`${BASE}/cars/bmw-320d-touring`);
-    expect(urls).toContain(`${BASE}/cars/vw-golf-variant`);
+    // Homepage stays the bare BASE origin (canonicalized to `…/`), never a path.
+    const roots = urls.filter(url => new URL(url).pathname === '/');
+    expect(roots).toHaveLength(1);
+    expect([base, `${base}/`]).toContain(roots[0]);
+
+    expect(urls).toContain(`${base}/cars/`);
+    expect(urls).toContain(`${base}/impressum/`);
+    expect(urls).toContain(`${base}/datenschutz/`);
+    expect(urls).toContain(`${base}/cars/bmw-320d-touring/`);
+    expect(urls).toContain(`${base}/cars/vw-golf-variant/`);
 
     for (const url of urls) {
       const parsed = new URL(url); // throws on anything malformed
       expect(['http:', 'https:']).toContain(parsed.protocol);
-      // public surface only: home, /cars(+detail), legal pages — nothing else
+      expect(parsed.search).toBe(''); // canonical entries carry no query string
+      // public surface only: home, /cars/(+detail), legal pages — nothing else
       expect(
         parsed.pathname === '/' ||
-        parsed.pathname === '/cars' ||
+        parsed.pathname === '/cars/' ||
         parsed.pathname.startsWith('/cars/') ||
-        parsed.pathname === '/impressum' ||
-        parsed.pathname === '/datenschutz',
+        parsed.pathname === '/impressum/' ||
+        parsed.pathname === '/datenschutz/',
       ).toBe(true);
       expect(url.toLowerCase()).not.toContain('/admin'); // new surface never enters the sitemap
     }
 
-    const carEntry = entries.find(entry => entry.url === `${BASE}/cars/bmw-320d-touring`);
-    expect(carEntry?.images?.[0]).toBe(`${BASE}/uploads/cars/base/1.jpg`);
+    const carEntry = entries.find(entry => entry.url === `${base}/cars/bmw-320d-touring/`);
+    expect(carEntry?.images?.[0]).toBe(`${base}/uploads/cars/base/1.jpg`);
   });
 });
 

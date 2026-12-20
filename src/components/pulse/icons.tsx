@@ -1,0 +1,24 @@
+import styles from './Pulse.module.css';
+const icons={
+    phone:"M4 3H8L10 8L7.5 10.5Q9 14 13.5 16.5L16 14L21 16V20Q21 22 17 21Q5 18 3 6Q3 3 4 3Z",
+    chat:"M4 17A10 10 0 1 1 8 21L2 22Z M8 10H16M8 14H13",
+    pin:"M12 22Q4 14 4 9A8 8 0 0 1 20 9Q20 14 12 22ZM15 9A3 3 0 1 1 9 9A3 3 0 1 1 15 9",
+    clock:"M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 15",
+    mail:"M2 5H22V19H2ZM2 5L12 13L22 5",
+    arrow:"M3 12H21M14 5L21 12L14 19",
+    down:"M12 2V22M5 15L12 22L19 15",
+    menu:"M2 8H22M2 16H22",
+    close:"M4 4L20 20M4 20L20 4",
+    calendar:"M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20M8 15L11 18L16 13",
+    expand:"M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15",
+    gauge:"M3 18A10 10 0 1 1 21 18H3ZM12 15L17 9M6 12H7M12 6V7",
+    engine:"M2 10V16M2 13H5M5 8H8L10 6H15L18 9V11H21V9H22V18H21V16H18V19H11L8 16H5ZM12 6V3M9 3H15",
+    pump:"M3 21H15M5 21V3H14V21M5 10H14M14 13Q17 12 17 16V17A2 2 0 0 0 21 17V8L17 4M18 5V9H21",
+    gear:"M6 5V19M12 5V19M18 5V12H6M4 5H8M10 5H14M16 5H20M4 19H8M10 19H14",
+    seat:"M8 7A2.5 2.5 0 1 1 8 2A2.5 2.5 0 1 1 8 7M4 10L7 20H17M9 10L11 15H18L21 21",
+    check:"M4 12L9 17L20 6",
+    next:"M9 5L16 12L9 19",prev:"M15 5L8 12L15 19"
+};
+export function Icon({name}:{name:keyof typeof icons}) {
+  return <svg className={name==='arrow'?styles.arrow:undefined} viewBox="0 0 24 24" aria-hidden="true"><path d={icons[name]}/></svg>;
+}

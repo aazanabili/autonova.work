@@ -10,13 +10,20 @@ import "./globals.css";
 // downloads them from fonts.gstatic.com at BUILD time, which made
 // `pnpm build` fail intermittently — and `server.sh deploy` aborts on a
 // failed build. Local files make the build hermetic.
+// Every variable must hold ONLY its real family. A generic or metric-adjusted
+// fallback inside the variable (the next/font default is `Arial`/`sans-serif`)
+// is expanded in place, so `var(--font-manrope), var(--font-noto-sans-arabic)`
+// resolved Arabic glyphs to Arial before the stack ever reached Noto Sans
+// Arabic. `adjustFontFallback: false` + `fallback: []` keeps the stack honest:
+// the generic family is declared once, at the end of each rule.
 const bebasNeue = localFont({
   src: './fonts/BebasNeue-latin-400.woff2',
   weight: '400',
   style: 'normal',
   variable: '--font-bebas',
   display: 'swap',
-  fallback: ['sans-serif'],
+  adjustFontFallback: false,
+  fallback: [],
 });
 
 const playfairDisplay = localFont({
@@ -26,7 +33,8 @@ const playfairDisplay = localFont({
   ],
   variable: '--font-display',
   display: 'swap',
-  fallback: ['Georgia', 'serif'],
+  adjustFontFallback: false,
+  fallback: [],
 });
 
 const manrope = localFont({
@@ -35,7 +43,8 @@ const manrope = localFont({
   style: 'normal',
   variable: '--font-manrope',
   display: 'swap',
-  fallback: ['sans-serif'],
+  adjustFontFallback: false,
+  fallback: [],
 });
 
 const notoSansArabic = localFont({
@@ -44,7 +53,8 @@ const notoSansArabic = localFont({
   style: 'normal',
   variable: '--font-noto-sans-arabic',
   display: 'swap',
-  fallback: ['sans-serif'],
+  adjustFontFallback: false,
+  fallback: [],
 });
 
 export const metadata: Metadata = {
@@ -109,7 +119,6 @@ export const metadata: Metadata = {
 
 import StructuredData from "@/components/StructuredData";
 import CookieConsent from "@/components/CookieConsent";
-import Script from "next/script";
 
 export default function RootLayout({
   children,
@@ -118,22 +127,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de" dir="ltr" className={`${bebasNeue.variable} ${playfairDisplay.variable} ${manrope.variable} ${notoSansArabic.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
-      <head>
-        {/* Preconnect to GTM/Analytics to reduce DNS + TCP latency */}
-        <link rel="preconnect" href="https://www.googletagmanager.com" />
-        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-      </head>
       <body>
-        {/* lazyOnload = loads after page is fully interactive, does not block FCP/LCP/TBT */}
-        <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17954267162" strategy="lazyOnload" />
-        <Script id="google-tag" strategy="lazyOnload">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'AW-17954267162', { send_page_view: true });
-          `}
-        </Script>
         <LanguageProvider>
           <StructuredData />
           <CookieConsent />

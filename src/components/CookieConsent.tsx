@@ -3,34 +3,50 @@
 import { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import styles from './CookieConsent.module.css';
+import Script from 'next/script';
+
+function consent() {
+  try {
+    return localStorage.getItem('autonova-cookie-consent');
+  } catch {
+    return 'unavailable';
+  }
+}
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
-  const [fadeOut, setFadeOut] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const { language } = useLanguage();
 
   useEffect(() => {
-    const consent = localStorage.getItem('autonova-cookie-consent');
-    if (!consent) {
-      const timer = setTimeout(() => setVisible(true), 1500);
-      return () => clearTimeout(timer);
-    }
+    const timer = setTimeout(() => {
+      const saved = consent();
+      setAccepted(saved === 'accepted');
+      setVisible(saved !== 'accepted' && saved !== 'declined' && saved !== 'unavailable');
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
-  const handleAccept = () => {
-    localStorage.setItem('autonova-cookie-consent', 'accepted');
-    localStorage.setItem('autonova-cookie-consent-date', new Date().toISOString());
-    setFadeOut(true);
-    setTimeout(() => setVisible(false), 400);
+  const choose = (choice: 'accepted' | 'declined') => {
+    setVisible(false);
+    try {
+      localStorage.setItem('autonova-cookie-consent-date', new Date().toISOString());
+      localStorage.setItem('autonova-cookie-consent', choice);
+      setAccepted(choice === 'accepted' && consent() === choice);
+    } catch {
+      setAccepted(false);
+    }
   };
 
-  const handleDecline = () => {
-    localStorage.setItem('autonova-cookie-consent', 'declined');
-    localStorage.setItem('autonova-cookie-consent-date', new Date().toISOString());
-    setFadeOut(true);
-    setTimeout(() => setVisible(false), 400);
-  };
-
+  if (accepted) return <>
+    <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17954267162" strategy="lazyOnload" />
+    <Script id="google-tag" strategy="lazyOnload">{`
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'AW-17954267162', { send_page_view: true });
+    `}</Script>
+  </>;
   if (!visible) return null;
 
   const texts = {
@@ -60,7 +76,7 @@ export default function CookieConsent() {
   const langText = texts[language] || texts.en;
 
   return (
-    <div className={`${styles.banner} ${fadeOut ? styles.fadeOut : ''}`}>
+    <div className={styles.banner} style={{ maxHeight: '85svh', overflow: 'auto' }}>
       <div className={styles.content}>
         <div className={styles.icon}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -75,10 +91,10 @@ export default function CookieConsent() {
       <div className={styles.actions}>
         <a href="/datenschutz" className={styles.privacyLink}>{langText.privacy}</a>
         <div className={styles.buttons}>
-          <button onClick={handleDecline} className={styles.declineBtn}>
+          <button onClick={() => choose('declined')} className={styles.declineBtn}>
             {langText.decline}
           </button>
-          <button onClick={handleAccept} className={styles.acceptBtn}>
+          <button onClick={() => choose('accepted')} className={styles.acceptBtn}>
             {langText.accept}
           </button>
         </div>
